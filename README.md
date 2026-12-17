@@ -1,5 +1,7 @@
 # Project Replicate · 5.1 MVP · 直接开始复刻
 
+[更新、接手与回退](02%20应用复刻与开发/执行与恢复.md)
+
 把下面一句话连同需求发给有文件和终端能力的 AI。
 
 > 请用 https://github.com/Qianyun17/Project-Replicate/tree/projects/development 的流程，开始复刻【应用链接或需求】。我要让【使用者】完成【具体任务】。请从 AGENTS.md 和新手入口开始，检查已有工作，按七阶段做出可运行版本。遇到问题主动修复、复测，交付启动方法和后续维护说明。
