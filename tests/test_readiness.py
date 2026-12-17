@@ -110,3 +110,45 @@ class Interface(unittest.TestCase):
             r[k] = bad
             self.assertTrue(report())
             r[k] = old
+
+
+class Scope(unittest.TestCase):
+    def setUp(self):
+        self.one = {"入口": {"R1": {}, "R2": {}}, "产品形态": "网页"}
+        self.two = {
+            "范围复核": {
+                k: dict(依据="逐项检查" + k, 入口=[], 受限=[]) for k in v.AREAS
+            }
+        }
+        self.rows = list(self.two["范围复核"].values())
+        self.rows[0]["入口"] = ["R1", "R2"]
+
+    def test_missing_area_or_reference(self):
+        self.assertFalse(v.compare_scope(self.one, self.two))
+        for refs in [["R1"], ["R1", "R2", "R3"]]:
+            self.rows[0]["入口"] = refs
+            with self.assertRaises(ValueError):
+                v.compare_scope(self.one, self.two)
+        self.rows[0]["入口"] = ["R1", "R2"]
+        self.two["范围复核"].pop(v.AREAS[1])
+        with self.assertRaises(ValueError):
+            v.compare_scope(self.one, self.two)
+
+    def test_restricted_is_named(self):
+        self.rows[-1]["受限"] = [
+            dict(
+                功能="协作编辑",
+                原因="没有第二个获准账号",
+                恢复条件="在两个测试账号验证同一编辑",
+            )
+        ]
+        self.assertIn("协作编辑", str(v.compare_scope(self.one, self.two)))
+        self.rows[-1]["受限"][0].pop("恢复条件")
+        with self.assertRaises(ValueError):
+            v.compare_scope(self.one, self.two)
+
+    def test_prior_work_is_unverified(self):
+        files = {v.card(1): json.dumps(self.one), v.card(2): "{}"}
+        self.assertTrue(v.scope_gaps(files))
+        files[v.card(2)] = json.dumps(self.two)
+        self.assertFalse(v.scope_gaps(files))
