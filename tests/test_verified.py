@@ -193,14 +193,24 @@ class RealRun(unittest.TestCase):
         self.assertEqual(v.verdict(files)["有效阶段"], 4)
 
     def test_operator_discovery_does_not_claim_control(self):
-        with tempfile.TemporaryDirectory() as t, unittest.mock.patch.dict(os.environ, {"PATH":t}):
-            self.assertFalse(rae.record_install("a", "", True, 1, [], [])["界面工具"]["候选"])
-            tool = Path(t) / ("cua-driver.exe" if os.name == "nt" else "cua-driver")
-            tool.write_text("this must never run")
-            tool.chmod(0o700)
-            result = rae.record_install("b", "", True, 1, [], [])["界面工具"]
-            self.assertEqual(result["候选"], ["cua-driver"])
-            self.assertIn("未验证", result["实操"])
+        with tempfile.TemporaryDirectory() as t:
+            base = Path(t).resolve()
+            workspace = base / "workspace"
+            workspace.mkdir()
+            name = "cua-driver.exe" if os.name == "nt" else "cua-driver"
+            with unittest.mock.patch.object(rae, "ROOT", workspace), unittest.mock.patch.dict(
+                os.environ, {"PATH": str(workspace)}
+            ):
+                self.assertFalse(rae.ui_tools()["候选"])
+                tool = workspace / name
+                tool.write_text("this must never run")
+                tool.chmod(0o700)
+                self.assertFalse(rae.ui_tools()["候选"])
+                tool.rename(base / name)
+                os.environ["PATH"] = str(base)
+                result = rae.record_install("b", "", True, 1, [], [])["界面工具"]
+                self.assertEqual(result["候选"], ["cua-driver"])
+                self.assertIn("未验证", result["实操"])
 
     def test_documentation_is_not_acceptance(self):
         self.finish(evidence="文档")
