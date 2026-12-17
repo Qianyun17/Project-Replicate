@@ -31,6 +31,9 @@ if task == "build":
     if not (repo / GUIDE).is_file() and (repo / 'Project Replicate' / GUIDE).is_file():
         repo = repo / 'Project Replicate'
     print((repo / GUIDE).read_text(encoding='utf8'))
+    audit_guide = repo / '02 应用复刻与开发/免费复测与接手.md'
+    if audit_guide.is_file():
+        print(audit_guide.read_text(encoding='utf8'))
     holds = repo / '00 工作台/暂停项目.json'
     if holds.is_file():
         print('暂停项目，缺少明确恢复授权不得继续', holds.read_text(encoding='utf8'))
