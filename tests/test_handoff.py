@@ -1,0 +1,60 @@
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from urllib.parse import unquote
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / ".agents/skills/rae-app-build/scripts/project.py"
+
+
+class Handoff(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.base = self.root / "02 复刻项目总站"
+        self.base.mkdir()
+
+    def invoke(self, action, name="demo"):
+        return subprocess.run([sys.executable, str(SCRIPT), action, name],
+                              cwd=self.root, capture_output=True, text=True).returncode
+
+    def test_resume(self):
+        self.assertEqual(self.invoke("init"), 0)
+        self.assertEqual(self.invoke("check"), 1)
+        project = self.base / "demo"
+        docs = list(project.glob("*.md"))
+        self.assertEqual(len(docs), 4)
+        for path in docs:
+            path.write_text(path.read_text().replace("待填写", "独立样例"), encoding="utf8")
+        self.assertEqual(self.invoke("init"), 0)
+        self.assertEqual(self.invoke("check"), 0)
+        (project / "ACCEPTANCE.md").unlink()
+        self.assertEqual(self.invoke("check"), 1)
+        self.assertFalse((project / "ACCEPTANCE.md").exists())
+
+    def test_boundary(self):
+        self.assertNotEqual(self.invoke("init", "../escape"), 0)
+        (self.base / "demo").symlink_to(self.root, target_is_directory=True)
+        self.assertNotEqual(self.invoke("init"), 0)
+        self.assertFalse((self.root / "README.md").exists())
+
+    def test_links(self):
+        for path in [ROOT / "README.md", ROOT / "AGENTS.md", *ROOT.glob("0*/*/README.md"),
+                     *ROOT.glob("0*/README.md"), *ROOT.glob(".agents/skills/*/SKILL.md")]:
+            for link in re.findall(r"\]\(([^)]+)\)", path.read_text(encoding="utf8")):
+                if "://" not in link and not link.startswith("#"):
+                    self.assertTrue((path.parent / unquote(link)).exists(), (path, link))
+
+    def test_routes(self):
+        loader = ROOT / ".agents/skills/rae-app-teardown/scripts/load.py"
+        for mode, expected in {"build":["app-build"], "product":[], "business":["business-analysis"],
+                               "find":["project-discovery"], "both":["project-discovery","business-analysis"]}.items():
+            text = subprocess.check_output([sys.executable, str(loader), mode], text=True)
+            self.assertEqual(text.splitlines()[-1].split()[2:], ["rae-app-teardown"] + ["rae-"+s for s in expected])
+            if mode == "build":
+                for filename in ["SKILL.md", "references/tools.md"]:
+                    self.assertIn((SCRIPT.parents[1] / filename).read_text(encoding="utf8"), text)

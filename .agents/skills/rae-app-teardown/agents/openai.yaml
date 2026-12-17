@@ -1,0 +1,5 @@
+interface:
+  display_name: "RAE 中控与产品拆解"
+  short_description: "RAE 中控与产品拆解，按实际任务检查证据、适用范围与未验证项"
+policy:
+  allow_implicit_invocation: true
