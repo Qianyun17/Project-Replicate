@@ -45,6 +45,8 @@ def write(path, text, generated=False):
     if path.exists() and not generated:
         return
     path.parent.mkdir(parents=True, exist_ok=True)
+    if generated:
+        text = text.rstrip()+"\n"
     path.write_text(text, encoding="utf8")
 
 
