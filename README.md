@@ -1,8 +1,10 @@
-# Project Replicate · 5.0 候选版
+# Project Replicate · 5.0 MVP · 直接开始复刻
 
 把下面一句话连同需求发给有文件和终端能力的 AI。
 
-> 从 https://github.com/Qianyun17/Project-Replicate 的 projects/development 分支读取 AGENTS.md，核对暂停和访问权限，按七阶段交付可在另一台电脑启动和维护的应用。我的需求是……
+> 请用 https://github.com/Qianyun17/Project-Replicate/tree/projects/development 的流程，开始复刻【应用链接或需求】。我要让【使用者】完成【具体任务】。请从 AGENTS.md 和新手入口开始，检查已有工作，按七阶段做出可运行版本。遇到问题主动修复、复测，交付启动方法和后续维护说明。
+
+只要说明想做什么。AI 负责下方命令。如果只想了解产品，明确说“只拆解”。没有指定目标时不创建示范应用。
 
 AI 先读[新手入口](02%20应用复刻与开发/新手入口.md)。不要提交私有业务数据。需要用户本人登录时说明操作，其余由 AI 处理。
 
