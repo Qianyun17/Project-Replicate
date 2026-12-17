@@ -1,4 +1,11 @@
-# Project Replicate
+# Project Replicate · 5.0 候选版
+
+把下面一句话连同需求发给有文件和终端能力的 AI。
+
+> 从 https://github.com/Qianyun17/Project-Replicate 的 projects/development 分支读取 AGENTS.md，核对暂停和访问权限，按七阶段交付可在另一台电脑启动和维护的应用。我的需求是……
+
+AI 先读[新手入口](02%20应用复刻与开发/新手入口.md)。不要提交私有业务数据。需要用户本人登录时说明操作，其余由 AI 处理。
+
 
 [跨设备接手与持续改进 v4.1](02%20应用复刻与开发/跨设备接手与持续改进.md) · 先加载共享改进，交付时复盘，下个项目验证采用效果。
 
