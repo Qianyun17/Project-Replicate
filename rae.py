@@ -367,7 +367,7 @@ def start(p, url, request):
         ),
         "需可信产品链接，不接受内嵌凭据",
     )
-    target = dict(版本=6, 逐操作=1, 逐例依据=1, 界面核验=1, 范围核验=1, 逐项核验=1, 顺序核验=1,
+    target = dict(版本=6, 恢复核验=1, 逐操作=1, 逐例依据=1, 界面核验=1, 范围核验=1, 逐项核验=1, 顺序核验=1,
                   名称=p.name, 链接=url, 请求=request or "复刻 " + url)
     v.target({v.TARGET: dump(target)})
     p.parent.mkdir(exist_ok=True)
@@ -388,7 +388,7 @@ def start(p, url, request):
         (p / name).mkdir(exist_ok=True)
 
 
-def negative_control(path, wanted, files):
+def control_read(path, files, skip=False):
     with tempfile.TemporaryDirectory(prefix="rae-control-") as tmp:
         base = Path(tmp)
         for name, body in files.items():
@@ -399,16 +399,23 @@ def negative_control(path, wanted, files):
             negative = subprocess.run(
                 [sys.executable, "-B", "-X", "utf8", path],
                 cwd=base, capture_output=True, timeout=30, stdin=subprocess.DEVNULL,
+                env=dict(os.environ, RAE_SKIP_RECOVERY="1" if skip else "0"),
             )
             got = json.loads(negative.stdout, object_pairs_hook=project.unique)
-            if isinstance(got, dict):
-                surviving = [k for k, result in wanted.items() if got.get(k) == result]
-                if surviving:
-                    return "仍通过，检查是否真正运行本方产品 " + ", ".join(surviving)
+            return negative.returncode, got if isinstance(got, dict) else {}
         except subprocess.TimeoutExpired:
-            return "对照运行超时"
+            return None, {}
         except (UnicodeError, ValueError):
-            pass
+            return negative.returncode, {}
+
+
+def negative_control(path, wanted, files):
+    code, got = control_read(path, files)
+    if code is None:
+        return "对照运行超时"
+    surviving = [k for k, result in wanted.items() if got.get(k) == result]
+    if surviving:
+        return "仍通过，检查是否真正运行本方产品 " + ", ".join(surviving)
     return "不能通过"
 
 
@@ -464,6 +471,7 @@ def checks(p, f, n, prior, repair):
                 cwd=base,
                 capture_output=True,
                 timeout=180,
+                env=dict(os.environ, RAE_SKIP_RECOVERY="0") if n == 5 else None,
                 stdin=subprocess.DEVNULL,
             )
             code, stdout, stderr = r.returncode, r.stdout, r.stderr
@@ -481,6 +489,10 @@ def checks(p, f, n, prior, repair):
             entry_control = negative_control(path, wanted, reduced)
             if entry_control != "不能通过":
                 print("撤除界面入口", entry_control, "须验证真实交付入口，不可只运行另一套实现。", file=sys.stderr)
+    contrast = None
+    if n == 5 and code == 0 and v.target(f).get("恢复核验") and any("异常恢复" in row for row in wanted.values()):
+        rc, actual = control_read(path, {path: f[path], **source}, skip=True)
+        contrast = dict(退出码=rc, 实得=actual)
     current = s.snapshot(p)
     s.require(
         not s.held(current)
@@ -512,6 +524,8 @@ def checks(p, f, n, prior, repair):
         修复=repair,
         复测自=s.digest(runs[-1]) if runs else "",
     )
+    if contrast is not None:
+        record["省略恢复"] = contrast
     if entry:
         record["撤除界面入口"] = entry_control
     if n == 4:
@@ -543,7 +557,8 @@ def render(p, f, records):
             "## 原版对照范围",
             "\n".join(pending) or "按记录逐项完成",
             "## 异常与重测",
-            "按功能检查异常恢复，历次回执见 5-runs 和 6-runs",
+            json.dumps(report["异常恢复核对"], ensure_ascii=False) if "异常恢复核对" in report
+            else "按功能检查异常恢复，历次回执见 5-runs 和 6-runs",
             "## 独立复验及证据路径",
             v.history(6),
         ]
@@ -560,10 +575,16 @@ def render(p, f, records):
                     if new
                     else v.read(f, v.card(2))["功能"][k]["样本"][kind]
                 )
+                actual = runs[1]["实得"][k] if new else runs[0]["实得"][k].get(kind)
+                if kind == "异常恢复" and "异常恢复核对" in report:
+                    if k in report["异常恢复核对"]["待核"]:
+                        groups[k][kind] = {"待核": report["异常恢复核对"]["待核"][k]}
+                        continue
+                    actual = actual["恢复后"]
                 groups[k][kind] = dict(
                     输入=sample["输入"],
                     预期=sample["预期"],
-                    实得=runs[1]["实得"][k] if new else runs[0]["实得"][k][kind],
+                    实得=actual,
                     摘要=stamps[k],
                     证据=s.TEST,
                     证据摘要=s.digest(body),
@@ -643,6 +664,10 @@ def advance(p, action, fix=""):
             6: "每个 F 编号对应新样本实得字符串，界面操作记录另存",
             7: "重开字段对应实得字符串",
         }[n] + "。标准输出仅一个 UTF-8 JSON 对象，只用脱敏数据。"
+    if n == 5 and v.target(f).get("恢复核验"):
+        ans["输出格式"] = ("每个 F 编号下正常、保存重开为实得字符串。异常恢复为对象，键为前置、触发后、恢复后，"
+                           "同一实例同一读数口径，实际触发并重做该入口操作。待核项仅省略异常恢复键。"
+                           "必须支持环境变量 RAE_SKIP_RECOVERY=1 时仅跳过恢复动作，仍照常独立读回全部字段。其他值正常运行。不能把 0 当真。标准输出仅一个 JSON 对象，禁抄预期或复用正常读数。")
     if n in (1, 2, 3, 5, 6, 7):
         ans["范围边界"] = "按原版与明确用户指令实施。保存重开指重启后核对原版行为，原版重置就验证重置，不加保存按钮。修改或新增须有用户指令。"
     if n == 2:
@@ -686,6 +711,10 @@ def guide(f, records, ans, name):
     action = "next"
     details = {}
     step = ans["下一步"]
+    if n == 2 and v.target(f).get("恢复核验"):
+        details["异常核对"] = ("异常恢复填前置（状态读数）、输入（异常触发）、触发后读数，再按第1卡行为、输入、预期填恢复操作、恢复输入、预期。"
+                              "同一前置和触发后读数的各项共用填全部相关 F 编号数组，独用填 []。逐项断言恢复结果。"
+                              "无依据或读数不能区分，输入、预期、依据等级均填待核，依据写原因，填恢复条件，其他样本继续。")
     if n in (1, 2) and v.target(f).get("逐操作"):
         details["操作追溯"] = ("按原版控件、快捷键和事件逐一倒查独立用户结果。同一路径下不同结果分入口，"
                               "同一结果的连续步骤可合并。每项填具体输入和可观察预期，原样对应第2卡正常样本，"

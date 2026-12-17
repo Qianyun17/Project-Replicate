@@ -34,7 +34,7 @@ def changes(old, rows):
     return changed, affected
 
 
-def review_cases(files, rows):
+def review_cases(files, rows, pending=()):
     cases = stage.read_json(files, CASES) if CASES in files else {}
     issues = [f'{key} 未列入功能清单' for key in sorted(cases.keys() - rows.keys())]
     stamps = {}
@@ -47,6 +47,8 @@ def review_cases(files, rows):
         stage.require(isinstance(group, dict), key+' 样本须为对象')
         for kind in KINDS + (("保存重开",) if "00 项目管理/执行/目标.json" in files else ()):
             case = group.get(kind)
+            if kind == '异常恢复' and key in pending and case == {'待核': pending[key]}:
+                continue
             label = f'{key} {kind}'
             if not isinstance(case, dict):
                 issues.append(label+' 缺记录')
