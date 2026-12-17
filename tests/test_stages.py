@@ -63,6 +63,11 @@ class Flow(unittest.TestCase):
         for r in rows.values():r.update(验收='通过',证据=s.TEST)
         j=complete({**h,s.DATA:json.dumps(rows),s.TEST:document(s.DOCS[s.TEST])},6)
         self.assertEqual(s.transition(h,j),6)
-        k=complete({**{p:document(v) for p,v in s.DOCS.items()},**j},7)
+        docs = {**{p:document(v) for p,v in s.DOCS.items()},**j}
+        with self.assertRaisesRegex(ValueError,'流程复盘'):
+            s.transition(j,complete(docs,7))
+        k=complete({**docs,s.REPORT:document(s.FIELDS)},7)
+        with self.assertRaises(ValueError):
+            s.progress({**k,s.REPORT:document(s.FIELDS)+'改动'})
         self.assertEqual(s.transition(j,k),7)
         with self.assertRaises(ValueError):s.progress({**k,s.CODE+'app.py':'print(2)'})

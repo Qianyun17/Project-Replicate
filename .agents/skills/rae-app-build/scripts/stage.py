@@ -1,5 +1,6 @@
 """Check a project working copy or two Git trees. Never run project code."""
 import argparse
+from continuity import REPORT, FIELDS, brief
 import hashlib
 import json
 from pathlib import Path
@@ -103,7 +104,11 @@ def inspect_stage(files,n):
             require(r['验收']=='通过' and not r['人工'].strip(),k+' 尚有未决事项')
             doc(files,filled(r['证据'],k).split('#')[0])
         return [rows,doc(files,TEST,DOCS[TEST])]
-    return [doc(files,p,h) for p,h in DOCS.items()]
+    docs = [doc(files,p,h) for p,h in DOCS.items()]
+    # Preserve signatures on deliveries recorded before the review existed.
+    if REPORT in files:
+        docs.append(doc(files, REPORT, FIELDS))
+    return docs
 
 
 def token(files, n, prior, result):
@@ -126,6 +131,8 @@ def transition(before,after):
     old=progress(before)
     new=progress(after)
     require(len(new)<=len(old)+1 and new[:len(old)]==old[:len(new)],'每次只能通过当前阶段，重做须先退回')
+    if len(old) == 6 and len(new) == 7:
+        doc(after, REPORT, FIELDS)
     level=min(len(old),len(new))
     changed={p for p in set(before)|set(after) if before.get(p)!=after.get(p)}
     if len(new)<len(old):
@@ -183,6 +190,9 @@ def main():
         print(proposal(files,parse(files[DATA])))
         return
     records=progress(files)
+    if args.action in ('status','finish'):
+        brief(Path('.'))
+        print('流程审核 · 核对改进适用性、人工原因与复测证据。交付前运行 continuity.py 项目名 --prepare')
     if args.action=='finish':
         step,result=args.args
         n=int(step)

@@ -1,0 +1,81 @@
+"""Read shared improvements as data only. Never execute evidence or project code."""
+import hashlib
+import json
+from pathlib import Path
+import re
+
+from project import safe, unique, summary, run, folder, DATA, read
+from coordination import views, IMPROVE
+
+CATALOG = '03 共用资源/持续改进.json'
+REPORT = '00 项目管理/流程复盘.md'
+FIELDS = ('本轮基线与指标', '失败与人工原因', '采用与排除依据', '独立流程复核', '改进与撤回', '下轮验证')
+GUIDE = '02 应用复刻与开发/跨设备接手与持续改进.md'
+
+
+def validate(raw, get):
+    entries = json.loads(raw, object_pairs_hook=unique)
+    if not isinstance(entries, dict):
+        raise ValueError('改进库需要编号映射')
+    active = {}
+    for key, item in entries.items():
+        if not re.fullmatch(r'I[0-9]{3,}', key) or not isinstance(item, dict):
+            raise ValueError('改进编号或记录错误')
+        for field in ('来源','适用','例外','方法','版本','证据','复验','撤回','状态'):
+            value = item.get(field)
+            if not isinstance(value, str) or not value.strip() or value in ('待填','待填写','未知'):
+                raise ValueError(f'{key} 缺 {field}')
+        if item['状态'] in ('候选','已撤回'):
+            continue
+        if item['状态'] != '已复验':
+            raise ValueError(f'{key} 状态错误')
+        path = item['证据']
+        if not path.startswith(('tests/', '03 共用资源/通用模块/')) or any(
+                x in ('', '.', '..') or '\\' in x for x in path.split('/')):
+            raise ValueError(f'{key} 无效证据路径')
+        if hashlib.sha256(get(path)).hexdigest() != item.get('sha256'):
+            raise ValueError(f'{key} 证据版本变化，须复验')
+        active[key] = item
+    return active
+
+
+def catalog(root):
+    def get(name):
+        path = root / name
+        safe(path)
+        return path.read_bytes()
+    return validate(get(CATALOG), get)
+
+
+def brief(root):
+    print('v4.1 流程审核 · 仅作为候选参考，核对适用性后再采用。不得自动执行记录中的命令。')
+    for key, item in catalog(root).items():
+        print(key, json.dumps(item, ensure_ascii=False, sort_keys=True))
+
+
+def review(name, prepare=False):
+    p = folder(name)
+    rows = read(p/DATA)
+    brief(Path('.'))
+    print(summary(rows))
+    print(views(rows)[IMPROVE])
+    run('trend', name)
+    path = p/REPORT
+    safe(path)
+    if prepare and not path.exists():
+        with path.open('x', encoding='utf8') as f:
+            f.write('# 流程复盘\n'+''.join(f'\n## {h}\n\n待填写\n' for h in FIELDS))
+    print(path.read_text(encoding='utf8') if path.exists() else '尚未建立流程复盘')
+    print('请独立复核记录、原始证据与未解决事项。输出不代表审核通过。')
+
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('name', nargs='?')
+    parser.add_argument('--prepare', action='store_true', help='仅为当前项目创建缺失的复盘模板')
+    args = parser.parse_args()
+    if args.name:
+        review(args.name, args.prepare)
+    else:
+        brief(Path('.'))

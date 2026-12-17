@@ -1,5 +1,7 @@
 # 02 应用复刻与开发
 
+[跨设备接手与持续改进 v4.1](../02%20应用复刻与开发/跨设备接手与持续改进.md) · 先加载共享改进，交付时复盘，下个项目验证采用效果。
+
 先读[七阶段流程图](复刻开发完整流程图.md)和[证据规则](阶段检查与多模型审核.md)。主控逐阶段核实证据，普通阶段无需人工审批。两家独立厂商审核同版方案，主控裁决后才可做技术验证。技术验证通过后才可正式编码。暂停和保留决定优先。
 
 收到明确开发任务后，先读[项目主控](../.agents/skills/rae-project-orchestrator/SKILL.md)，使用 [rae-app-build 的 12 个开发步骤](../.agents/skills/rae-app-build/SKILL.md) 和 [GitHub 交接规则](../.agents/skills/rae-app-build/references/tools.md)。使用的工具按运行环境选取。
