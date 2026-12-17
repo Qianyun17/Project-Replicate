@@ -185,7 +185,7 @@ def record_install(snapshot, browser, passed, count, skipped, failed, client=Non
             status = "未验证"
         report = {"通道": browser, "结论": status, "时间": time.time_ns()}
     data = dict(
-        版本="6.1.3",
+        版本="6.1.4",
         快照=snapshot,
         方法=snapshot if passed else None,
         本机自检通过=count,
@@ -446,13 +446,10 @@ def checks(p, f, n, prior, repair):
 def render(p, f, records):
     n = len(records)
     write(p / s.STATE, dict(版本=6, 完成=records))
-    rows = v.coverage(v.read(f, v.card(1)), v.read(f, v.card(2))) if n >= 2 else {}
-    if n >= 5:
-        for row in rows.values():
-            row["开发"] = "完成"
+    report = v.evidence(f, n)
+    rows = v.feature_rows(f, n, report)
+    pending = v.outstanding(report)
     if n >= 6:
-        for row in rows.values():
-            row.update(验收="通过", 证据=s.TEST)
         runs = [v.read(f, v.history(i))[-1] for i in (5, 6)]
         lines = [
             "# 复验摘要",
@@ -461,7 +458,7 @@ def render(p, f, records):
             "## 逐功能预期与实得",
             json.dumps([r["实得"] for r in runs], ensure_ascii=False),
             "## 原版对照范围",
-            "未覆盖 " + str(v.gaps(f)),
+            "\n".join(pending) or "按记录逐项完成",
             "## 异常与重测",
             "按功能检查异常恢复，历次回执见 5-runs 和 6-runs",
             "## 独立复验及证据路径",
@@ -490,12 +487,7 @@ def render(p, f, records):
                 )
         write(p / audit.CASES, groups)
     write(p / s.DATA, rows)
-    coverage_note = (" · 原版未覆盖 " + str(v.gaps(f))) if n >= 2 and v.gaps(f) else ""
-    if n >= 2 and v.ui_gaps(f):
-        coverage_note += " · 界面未覆盖 " + str(v.ui_gaps(f))
-    if n >= 2 and v.scope_gaps(f):
-        coverage_note += " · 范围待核 " + str([row["功能"] for row in v.scope_gaps(f)])
-    project.render(p, rows, f"· 阶段 {n}/7" + coverage_note)
+    project.render(p, rows, f"· 阶段 {n}/7", pending)
 
 
 def prepare(p, f, records):
@@ -565,11 +557,11 @@ def advance(p, action, fix=""):
         )
     if n == 5 and v.kind(f) == "网页":
         ans["界面要求"] = (
-            "交付可本地打开的真实页面。页面文件填 04 程序源码 下的 HTML 相对路径，动态渲染可用 05 测试与验收/渲染页面.html 脱敏快照。必须有可用控件及实际处理逻辑。"
+            "交付可本地打开的真实页面。页面文件填 04 程序源码 下的 HTML 相对路径，动态渲染可用 05 测试与验收/渲染页面.html 脱敏快照。逐功能核对用户入口、控件、事件、调用和实际结果。缺项就补齐。搜索控件文字、只测内部方法、两端都拒绝或只记录待办不能通过业务验收。"
         )
     if n == 6 and v.kind(f) in v.VISUAL:
         ans["界面要求"] = (
-            "逐个 P0 在两端使用正常样本。实测导出文件并解析，验证切换不同对象时撤销和重开互不串用。记录操作前、操作后、重开结果；不能操作留空，严禁代填实测。继续其他独立验证。"
+            "逐个功能在两端使用同一正常样本，覆盖所有优先级。实测导出文件并解析，验证切换不同对象时撤销和重开互不串用。按第2卡正常预期的口径记录操作前、操作后、重开结果。不能操作留空，严禁代填实测。继续其他独立验证。"
         )
     if n == 8 and ans["有效阶段"] == 7:
         v.validate(f)
@@ -652,16 +644,7 @@ def main():
                         )
                         ok = False
     print(dump(out).decode())
-    if (
-        not ok
-        or a.action == "status"
-        and (
-            out["有效阶段"] != 7
-            or out["原版未覆盖"]
-            or out["界面未覆盖"]
-            or out["范围待核"]
-        )
-    ):
+    if not ok or (a.action == "status" and not v.complete(out)):
         sys.exit(1)
 
 

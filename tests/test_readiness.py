@@ -67,7 +67,7 @@ class Interface(unittest.TestCase):
                         "F001": {
                             "优先级": "P0",
                             "证据等级": "实测",
-                            "样本": {"正常": {"输入": "item 21"}},
+                            "样本": {"正常": {"输入": "item 21", "预期": "item 21"}},
                         }
                     }
                 }
@@ -85,6 +85,19 @@ class Interface(unittest.TestCase):
             with self.assertRaises(ValueError):
                 v.check_page(text)
         v.check_page("<main><textarea></textarea><button>Save</button></main>")
+
+    def test_lower_priority_still_needs_interface_evidence(self):
+        data = json.loads(self.f[v.card(2)])
+        data["功能"]["F001"]["优先级"] = "P2"
+        self.f[v.card(2)] = json.dumps(data)
+        self.assertEqual(v.ui_gaps(self.f), ["F001"])
+        self.assertIn("F001", v.template(6, self.f)["界面对照"])
+
+    def test_two_failed_operations_are_not_success(self):
+        side = dict(操作前="empty", 操作后="权限不足", 重开="empty")
+        evidence = dict(输入="item 21", 操作="添加", 原版=side, 本方=side)
+        self.f[v.card(6)] = json.dumps({"界面对照": {"F001": evidence}})
+        self.assertEqual(v.ui_gaps(self.f), ["F001"])
 
     def test_receipts(self):
         self.assertTrue(v.ui_gaps(self.f))

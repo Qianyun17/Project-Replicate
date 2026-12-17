@@ -187,8 +187,6 @@ def ui_gaps(files):
     evidence = read(files, card(6)).get("界面对照", {}) if card(6) in files else {}
     missing = []
     for k, item in read(files, card(2))["功能"].items():
-        if item["优先级"] != "P0":
-            continue
         try:
             row = evidence[k]
             strings(row, ["操作", "输入"])
@@ -197,6 +195,10 @@ def ui_gaps(files):
             for side in ("原版", "本方"):
                 strings(row[side], fields)
                 s.require(row[side]["操作前"] != row[side]["操作后"], "未证明操作效果")
+            s.require(
+                row["原版"]["操作后"] == item["样本"]["正常"]["预期"],
+                "操作后的业务结果不符合锁定的正常预期",
+            )
             s.require(
                 all(row["原版"][f] == row["本方"][f] for f in fields[1:]),
                 "结果或重开状态不一致",
@@ -331,7 +333,6 @@ def template(n, files):
                     本方=dict(操作前="", 操作后="", 重开=""),
                 )
                 for k, item in read(files, card(2))["功能"].items()
-                if item["优先级"] == "P0"
             }
     if n == 7:
         a.update(重开预期="")
@@ -542,6 +543,37 @@ def gaps(files):
     )
 
 
+def evidence(files, n):
+    if n < 2:
+        return {"原版未覆盖": [], "界面未覆盖": [], "范围待核": []}
+    return {"原版未覆盖": gaps(files), "界面未覆盖": ui_gaps(files), "范围待核": scope_gaps(files)}
+
+
+def outstanding(report):
+    return (
+        ["原版未覆盖 " + key for key in report["原版未覆盖"]]
+        + ["界面未覆盖 " + key for key in report["界面未覆盖"]]
+        + ["范围待核 " + row["范围"] + " · " + row["功能"] for row in report["范围待核"]]
+    )
+
+
+def complete(report):
+    return report["有效阶段"] == 7 and not outstanding(report)
+
+
+def feature_rows(files, n, report):
+    if n < 2:
+        return {}
+    rows = coverage(read(files, card(1)), read(files, card(2)))
+    unverified = set(report["原版未覆盖"]) | set(report["界面未覆盖"])
+    for key, row in rows.items():
+        if n >= 5:
+            row["开发"] = "完成"
+        if n >= 6:
+            row.update(验收="部分通过" if key in unverified else "通过", 证据=s.TEST)
+    return rows
+
+
 def verdict(files):
     records, why = judge(files)
     n = len(records)
@@ -550,9 +582,8 @@ def verdict(files):
             validate(files)
         except (KeyError, ValueError, IndexError, TypeError, AttributeError) as error:
             n, why = 5, "证据汇总不符，核查后 next · " + str(error)
-    missing = gaps(files) if n >= 2 else []
-    ui = ui_gaps(files) if n >= 2 else []
-    pending = scope_gaps(files) if n >= 2 else []
+    report = evidence(files, n)
+    missing, ui, pending = report["原版未覆盖"], report["界面未覆盖"], report["范围待核"]
     status = (
         "执行中"
         if n < 7
@@ -575,9 +606,7 @@ def verdict(files):
             if ui or missing or pending
             else "报告实测范围、排除及未验项"
         ),
-        "原版未覆盖": missing,
-        "界面未覆盖": ui,
-        "范围待核": pending,
+        **report,
     }
 
 
@@ -589,9 +618,7 @@ def validate(files):
         import audit
 
         rows = s.parse(files[DATA])
-        expected_rows = coverage(read(files, card(1)), read(files, card(2)))
-        for row in expected_rows.values():
-            row.update(开发="完成", 验收="通过", 证据=s.TEST)
+        expected_rows = feature_rows(files, len(records), evidence(files, len(records)))
         s.require(rows == expected_rows, "功能清单不一致，按锁定记录重新生成")
         s.require(not audit.review_cases(files, rows)[1], "回归样本缺失或失效")
         for k, cases in read(files, audit.CASES).items():

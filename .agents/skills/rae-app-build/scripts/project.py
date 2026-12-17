@@ -91,10 +91,12 @@ def summary(rows):
     return f"共 {n} 项 · 开发完成 {done} · 验收通过 {passed} · 待人工 {pending} · {metrics(rows)}"
 
 
-def render(p, rows, phase=""):
+def render(p, rows, phase="", pending=()):
+    if pending:
+        phase += " · 整体未通过 · " + " · ".join(dict.fromkeys(x.split()[0] for x in pending))
     head = f"# {p.name}{(' '+phase) if phase else ''}\n\n{summary(rows)}\n\n"
     table = ["| 功能 | 方式 | 开发 | 验收 |","| --- | --- | --- | --- |"]
-    cards, human, todo = [], [], []
+    cards, human, todo = [], [], ["- " + item for item in pending]
     for key, r in sorted(rows.items()):
         name = key + " " + r["名称"].replace("|","｜").replace("\n"," ")
         table.append(f'| {name} | {r["方式"]} | {r["开发"]} | {r["验收"]} |')
@@ -155,11 +157,10 @@ def run(action, name):
         files=stage.snapshot(p)
         result=verified.verdict(files)
         if action=="check":
-            stage.require(result["有效阶段"]==7 and not result["原版未覆盖"],"尚未完整验收")
+            stage.require(verified.complete(result),"尚未完整验收")
         else:
             verified.validate(files)
-            gaps=result["原版未覆盖"]
-            render(p,rows,"· 阶段 "+str(result["有效阶段"])+"/7"+(" · 原版未覆盖 "+str(gaps) if gaps else ""))
+            render(p,rows,"· 阶段 "+str(result["有效阶段"])+"/7",verified.outstanding(result))
         print(result)
         return
     if action == "check":

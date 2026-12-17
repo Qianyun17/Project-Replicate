@@ -38,6 +38,9 @@ def launchers(kind,entry):
 
 
 def pack(p,files,config):
+    import verified
+    if verified.is_current(files):
+        require(verified.complete(verified.verdict(files)), '尚未完整验收')
     require(len(progress(files))==7,'只打包已交付版本')
     entry=config['入口']
     kind=config['类型']
