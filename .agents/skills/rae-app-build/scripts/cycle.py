@@ -279,7 +279,7 @@ def bundle(p, files, revision, method):
     pending = [k for k, v in rows.items() if v.get("验收") != "通过"]
     pending += audit.review_cases(files,rows)[1]
     if verified.is_current(files):
-        pending += ['原版未覆盖 '+k for k in verified.verdict(files)['原版未覆盖']]
+        pending += verified.outstanding(verified.verdict(files))
     else:
         pending.append('旧版未认证，未核对原版与复测')
     return {
