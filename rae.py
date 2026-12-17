@@ -184,7 +184,7 @@ def record_install(snapshot, browser, passed, count, skipped, failed, client=Non
             status = "未验证"
         report = {"通道": browser, "结论": status, "时间": time.time_ns()}
     data = dict(
-        版本="6.1.1",
+        版本="6.1.2",
         快照=snapshot,
         方法=snapshot if passed else None,
         本机自检通过=count,
@@ -318,6 +318,7 @@ def start(p, url, request):
             版本=6,
             界面核验=1,
             范围核验=1,
+            顺序核验=1,
             名称=p.name,
             链接=url,
             请求=request or "复刻 " + url,
@@ -333,6 +334,26 @@ def checks(p, f, n, prior, repair):
     runs = v.read(f, v.history(n)) if v.history(n) in f else []
     if runs and not runs[-1]["通过"]:
         s.filled(repair, "请用 --fix 说明上次失败的原因、修改和重测")
+    first_probe = n == 4 and not any(r["通过"] is True for r in runs)
+    if first_probe and s.sources(f):
+        early = sorted(s.sources(f))
+        reason = "隔离探针通过之前已有正式源码。保留原件，将本轮过早写入的实现移至本项目 02 技术设计/原型，复核后独立验证，使用 run --fix 重试。"
+        record = dict(
+            版本=stamp,
+            退出码=None,
+            日志摘要=s.digest([reason, early]),
+            实得=None,
+            通过=False,
+            撤除成品="未运行",
+            时间=time.time_ns(),
+            修复=repair,
+            复测自=s.digest(runs[-1]) if runs else "",
+            过早源码=early,
+            原因=reason,
+        )
+        write(p / v.history(n), runs + [record])
+        print(reason, file=sys.stderr)
+        return False
     wanted = v.expected(f, n)
     control = "不适用"
     with tempfile.TemporaryDirectory(prefix="rae-verify-") as tmp:
@@ -384,6 +405,7 @@ def checks(p, f, n, prior, repair):
     current = s.snapshot(p)
     s.require(
         not s.held(current)
+        and (not first_probe or not s.sources(current))
         and v.judge(current, n - 1)[0] == v.judge(f, n - 1)[0]
         and current.get(v.history(n)) == f.get(v.history(n))
         and v.material(current, n, prior) == stamp,
@@ -405,6 +427,8 @@ def checks(p, f, n, prior, repair):
         修复=repair,
         复测自=s.digest(runs[-1]) if runs else "",
     )
+    if n == 4:
+        record["过早源码"] = []
     write(p / v.history(n), runs + [record])
     if not ok:
         print(control, file=sys.stderr)
@@ -524,6 +548,16 @@ def advance(p, action, fix=""):
         if n in v.SCRIPTS:
             ans["脚本"] = v.SCRIPTS[n]
             ans["操作"] = "填写卡并审查脚本后执行 run；失败修复后追加 --fix 说明"
+    if n <= 4 and v.target(f).get("顺序核验"):
+        ans["顺序要求"] = (
+            "首次第4阶段探针通过之前，04 程序源码 必须留空。技术实验只能在 02 技术设计 内进行。"
+        )
+        prior = v.read(f, v.history(4)) if v.history(4) in f else []
+        if not any(item.get("通过") is True for item in prior) and s.sources(f):
+            ans["提前出现的源码"] = sorted(s.sources(f))
+            ans["顺序要求"] = (
+                "将本轮过早写入的源码保留为 02 技术设计/原型，单独验证技术风险。不要删除已有工作或失败回执。"
+            )
     if n == 2 and v.kind(f) in v.VISUAL:
         ans["范围要求"] = (
             "逐类填写依据、入口编号数组、受限数组。受限项逐项记录功能、原因、恢复条件。对照帮助目录和实操，若漏列入口回第1卡补齐。"

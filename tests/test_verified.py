@@ -151,6 +151,35 @@ class RealRun(unittest.TestCase):
         self.act("run")
         self.check(7)
 
+    def test_before_probe_never_counts(self):
+        self.prepare()
+        self.script(4, "raise AssertionError('应在执行前拒绝')")
+        self.old = {}
+        (self.p / v.history(4)).unlink()
+        app = self.p / stage.CODE / "early.py"
+        app.write_text("prototype = True")
+        self.assertFalse(self.act("run")[1])
+        log = v.read(stage.snapshot(self.p), v.history(4))
+        self.assertEqual(log[0]["过早源码"], [stage.CODE + "early.py"])
+        self.assertIsNone(log[0]["退出码"])
+        self.assertEqual(self.act("status")[0]["有效阶段"], 3)
+        app.rename(self.p / "02 技术设计/early.py")
+        self.script(4, "print({'F001':str(7*10)})")
+        with self.assertRaises(ValueError):
+            self.act("run")
+        self.assertTrue(self.act("run", "保留为原型，单独实跑探针")[1])
+        f = stage.snapshot(self.p)
+        history = v.read(f, v.history(4))
+        self.assertEqual([row["通过"] for row in history], [False, True])
+        self.assertEqual(v.verdict(f)["有效阶段"], 4)
+        history[1]["过早源码"] = ["x"]
+        self.assertEqual(
+            v.verdict({**f, v.history(4): json.dumps(history)})["有效阶段"], 3
+        )
+        app.write_text("prototype = False")
+        self.script(4, "print({'F001':str(10*7)})")
+        self.assertTrue(self.act("run")[1])
+
     def test_repair_resume_and_drift(self):
         self.finish()
         self.assertEqual(self.act("status")[0]["有效阶段"], 7)
