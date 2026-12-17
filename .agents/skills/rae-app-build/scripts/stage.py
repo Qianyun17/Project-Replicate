@@ -85,7 +85,26 @@ def sources(files):
     return {k:v for k,v in files.items() if k.startswith(CODE) and k!=CODE+'README.md' or k.endswith('.command')}
 
 
-def inspect_stage(files,n):
+HOLD = '00 项目管理/暂停.md'
+BOARD_HOLDS = '00 工作台/暂停项目.json'
+
+
+def held(files):
+    if HOLD in files:
+        return True
+    # Recognize the explicit legacy warning. Absence never grants permission.
+    note = files.get('00 项目管理/接手核对.md', '')
+    return bool(re.search(r'(?m)^\s*(?:用户(?:明确|要求)?|当前状态[：:]\s*)?暂停(?:中|开发)?(?:[。，、,\s]|$)', note))
+
+
+def paused_projects(raw):
+    items = json.loads(raw, object_pairs_hook=unique)
+    require(isinstance(items, dict) and all(re.fullmatch('P[0-9]+', k) and v == '暂停'
+            for k, v in items.items()), '暂停清单格式错误')
+    return items
+
+
+def inspect_stage(files,n,legacy=False):
     rows=parse(files.get(DATA,'{}'))
     if n==1:
         return doc(files,'00 项目管理/接手核对.md',['目标与授权','原始资料链接','已有成果与基线','暂停与范围核对'])
@@ -106,13 +125,13 @@ def inspect_stage(files,n):
         return [rows,doc(files,TEST,DOCS[TEST])]
     docs = [doc(files,p,h) for p,h in DOCS.items()]
     # Preserve signatures on deliveries recorded before the review existed.
-    if REPORT in files:
+    if not legacy or REPORT in files:
         docs.append(doc(files, REPORT, FIELDS))
     return docs
 
 
-def token(files, n, prior, result):
-    return digest([n,prior,inspect_stage(files,n),filled(result,'阶段结论')])
+def token(files, n, prior, result, legacy=False):
+    return digest([n,prior,inspect_stage(files,n,legacy),filled(result,'阶段结论')])
 
 
 def progress(files):
@@ -121,13 +140,17 @@ def progress(files):
     require(isinstance(records,list) and len(records)<=7,'阶段记录格式错误')
     prior=''
     for n,item in enumerate(records,1):
-        expected=token(files,n,prior,item['结论'])
+        expected=token(files,n,prior,item['结论'],legacy=True)
         require(item['阶段']==n and item['摘要']==expected,f'第 {n} 阶段证据已变或顺序错误')
         prior=expected
     return records
 
 
-def transition(before,after):
+def transition(before,after,paused=False):
+    if paused or held(before) or held(after):
+        require(all(before.get(k) == after.get(k) for k in set(before)|set(after)
+                    if k == STATE or not k.startswith('00 项目管理/')),
+                '已暂停，仅可同步管理记录，恢复须先单独核实授权')
     old=progress(before)
     new=progress(after)
     require(len(new)<=len(old)+1 and new[:len(old)]==old[:len(new)],'每次只能通过当前阶段，重做须先退回')
@@ -181,11 +204,19 @@ def main():
     parser.add_argument('args',nargs='*')
     args=parser.parse_args()
     p=folder(args.name)
+    safe(Path(BOARD_HOLDS))
+    holds = paused_projects(Path(BOARD_HOLDS).read_text(encoding='utf8'))
+    paused = p.name.split()[0] in holds
     if args.action=='compare':
         base,head=args.args
-        print('完成阶段',transition(snapshot(p,base),snapshot(p,head)))
+        print('完成阶段',transition(snapshot(p,base),snapshot(p,head),paused))
         return
     files=snapshot(p)
+    if paused or held(files):
+        print('已暂停，须明确恢复授权。只核对和保留交接记录。')
+        if args.action == 'status':
+            return
+        raise ValueError('暂停中')
     if args.action=='hash':
         print(proposal(files,parse(files[DATA])))
         return

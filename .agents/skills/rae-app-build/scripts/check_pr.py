@@ -2,7 +2,7 @@
 import sys
 from pathlib import Path
 from continuity import CATALOG, validate
-from stage import BASE, folder, git, snapshot, transition, require
+from stage import BOARD_HOLDS, paused_projects, BASE, folder, git, snapshot, transition, require
 
 
 def check(base,head):
@@ -13,6 +13,12 @@ def check(base,head):
     if git('ls-tree',base,'--',CATALOG):
         entries = validate(blob(CATALOG), blob)
         print('可供复核的改进', len(entries))
+    holds = set()
+    for rev in (base,head):
+        if git('ls-tree',rev,'--',BOARD_HOLDS):
+            holds.update(paused_projects(git('show',rev+':'+BOARD_HOLDS)))
+        elif rev == head:
+            raise ValueError('缺少暂停清单')
     names=git("diff","--no-renames","--name-only","-z",base,head,"--",BASE).decode().split("\0")
     projects=set()
     for name in filter(None,names):
@@ -27,7 +33,7 @@ def check(base,head):
         old=snapshot(project,base)
         new=snapshot(project,head)
         require(new,"整项删除须另行处理")
-        print(project, "已核对阶段", transition(old,new))
+        print(project, "已核对阶段", transition(old,new,project.name.split()[0] in holds))
     print("Checked projects:",len(projects))
 
 
