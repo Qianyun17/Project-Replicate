@@ -252,7 +252,27 @@ def contract(files, n):
                     k + " 重复样本",
                 )
                 if req[k]["模型"]:
-                    strings(v, ["实际模型", "语义实测", "反例实测"])
+                    strings(v, ["实际模型", "语义实测", "反例实测", "调用回执"])
+                    path = v["调用回执"]
+                    s.require(
+                        path.startswith("05 测试与验收/")
+                        and path.endswith(".json")
+                        and ".." not in PurePosixPath(path).parts,
+                        "需要脱敏调用回执",
+                    )
+                    receipt = read(files, path)
+                    strings(
+                        receipt,
+                        ["调用标识", "模型", "输入摘要", "输出摘要", "判定依据"],
+                    )
+                    s.require(
+                        receipt["模型"] == v["实际模型"]
+                        and all(
+                            re.fullmatch("[0-9a-f]{64}", receipt[k])
+                            for k in ["输入摘要", "输出摘要"]
+                        ),
+                        "回执模型或内容摘要不符",
+                    )
                     s.require(
                         v.get("真实调用") is True and v.get("质量达标") is True,
                         k + " 缺实际模型或语义证据",

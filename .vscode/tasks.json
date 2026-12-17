@@ -10,6 +10,7 @@
         "--exit-code",
         "--heads",
         "origin",
+        "portable",
         "main",
         "methods/update",
         "projects/development"
