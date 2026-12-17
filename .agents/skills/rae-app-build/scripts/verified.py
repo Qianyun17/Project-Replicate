@@ -1,0 +1,402 @@
+"""Deterministic evidence checks. No subprocesses, network, filesystem or model calls."""
+
+import json
+import re
+from pathlib import PurePosixPath
+from project import unique, DATA, HAND
+import stage as s
+import specification as spec
+
+BASE = "00 项目管理/执行/"
+TARGET = BASE + "目标.json"
+CASES = ("正常", "异常恢复", "保存重开")
+SCRIPTS = {
+    4: "02 技术设计/probe.py",
+    5: "05 测试与验收/check.py",
+    6: "05 测试与验收/independent.py",
+    7: "05 测试与验收/smoke.py",
+}
+STEPS = [
+    "核实目标与原版入口",
+    "全量拆解与独立查漏",
+    "方案审核与验证计划",
+    "隔离实测关键风险",
+    "实现并逐项对照",
+    "独立环境复验",
+    "交付与重开",
+]
+MANUAL = "06 部署与运行/使用说明.md"
+VERSION = "07 成品与交付/版本记录.md"
+DOCS = ["README.md", HAND, MANUAL, VERSION, s.REPORT]
+FIELDS = {
+    1: "版本 用户 任务 交付物 不可接受错误 授权 停止记录 既有资料 采集条件",
+    2: "独立查漏 技术机制 首次复用变更 替代方案 付费判断 证据限制",
+    3: "架构 数据流 成本 许可 备用路线 执行顺序 界面 评审环境 评审发现 处理 复验计划",
+    4: "风险 阈值 失败后备",
+    5: "运行方式 集成 失败恢复",
+    6: "独立方法 产物读回 反例 质量依据",
+    7: "交付范围 限制 用户体验 换机验证 复盘",
+}
+
+
+def card(n):
+    return BASE + str(n) + ".json"
+
+
+def history(n):
+    return BASE + str(n) + "-runs.json"
+
+
+def objects(x, name):
+    s.require(isinstance(x, dict) and x, name + " 须为非空对象")
+    return x
+
+
+def strings(obj, fields):
+    objects(obj, "记录")
+    for k in fields:
+        v = s.filled(obj.get(k), k)
+        s.require(
+            v not in ("未知", "无", "略", "同上", "通过", "待验", "...", "N/A", "-"),
+            k + " 缺事实或依据",
+        )
+
+
+def read(files, path):
+    s.require(path in files, "缺少 " + path)
+    return json.loads(files[path], object_pairs_hook=unique)
+
+
+def target(files):
+    t = objects(read(files, TARGET), TARGET)
+    strings(t, ["名称", "链接", "请求"])
+    s.require(t.get("版本") == 6, "执行协议版本不符")
+    return t
+
+
+def coverage(one, two):
+    # Freeze the observed surface before deciding what to build.
+    index = objects(one.get("入口"), "入口")
+    req = objects(two.get("功能"), "功能")
+    seen = set()
+    s.require(
+        set(two.get("复查入口", [])) == set(index),
+        "独立复查与首次入口不一致，回到阶段1补齐",
+    )
+    for key, r in req.items():
+        strings(
+            r,
+            spec.FIELDS
+            + [
+                "来源",
+                "入口",
+                "原版版本",
+                "证据等级",
+                "原版依据",
+                "优先级",
+                "方式",
+                "决策",
+                "验法",
+                "质量标准",
+            ],
+        )
+        s.require(r["入口"] in index, key + " 缺原版入口")
+        seen.add(r["入口"])
+        s.require(r["决策"] in ["保留", "修改", "新增"], key + " 排除须单列")
+        if r["决策"] == "修改":
+            strings(r, ["变更依据"])
+        s.require(r["优先级"] in ["P0", "P1", "P2"], key + " 优先级错误")
+        s.require(r["方式"] in ["复用", "配置", "自研"], key + " 方式错误")
+        s.require(
+            r["证据等级"] in ["实测", "源码", "文档", "推断", "未知待查", "本方需求"],
+            key + " 证据等级错误",
+        )
+        if r["证据等级"] != "实测":
+            strings(r, ["限制"])
+        for kind in CASES:
+            strings(r.get("样本", {}).get(kind), ["输入", "预期", "依据"])
+        if r.get("模型") is True:
+            strings(r, ["语义标准", "反例"])
+        s.require(type(r.get("模型")) == bool, key + " 须声明是否涉及模型")
+    s.require(any(r["优先级"] == "P0" for r in req.values()), "缺关键能力 P0")
+    for ref, why in two.get("排除", {}).items():
+        s.require(ref in index and ref not in seen, "排除重复或无来源")
+        strings(why, ["依据", "用户指令"])
+        seen.add(ref)
+    s.require(seen == set(index), "原版入口遗漏 " + str(sorted(set(index) - seen)))
+    base = spec.compile_rows(req)["清单"]
+    for k, row in base.items():
+        row.update(方式=req[k]["方式"], 人工次数=req[k].get("人工次数"))
+    return base
+
+
+def template(n, files):
+    a = dict.fromkeys(FIELDS[n].split(), "")
+    if n == 1:
+        a.update(入口={"R001": dict.fromkeys(["路径", "行为", "证据"], "")})
+    if n == 2:
+        one = read(files, card(1))
+        a.update(复查入口=[], 排除={}, 功能={})
+        for i, k in enumerate(one["入口"], 1):
+            r = dict.fromkeys(
+                spec.FIELDS
+                + [
+                    "来源",
+                    "原版版本",
+                    "证据等级",
+                    "原版依据",
+                    "优先级",
+                    "方式",
+                    "决策",
+                    "质量标准",
+                ],
+                "",
+            )
+            r.update(
+                入口=k,
+                依赖="无",
+                模型=False,
+                样本={kind: dict(输入="", 预期="", 依据="") for kind in CASES},
+            )
+            a["功能"][f"F{i:03}"] = r
+    if n == 3:
+        a.update(
+            方案={
+                k: dict.fromkeys(spec.DESIGN, "") for k in read(files, card(2))["功能"]
+            },
+            阻塞项=[],
+            裁决="",
+        )
+    if n == 4:
+        a.update(
+            探针={
+                k: dict(输入="", 预期="")
+                for k, r in read(files, card(2))["功能"].items()
+                if r["优先级"] == "P0"
+            }
+        )
+    if n == 5:
+        a.update(入口文件="")
+    if n == 6:
+        a.update(
+            新样本={
+                k: dict(输入="", 预期="", 依据="") for k in read(files, card(2))["功能"]
+            }
+        )
+    if n == 7:
+        a.update(重开预期="")
+    return a
+
+
+def contract(files, n):
+    t = target(files)
+    a = objects(read(files, card(n)), card(n))
+    strings(a, FIELDS[n].split())
+    if n == 1:
+        for v in objects(a.get("入口"), "入口").values():
+            strings(v, ["路径", "行为", "证据"])
+        s.require(
+            len({(v["路径"], v["行为"]) for v in a["入口"].values()}) == len(a["入口"]),
+            "重复入口行为",
+        )
+    if n == 2:
+        coverage(read(files, card(1)), a)
+    if n >= 3:
+        two = read(files, card(2))
+        req = two["功能"]
+        if n == 3:
+            rows = coverage(read(files, card(1)), two)
+            design = objects(a.get("方案"), "方案")
+            for d in design.values():
+                strings(d, spec.DESIGN)
+            issues = spec.gaps(rows, req, design)
+            s.require(not issues, "方案缺口 " + str(issues))
+            s.require(
+                a.get("裁决") == "通过" and a.get("阻塞项") == [], "须审核并解决阻塞项"
+            )
+        if n == 4:
+            p = objects(a.get("探针"), "探针")
+            s.require(
+                set(p) == {k for k, v in req.items() if v["优先级"] == "P0"},
+                "探针须覆盖每个 P0",
+            )
+            for r in p.values():
+                strings(r, ["输入", "预期"])
+        if n == 5:
+            strings(a, ["入口文件"])
+            path = a["入口文件"]
+            s.require(
+                path.startswith(s.CODE)
+                and ".." not in PurePosixPath(path).parts
+                and files.get(path, "").strip(),
+                "启动入口不存在",
+            )
+        if n == 6:
+            new = objects(a.get("新样本"), "新样本")
+            s.require(set(new) == set(req), "新样本不全")
+            for k, v in new.items():
+                strings(v, ["输入", "预期", "依据"])
+                s.require(
+                    v["输入"].strip()
+                    not in {r["输入"].strip() for r in req[k]["样本"].values()},
+                    k + " 重复样本",
+                )
+                if req[k]["模型"]:
+                    strings(v, ["实际模型", "语义实测", "反例实测"])
+                    s.require(
+                        v.get("真实调用") is True and v.get("质量达标") is True,
+                        k + " 缺实际模型或语义证据",
+                    )
+        if n == 7:
+            strings(a, ["重开预期"])
+            for path in DOCS:
+                s.doc(files, path, s.FIELDS if path == s.REPORT else s.DOCS[path])
+    return a
+
+
+def expected(files, n):
+    a = read(files, card(n))
+    if n == 4:
+        return {k: v["预期"] for k, v in a["探针"].items()}
+    if n == 5:
+        return {
+            k: {kind: v["样本"][kind]["预期"] for kind in CASES}
+            for k, v in read(files, card(2))["功能"].items()
+        }
+    if n == 6:
+        return {k: v["预期"] for k, v in a["新样本"].items()}
+    return {"重开": a["重开预期"]}
+
+
+def material(files, n, prior):
+    a = contract(files, n)
+    pins = {TARGET: target(files), card(n): a}
+    if n >= 4:
+        path = SCRIPTS[n]
+        s.require(files.get(path, "").strip(), "缺少 " + path)
+        pins[path] = files[path]
+        if n >= 5:
+            pins.update(s.sources(files))
+        if n == 6:
+            pins.update(
+                {
+                    k: v
+                    for k, v in files.items()
+                    if k.startswith("05 测试与验收/")
+                    and k not in (SCRIPTS[7], s.TEST, "05 测试与验收/回归样本.json")
+                }
+            )
+        if n == 7:
+            pins.update({k: files[k] for k in DOCS})
+    return s.digest([6, n, prior, pins])
+
+
+def proof(files, n, prior):
+    stamp = material(files, n, prior)
+    if n < 4:
+        return stamp
+    runs = read(files, history(n))
+    s.require(isinstance(runs, list) and runs, "缺运行回执")
+    last = runs[-1]
+    s.require(last["版本"] == stamp, "版本变化，重跑第" + str(n) + "阶段")
+    s.require(
+        last["退出码"] == 0 and last["实得"] == expected(files, n),
+        "结果未通过，修复后原样重测",
+    )
+    s.require(re.fullmatch("[0-9a-f]{64}", last["日志摘要"]) is not None, "缺日志摘要")
+    if len(runs) > 1 and runs[-2].get("通过") is False:
+        strings(last, ["修复"])
+        s.require(last["复测自"] == s.digest(runs[-2]), "复测未绑定失败记录")
+    return s.digest([stamp, runs])
+
+
+def judge(files, limit=7):
+    records = []
+    prior = ""
+    for n in range(1, limit + 1):
+        try:
+            stamp = proof(files, n, prior)
+        except (KeyError, ValueError, TypeError, IndexError, AttributeError) as err:
+            return records, f"{STEPS[n - 1]} · {err}"
+        prior = stamp
+        records.append(dict(阶段=n, 摘要=stamp, 结论="通过"))
+    return records, ""
+
+
+def gaps(files):
+    two = read(files, card(2))
+    return [k for k, r in two["功能"].items() if r["证据等级"] != "实测"] + list(
+        two.get("排除", {})
+    )
+
+
+def verdict(files):
+    records, why = judge(files)
+    n = len(records)
+    missing = gaps(files) if n >= 2 else []
+    status = (
+        "执行中"
+        if n < 7
+        else ("本方通过，原版仅部分核实" if missing else "约定样本对照与交付通过")
+    )
+    return {
+        "有效阶段": n,
+        "状态": status,
+        "下一步": why or "报告实测范围、排除及未验项",
+        "原版未覆盖": missing,
+    }
+
+
+def validate(files):
+    records, why = judge(files)
+    state = read(files, s.STATE)["完成"]
+    s.require(records == state, "阶段记录已失效，重新执行 next · " + why)
+    if len(records) >= 6:
+        import audit
+
+        rows = s.parse(files[DATA])
+        expected_rows = coverage(read(files, card(1)), read(files, card(2)))
+        for row in expected_rows.values():
+            row.update(开发="完成", 验收="通过", 证据=s.TEST)
+        s.require(rows == expected_rows, "功能清单不一致，按锁定记录重新生成")
+        s.require(not audit.review_cases(files, rows)[1], "回归样本缺失或失效")
+        for k, cases in read(files, audit.CASES).items():
+            for kind in audit.KINDS:
+                item = (
+                    read(files, card(6))["新样本"][k]
+                    if kind == "新样本"
+                    else read(files, card(2))["功能"][k]["样本"][kind]
+                )
+                s.require(
+                    all(cases[kind][f] == item[f] for f in ("输入", "预期")),
+                    "回归与锁定样本不符",
+                )
+    return records
+
+
+def is_current(files):
+    return TARGET in files or (
+        s.STATE in files and read(files, s.STATE).get("版本") == 6
+    )
+
+
+def transition(before, after):
+    s.require(TARGET in after, "不能移除目标与执行记录")
+    if before.get(TARGET):
+        s.require(before[TARGET] == after[TARGET], "目标变化须独立建档核对")
+    for n in SCRIPTS:
+        if history(n) in before:
+            old = read(before, history(n))
+            s.require(
+                read(after, history(n))[: len(old)] == old, "不能覆盖失败和复测回执"
+            )
+    a = validate(after)
+    b = validate(before) if is_current(before) else []
+    s.require(len(a) <= len(b) + 1, "每次只合入一个阶段")
+    if len(a) < len(b):
+        s.require(a == b[: len(a)], "变更先退回相应阶段")
+    else:
+        s.require(a[: len(b)] == b, "旧证据已变，先退回重测")
+    if len(b) < 4:
+        s.require(s.sources(before) == s.sources(after), "技术验证前不能提交源码")
+    return len(a)

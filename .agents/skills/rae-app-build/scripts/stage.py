@@ -1,5 +1,7 @@
 """Check a project working copy or two Git trees. Never run project code."""
 import argparse
+import shutil
+from continuity import REPORT, FIELDS, brief
 import hashlib
 import json
 from pathlib import Path
@@ -58,10 +60,26 @@ def proposal(files,rows):
     return digest([scope(files,rows),doc(files,PLAN,DOCS[PLAN]+['界面方案','模板匹配','任务依赖与分工','验收标准'])])
 
 
+def review_status():
+    """Discover local entry points without reading credentials or invoking a model."""
+    found=[cmd for cmd in ('claude','agy','gemini','grok','codex') if shutil.which(cmd)]
+    print('本机可见命令（未验证登录、授权或额度）', '、'.join(found) or '无')
+    print('先核对当前会话的授权连接与真实调用结果。多厂商可选，未打通直接用当前 AI。')
+
+
 def reviews(files,rows):
     stamp=proposal(files,rows)
     r=read_json(files,REVIEW)
     require(r.get('方案摘要')==stamp,'方案已变或摘要错误，重新送审')
+    mode=r.get('审核方式','多厂商')
+    require(mode in ('当前AI','多厂商'),'未知审核方式')
+    filled(r['主控依据'],'主控依据')
+    require(r['阻塞项']==[] and r['主控裁决']=='通过','主控未放行')
+    if mode=='当前AI':
+        require(r.get('独立评审',[])==[],'当前 AI 自审请勿混入独立评审')
+        for field in ('环境检查','当前AI','发现','依据','处理'):
+            filled(r.get(field),field)
+        return
     companies=set()
     receipts=set()
     for item in r['独立评审']:
@@ -75,16 +93,33 @@ def reviews(files,rows):
         company=item['厂商'].strip().casefold().replace(' ','')
         aliases={'gemini':'google','谷歌':'google','claude':'anthropic','grok':'xai','codex':'openai','chatgpt':'openai'}
         companies.add(aliases.get(company,company))
-    require(len(companies)>=2,'需两家不同厂商的独立评审')
-    filled(r['主控依据'],'主控依据')
-    require(r['阻塞项']==[] and r['主控裁决']=='通过','主控未放行')
+    require(len(companies)>=2,'多厂商模式须有两家独立回执，未打通请按当前AI模式实际自审')
 
 
 def sources(files):
     return {k:v for k,v in files.items() if k.startswith(CODE) and k!=CODE+'README.md' or k.endswith('.command')}
 
 
-def inspect_stage(files,n):
+HOLD = '00 项目管理/暂停.md'
+BOARD_HOLDS = '00 工作台/暂停项目.json'
+
+
+def held(files):
+    if HOLD in files:
+        return True
+    # Recognize the explicit legacy warning. Absence never grants permission.
+    note = files.get('00 项目管理/接手核对.md', '')
+    return bool(re.search(r'(?m)^\s*(?:用户(?:明确|要求)?|当前状态[：:]\s*)?暂停(?:中|开发)?(?:[。，、,\s]|$)', note))
+
+
+def paused_projects(raw):
+    items = json.loads(raw, object_pairs_hook=unique)
+    require(isinstance(items, dict) and all(re.fullmatch('P[0-9]+', k) and v == '暂停'
+            for k, v in items.items()), '暂停清单格式错误')
+    return items
+
+
+def inspect_stage(files,n,legacy=False):
     rows=parse(files.get(DATA,'{}'))
     if n==1:
         return doc(files,'00 项目管理/接手核对.md',['目标与授权','原始资料链接','已有成果与基线','暂停与范围核对'])
@@ -103,29 +138,46 @@ def inspect_stage(files,n):
             require(r['验收']=='通过' and not r['人工'].strip(),k+' 尚有未决事项')
             doc(files,filled(r['证据'],k).split('#')[0])
         return [rows,doc(files,TEST,DOCS[TEST])]
-    return [doc(files,p,h) for p,h in DOCS.items()]
+    docs = [doc(files,p,h) for p,h in DOCS.items()]
+    # Preserve signatures on deliveries recorded before the review existed.
+    if not legacy or REPORT in files:
+        docs.append(doc(files, REPORT, FIELDS))
+    return docs
 
 
-def token(files, n, prior, result):
-    return digest([n,prior,inspect_stage(files,n),filled(result,'阶段结论')])
+def token(files, n, prior, result, legacy=False):
+    if not legacy:
+        require(not re.search(r'失败|未通过|未达标|未验证|不通过|阻塞|部分通过|未完成|^fail',result,re.I),'失败或未验证不得登记完成')
+    return digest([n,prior,inspect_stage(files,n,legacy),filled(result,'阶段结论')])
 
 
 def progress(files):
+    import verified
+    if verified.is_current(files):return verified.validate(files)
     state=read_json(files,STATE) if STATE in files else {'完成':[]}
     records=state['完成']
     require(isinstance(records,list) and len(records)<=7,'阶段记录格式错误')
     prior=''
     for n,item in enumerate(records,1):
-        expected=token(files,n,prior,item['结论'])
+        expected=token(files,n,prior,item['结论'],legacy=True)
         require(item['阶段']==n and item['摘要']==expected,f'第 {n} 阶段证据已变或顺序错误')
         prior=expected
     return records
 
 
-def transition(before,after):
+def transition(before,after,paused=False):
+    if paused or held(before) or held(after):
+        require(all(before.get(k) == after.get(k) for k in set(before)|set(after)
+                    if k == STATE or not k.startswith('00 项目管理/')),
+                '已暂停，仅可同步管理记录，恢复须先单独核实授权')
+    import verified
+    if verified.is_current(before) or verified.is_current(after):
+        return verified.transition(before,after)
     old=progress(before)
     new=progress(after)
     require(len(new)<=len(old)+1 and new[:len(old)]==old[:len(new)],'每次只能通过当前阶段，重做须先退回')
+    if len(old) == 6 and len(new) == 7:
+        doc(after, REPORT, FIELDS)
     level=min(len(old),len(new))
     changed={p for p in set(before)|set(after) if before.get(p)!=after.get(p)}
     if len(new)<len(old):
@@ -139,7 +191,7 @@ def transition(before,after):
         if p==REVIEW or p==PLAN and after.get(p,'').strip() and '待填写' not in after[p]:
             require(level>=2,'请先完成产品理解')
         if p==PROBE:
-            require(level>=3,'技术实验前须完成多厂商评审')
+            require(level>=3,'技术实验前须完成方案审核')
         if p in sources(before) or p in sources(after) or p.startswith(('05 测试与验收/','03 功能开发/')) and not p.endswith('.md'):
             require(level>=4,'禁止提前编码，须先通过技术验证')
         if not p.endswith(('.md','.json')) and not p.startswith(CODE):
@@ -161,6 +213,7 @@ def snapshot(p,ref=None):
         return {str(Path(f).relative_to(p)):git('show',ref+':'+f).decode() for f in names if f}
     files={}
     for f in p.rglob('*'):
+        require(not f.is_symlink(), "不跟随项目内符号链接")
         if f.is_file() and f.name!='.DS_Store' and '__pycache__' not in f.parts:
             safe(f)
             files[str(f.relative_to(p))]=f.read_bytes().decode()
@@ -169,20 +222,49 @@ def snapshot(p,ref=None):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('action',choices=['status','hash','finish','compare'])
+    parser.add_argument('action',choices=['status','review','hash','finish','compare'])
     parser.add_argument('name')
     parser.add_argument('args',nargs='*')
     args=parser.parse_args()
     p=folder(args.name)
+    safe(Path(BOARD_HOLDS))
+    holds = paused_projects(Path(BOARD_HOLDS).read_text(encoding='utf8'))
+    paused = p.name.split()[0] in holds
     if args.action=='compare':
         base,head=args.args
-        print('完成阶段',transition(snapshot(p,base),snapshot(p,head)))
+        print('完成阶段',transition(snapshot(p,base),snapshot(p,head),paused))
         return
     files=snapshot(p)
+    if paused or held(files):
+        print('已暂停，须明确恢复授权。只核对和保留交接记录。')
+        if args.action == 'status':
+            return
+        raise ValueError('暂停中')
+    import verified
+    if verified.is_current(files):
+        require(args.action=='status','6.0 项目用 rae.py next / run')
+        print(json.dumps(verified.verdict(files),ensure_ascii=False))
+        progress(files)
+        return
+    if args.action=='finish':
+        raise ValueError('旧记录仅保留历史，按 6.0 迁移指引复验，不能凭文字 finish')
+    if args.action=='review':
+        review_status()
+        stamp=proposal(files,parse(files[DATA]))
+        print(json.dumps({'审核方式':'当前AI','方案摘要':stamp,'环境检查':'待填写',
+            '当前AI':'待填写','发现':'待填写','依据':'待填写','处理':'待填写',
+            '独立评审':[],'主控依据':'待填写','阻塞项':['待审核'],'主控裁决':'待审核'},
+            ensure_ascii=False,indent=2))
+        return
     if args.action=='hash':
         print(proposal(files,parse(files[DATA])))
         return
     records=progress(files)
+    if len(records)==2:
+        review_status()
+    if args.action in ('status','finish'):
+        brief(Path('.'))
+        print('流程审核 · 核对改进适用性、人工原因与复测证据。交付前运行 continuity.py 项目名 --prepare')
     if args.action=='finish':
         step,result=args.args
         n=int(step)
@@ -195,7 +277,7 @@ def main():
         (p/STATE).write_text(data,encoding='utf8')
         print('已写入本地阶段记录，待审阅同步')
         return
-    print('已核对',len(records),'当前工作',STEPS[len(records)] if len(records)<7 else '已交付')
+    print('已核对',len(records),'当前工作',STEPS[len(records)] if len(records)<7 else '旧版阶段记录，未认证')
     if len(records)<7:
         inspect_stage(files,len(records)+1)
         print('材料结构齐备，主控仍须核实事实和授权')
