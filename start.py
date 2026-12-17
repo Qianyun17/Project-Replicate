@@ -62,7 +62,7 @@ def doctor():
     if (ROOT/'rae-release.sha256').is_file():
         import rae
         method=rae.installation()
-    return {'版本':'6.1.2', '系统':platform.system(),'Python':platform.python_version(),
+    return {'版本':'6.1.3', '系统':platform.system(),'Python':platform.python_version(),
             '本机命令（不代表登录）':tools,'浏览器':browser,'方法摘要':method,
             '提交':tool('git','rev-parse','HEAD'),'经验':list(catalog(ROOT)),
             '暂停':stage.paused_projects(Path(stage.BOARD_HOLDS).read_bytes()),
