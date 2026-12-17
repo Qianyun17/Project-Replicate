@@ -57,6 +57,8 @@ def review_cases(files, rows):
                 stage.require(path.startswith('05 测试与验收/') and path.endswith('.md'),
                               label+' 证据须为验收目录内的 Markdown')
                 stage.doc(files, path)
+                if case.get('证据摘要') != stage.digest(files[path]):
+                    issues.append(label+' 证据已变或缺摘要')
                 if case.get('摘要') != stamp:
                     issues.append(label+' 版本不符，重测')
                 if case['预期'].strip() != case['实得'].strip():

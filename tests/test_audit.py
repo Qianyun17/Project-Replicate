@@ -29,10 +29,13 @@ class Audit(unittest.TestCase):
         files = {stage.TEST: '合成记录'}
         stamps, missing = audit.review_cases(files, self.rows)
         self.assertEqual(len(missing), 6)
-        cases = {k: {kind: dict(输入=kind, 预期='3', 实得='3', 摘要=v, 证据=stage.TEST)
+        cases = {k: {kind: dict(输入=kind, 预期='3', 实得='3', 摘要=v, 证据=stage.TEST, 证据摘要=stage.digest(files[stage.TEST]))
                      for kind in audit.KINDS} for k, v in stamps.items()}
         files[audit.CASES] = json.dumps(cases)
         self.assertFalse(audit.review_cases(files, self.rows)[1])
+        files[stage.TEST] = '替换记录'
+        self.assertEqual(len(audit.review_cases(files, self.rows)[1]), 6)
+        files[stage.TEST] = '合成记录'
         self.rows['F001']['操作'] = '改动上游'
         self.assertEqual(len(audit.review_cases(files, self.rows)[1]), 6)
         self.rows = stage.parse(self.raw)
