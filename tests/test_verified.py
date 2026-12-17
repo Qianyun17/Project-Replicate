@@ -51,13 +51,13 @@ def measure():
         events.append(units.__name__)
         return units(x)
     def state(value):
-        return '满足' if value=='20' else '不满足'
+        return {'换算读数':value}
     before = state(units('0'))
     value = units('x')
     after = state(value)
     if os.getenv('RAE_SKIP_RECOVERY') != '1':
         value = observed('2')
-    retry = dict(前置=before, 触发后=after, 恢复后=state(value), 实得=value, 事件=events)
+    retry = dict(前置=before, 触发后=after, 恢复后=state(value), 事件=events)
     return dict(正常=units('2'), 异常恢复=retry, 保存重开=units('3'))
 """
 
@@ -122,7 +122,7 @@ class RealRun(unittest.TestCase):
         features = {f"F{i:03}": dict(feature, 名称=f"换算 {i}", 优先级="P0" if i == 1 else "P2")
                     for i in range(1, count + 1)}
         feature["样本"]["异常恢复"].update(观察对象="换算读数", 判据="数值等于20", 动作事件="units",
-                                      前置="不满足", 触发后="不满足", 恢复操作="换算", 恢复输入="2",
+                                      前置="0", 触发后="error", 原版读回=[{"换算读数":x} for x in ("0","error","20")], 恢复操作="换算", 恢复输入="2",
                                       预期="20", 共用=list(features) if count > 1 else [])
         areas = {k: dict(依据="核对菜单", 入口=[], 受限=[]) for k in v.AREAS}
         areas[v.AREAS[0]]["入口"] = ["R1"]
@@ -251,10 +251,10 @@ class RealRun(unittest.TestCase):
         retry.update(共用=[])
         with self.assertRaisesRegex(ValueError, "共用"):
             review()
-        retry.update(输入="冲突", 触发后="满足")
+        retry.update(输入="冲突", 触发后="20")
         two["功能"]["F001"]["样本"]["异常恢复"]["共用"] = []
         review()
-        self.assertEqual(v.expected(files, 5)["F002"]["异常恢复"]["实得"], "空")
+        self.assertEqual(v.expected(files, 5)["F002"]["异常恢复"]["恢复后"], {"显示区":"空"})
 
     def test_unchanged_observation(self):
         self.prepare()
@@ -265,22 +265,69 @@ class RealRun(unittest.TestCase):
             files[v.card(2)] = json.dumps(two)
             v.contract(files, 2)
         for key, value in (("观察对象",""),("判据",""),("动作事件",""),("输入",""),
-                           ("前置","输入框草稿"),("触发后","二十")):
+                           ("前置","满足"),("触发后","不满足")):
             with self.subTest(key=key):
                 previous = sample[key]
                 sample[key] = value
                 with self.assertRaises(ValueError):
                     contract()
                 sample[key] = previous
-        sample.update(前置="满足", 触发后="满足")
+        sample.update(前置="20", 触发后="20")
         contract()
         row = v.expected(files, 5)["F001"]
         self.assertFalse(v.omission_matches(row, row))
         skipped = json.loads(json.dumps(row))
         skipped["异常恢复"]["事件"] = []
         self.assertTrue(v.omission_matches(row, skipped))
-        skipped["异常恢复"]["实得"] = "二十"
+        skipped["异常恢复"]["恢复后"] = {"换算读数":"二十"}
         self.assertFalse(v.omission_matches(row, skipped))
+
+    def test_append_evidence_without_changing_samples(self):
+        self.finish("源码")
+        f = stage.snapshot(self.p)
+        original = v.read(f, v.card(2))
+        runs = v.read(f, v.history(5))
+        def checked(two, records):
+            return v.check_samples({**f, v.card(2): json.dumps(two)}, 5, records)
+        added = json.loads(json.dumps(original))
+        samples = added["功能"]["F001"]["样本"]
+        for sample in samples.values():
+            sample["依据等级"] = "实测"
+        with self.assertRaises(ValueError):
+            checked(added, runs)
+        for sample in samples.values():
+            sample["依据"] += "\n夹具读回记录"
+        locks = runs + [{"样本锁": checked(added, runs)}]
+        with self.assertRaises(ValueError):
+            checked(original, locks)
+        for name in v.CASES:
+            for field in ("输入", "预期", "依据"):
+                changed = json.loads(json.dumps(added))
+                changed["功能"]["F001"]["样本"][name][field] = "改词"
+                with self.assertRaises(ValueError):
+                    checked(changed, locks)
+        for field in ("观察对象", "判据", "恢复操作", "恢复输入", "动作事件", "前置", "触发后", "原版读回"):
+            changed = json.loads(json.dumps(added))
+            changed["功能"]["F001"]["样本"]["异常恢复"][field] = "改词"
+            with self.assertRaises(ValueError):
+                checked(changed, locks)
+
+    def test_raw_comparison(self):
+        self.finish()
+        f = stage.snapshot(self.p)
+        row = v.expected(f, 5)["F001"]
+        skipped = json.loads(json.dumps(row))
+        case = skipped["异常恢复"]
+        case.update(事件=[], 恢复后=case["触发后"])
+        self.assertTrue(v.omission_matches(row, skipped))
+        for value in ({"草稿":"error"}, {"换算读数":"准备完成"}, {"换算读数":"另一措辞"}):
+            case["恢复后"] = value
+            self.assertFalse(v.omission_matches(row, skipped))
+        two = v.read(f, v.card(2))
+        sample = two["功能"]["F001"]["样本"]["异常恢复"]
+        sample.pop("原版读回")
+        f[v.card(2)] = json.dumps(two)
+        self.assertEqual(v.evidence(f, 7)["异常恢复核对"]["业务待核"], ["F001"])
 
     def test_recovery_effect(self):
         original = self.script
@@ -386,7 +433,7 @@ class RealRun(unittest.TestCase):
         self.assertEqual(rae.subprocess.run([sys.executable, "-c", "pass"]).returncode, 0)
         self.assertEqual(self.act("status")[0]["有效阶段"], 4)
         self.script(5, "from pathlib import Path\nfactor=int(Path('04 程序源码/index.html').read_text().split(chr(34))[1])\n"
-                    "print({'F001':dict(正常=str(2*factor),异常恢复=dict(前置='不满足',触发后='不满足',恢复后='满足',实得=str(2*factor),事件=['units']),保存重开=str(3*factor))})")
+                    "print({'F001':dict(正常=str(2*factor),异常恢复=dict(前置={'换算读数':'0'},触发后={'换算读数':'error'},恢复后={'换算读数':str(2*factor)},事件=['units']),保存重开=str(3*factor))})")
         self.assertTrue(self.act("run", "补齐入口驱动，按原三类样本全量回归")[1])
         f = stage.snapshot(self.p)
         runs = v.read(f, v.history(5))
@@ -400,7 +447,7 @@ class RealRun(unittest.TestCase):
         self.put(5, 入口文件=stage.CODE + "app.py", 页面文件=page)
         (self.p / page).write_text('<button value="10">units</button>')
         (self.p / stage.CODE / "app.py").write_text("factor=10")
-        cases = "print({'F001':dict(正常=str(2*factor),异常恢复=dict(前置='不满足',触发后='不满足',恢复后='满足',实得=str(2*factor),事件=['units']),保存重开=str(3*factor))})"
+        cases = "print({'F001':dict(正常=str(2*factor),异常恢复=dict(前置={'换算读数':'0'},触发后={'换算读数':'error'},恢复后={'换算读数':str(2*factor)},事件=['units']),保存重开=str(3*factor))})"
         self.script(5, "from app import factor\n" + cases)
         result, ok = self.act("run")
         self.assertFalse(ok)
@@ -572,7 +619,7 @@ class RealRun(unittest.TestCase):
         self.put(5, 入口文件=stage.CODE + "app.py")
         (self.p / stage.CODE / "app.py").write_text("raise RuntimeError()")
         self.script(
-            5, "print({'F001':{'正常':'20','异常恢复':dict(前置='不满足',触发后='不满足',恢复后='满足',实得='20',事件=['units']),'保存重开':'30'}})"
+            5, "print({'F001':{'正常':'20','异常恢复':dict(前置={'换算读数':'0'},触发后={'换算读数':'error'},恢复后={'换算读数':'20'},事件=['units']),'保存重开':'30'}})"
         )
         self.assertFalse(self.act("run")[1])
         self.assertEqual(self.act("status")[0]["有效阶段"], 4)
