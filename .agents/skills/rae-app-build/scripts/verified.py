@@ -355,6 +355,8 @@ def template(n, files):
                 entry = one["入口"][k]
                 r["样本"]["正常"].update(输入=entry["输入"], 预期=entry["预期"])
                 if target(files).get("恢复核验"):
+                    if target(files)["恢复核验"] == 2:
+                        r["样本"]["异常恢复"].update(观察对象="", 判据="", 动作事件="")
                     r["样本"]["异常恢复"].update(前置="", 触发后="", 恢复操作=entry["行为"],
                                               恢复输入=entry["输入"], 预期=entry["预期"], 共用=[])
             a["功能"][f"F{i:03}"] = r
@@ -431,7 +433,7 @@ def verify_basis(row, label, feature=None):
               label + " 待核，保留假设和限制，重查获准的原版实测、源码或文档后补依据等级再核。不得改标签冒充补证。")
 
 
-def recovery_groups(entries, features):
+def recovery_groups(entries, features, mode=1):
     groups = {}
     pending = {}
     for key, feature in features.items():
@@ -447,17 +449,26 @@ def recovery_groups(entries, features):
         s.require(sample.get("恢复操作") == entry["行为"] and sample.get("恢复输入") == entry["输入"]
                   and sample["预期"] == entry["预期"],
                   label + " 须在触发后实际重做本入口的正常操作和输入，读回该项预期。无依据单列待核")
-        strings(sample, ["前置", "触发后"])
-        s.require("待核" not in (sample["前置"], sample["输入"], sample["触发后"])
-                  and sample["触发后"].strip() != sample["预期"].strip(),
-                  label + " 需可区分的受阻与恢复读数，无法区分则留待核")
-        group = tuple(sample[k].strip() for k in ("前置", "触发后"))
+        if mode == 2:
+            s.require(all(isinstance(sample.get(field), str) and sample[field].strip() not in ("", "待核")
+                          for field in ("观察对象", "判据", "动作事件", "输入")),
+                      label + " 缺观察对象、判据、触发输入或动作事件。无依据先标待核")
+            strings(sample, ["观察对象", "判据", "动作事件"])
+            s.require(all(sample.get(k) in ("满足", "不满足") for k in ("前置", "触发后")),
+                      label + " 前置与触发后只填满足或不满足，按同一对象是否达到正常预期判断。无据标待核")
+            group = sample["输入"].strip()
+        else:
+            strings(sample, ["前置", "触发后"])
+            s.require("待核" not in (sample["前置"], sample["输入"], sample["触发后"])
+                      and sample["触发后"].strip() != sample["预期"].strip(),
+                      label + " 需可区分的受阻与恢复读数，无法区分则留待核")
+            group = tuple(sample[k].strip() for k in ("前置", "触发后"))
         groups.setdefault(group, []).append(key)
     for keys in groups.values():
         for key in keys:
             scope = features[key]["样本"]["异常恢复"].get("共用", [])
             s.require(isinstance(scope, list) and all(isinstance(k, str) for k in scope) and sorted(scope) == (sorted(keys) if len(keys) > 1 else []),
-                      key + " 异常恢复共用同一前置和触发后读数，分别填共用编号 " + str(keys if len(keys)>1 else []))
+                      key + " 异常恢复共用范围不符，各项共用填 " + str(keys if len(keys)>1 else []))
     return pending, list(groups.values())
 
 
@@ -495,7 +506,7 @@ def contract(files, n):
                           key + " 正常样本须对应第1卡独立操作的输入和预期，受限项单列，核对原版后再补")
         pending = {}
         if t.get("恢复核验"):
-            pending, _ = recovery_groups(read(files, card(1))["入口"], a["功能"])
+            pending, _ = recovery_groups(read(files, card(1))["入口"], a["功能"], t["恢复核验"])
         if t.get("逐例依据"):
             for key, feature in a["功能"].items():
                 for case in CASES:
@@ -627,6 +638,9 @@ def expected(files, n):
                 case = row["样本"]["异常恢复"]
                 if case["依据等级"] == "待核":
                     del outputs[key]["异常恢复"]
+                elif target(files)["恢复核验"] == 2:
+                    outputs[key]["异常恢复"] = dict(前置=case["前置"], 触发后=case["触发后"],
+                        恢复后="满足", 实得=case["预期"], 事件=[case["动作事件"]])
                 else:
                     outputs[key]["异常恢复"] = dict(前置=case["前置"], 触发后=case["触发后"], 恢复后=case["预期"])
         return outputs
@@ -825,6 +839,20 @@ def gaps(files):
     )
 
 
+def omission_matches(row, observed):
+    case = row["异常恢复"]
+    without = {**case, "恢复后": case["触发后"]}
+    if "事件" in case:
+        # Even a correct rejection can leave the observed state unchanged.
+        if not isinstance(observed, dict) or not isinstance(observed.get("异常恢复"), dict):
+            return False
+        value = observed["异常恢复"].get("实得")
+        if not isinstance(value, str) or not value.strip() or (value == case["实得"]) != (case["触发后"] == "满足"):
+            return False
+        without.update(实得=value, 事件=[])
+    return observed == {**row, "异常恢复": without}
+
+
 def evidence(files, n):
     if n < 2:
         return {"原版未覆盖": [], "界面未覆盖": [], "范围待核": []}
@@ -851,7 +879,7 @@ def evidence(files, n):
                 original.append(key)
     report = {"原版未覆盖": original, "界面未覆盖": missing, "范围待核": scope_gaps(files)}
     if target(files).get("恢复核验"):
-        pending, groups = recovery_groups(read(files, card(1))["入口"], features)
+        pending, groups = recovery_groups(read(files, card(1))["入口"], features, target(files)["恢复核验"])
         runs = read(files, history(5)) if n >= 5 and history(5) in files else []
         verified = [key for group in groups for key in group] if runs and runs[-1]["通过"] else []
         contrast = runs[-1].get("省略恢复") if verified else None
@@ -859,10 +887,7 @@ def evidence(files, n):
         wanted = expected(files, 5) if verified else {}
         different = []
         for key in verified:
-            row = wanted[key]
-            case = row["异常恢复"]
-            without = {**row, "异常恢复": {**case, "恢复后": case["触发后"]}}
-            if actual.get(key) == without:
+            if omission_matches(wanted[key], actual.get(key)):
                 different.append(key)
             elif key not in original:
                 original.append(key)
@@ -870,6 +895,12 @@ def evidence(files, n):
                                   省略恢复能区分=different, 省略恢复仍未区分=sorted(set(verified)-set(different)),
                                   共用读数=[keys for keys in groups if len(keys) > 1],
                                   说明="按操作核对读数，不代表独立异常种数或真实界面覆盖")
+        if target(files)["恢复核验"] == 2:
+            detail = report["异常恢复核对"]
+            detail["共用触发"] = detail.pop("共用读数")
+            detail["保持符合预期"] = [k for k in different if wanted[k]["异常恢复"]["触发后"] == "满足"]
+            detail["变为符合预期"] = [k for k in different if wanted[k]["异常恢复"]["触发后"] == "不满足"]
+            detail["说明"] = "按同一判据与事件核对。保持符合不计状态修复。需另核事件来源，脚本记录不是界面实操。"
     return report
 
 
