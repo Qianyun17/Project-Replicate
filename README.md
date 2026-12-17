@@ -1,5 +1,7 @@
 # Project Replicate
 
+[跨设备接手与持续改进 v4.1](02%20应用复刻与开发/跨设备接手与持续改进.md) · 先加载共享改进，交付时复盘，下个项目验证采用效果。
+
 先读[七阶段流程图](02%20应用复刻与开发/复刻开发完整流程图.md)和[证据规则](02%20应用复刻与开发/阶段检查与多模型审核.md)。主控逐阶段核实证据，普通阶段无需人工审批。两家独立厂商审核同版方案，主控裁决后才可做技术验证。技术验证通过后才可正式编码。暂停和保留决定优先。
 
 [复刻主控](.agents/skills/rae-project-orchestrator/SKILL.md) · [打开工作台](00%20工作台/README.md) · [批量开发与自动推送](.agents/skills/rae-app-build/references/tools.md) · [正式流程](https://app.notion.com/p/43969e23df9f8121a2b3ecdb7c67b08c)

@@ -1,10 +1,18 @@
 """Read Git objects only. Run this program from the trusted base revision."""
 import sys
 from pathlib import Path
+from continuity import CATALOG, validate
 from stage import BASE, folder, git, snapshot, transition, require
 
 
 def check(base,head):
+    def blob(path):
+        mode = git('ls-tree','-z',head,'--',path)
+        require(mode.startswith((b'100644 blob ',b'100755 blob ')), '缺少普通文件 '+path)
+        return git('show',head+':'+path)
+    if git('ls-tree',base,'--',CATALOG):
+        entries = validate(blob(CATALOG), blob)
+        print('可供复核的改进', len(entries))
     names=git("diff","--no-renames","--name-only","-z",base,head,"--",BASE).decode().split("\0")
     projects=set()
     for name in filter(None,names):
