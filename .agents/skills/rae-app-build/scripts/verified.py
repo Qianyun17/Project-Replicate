@@ -39,6 +39,15 @@ FIELDS = {
 }
 
 
+DEPTH = "01 原版全貌|02 用户难点|03 底层能力|04 人群与场景|05 痛点与功能|06 市场与替代|07 亮点验证|08 付费依据|09 功能全表|10 首次复用变更|11 优先级|12 实施与验收".split(
+    "|"
+)
+
+
+def review(n):
+    return BASE + str(n) + "-review.json"
+
+
 def card(n):
     return BASE + str(n) + ".json"
 
@@ -136,7 +145,7 @@ def template(n, files):
         a.update(入口={"R001": dict.fromkeys(["路径", "行为", "证据"], "")})
     if n == 2:
         one = read(files, card(1))
-        a.update(复查入口=[], 排除={}, 功能={})
+        a.update(深拆=dict.fromkeys(DEPTH, ""), 复查入口=[], 排除={}, 功能={})
         for i, k in enumerate(one["入口"], 1):
             r = dict.fromkeys(
                 spec.FIELDS
@@ -200,6 +209,7 @@ def contract(files, n):
             "重复入口行为",
         )
     if n == 2:
+        strings(a.get("深拆"), DEPTH)
         coverage(read(files, card(1)), a)
     if n >= 3:
         two = read(files, card(2))
@@ -294,19 +304,33 @@ def material(files, n, prior):
 def proof(files, n, prior):
     stamp = material(files, n, prior)
     if n < 4:
+        s.require(
+            read(files, review(n)) == {"摘要": stamp},
+            "上游材料或审核版本变化，复核后 next",
+        )
         return stamp
     runs = read(files, history(n))
     s.require(isinstance(runs, list) and runs, "缺运行回执")
+    previous = None
+    for item in runs:
+        s.require(
+            type(item.get("通过")) == bool
+            and item.get("复测自") == (s.digest(previous) if previous else ""),
+            "运行记录缺损或复测链中断",
+        )
+        if previous and not previous["通过"]:
+            strings(item, ["修复"])
+        previous = item
     last = runs[-1]
     s.require(last["版本"] == stamp, "版本变化，重跑第" + str(n) + "阶段")
     s.require(
-        last["退出码"] == 0 and last["实得"] == expected(files, n),
+        last["通过"] is True
+        and last["退出码"] == 0
+        and last["实得"] == expected(files, n)
+        and (n == 4 or last.get("撤除成品") == "不能通过"),
         "结果未通过，修复后原样重测",
     )
     s.require(re.fullmatch("[0-9a-f]{64}", last["日志摘要"]) is not None, "缺日志摘要")
-    if len(runs) > 1 and runs[-2].get("通过") is False:
-        strings(last, ["修复"])
-        s.require(last["复测自"] == s.digest(runs[-2]), "复测未绑定失败记录")
     return s.digest([stamp, runs])
 
 
@@ -333,6 +357,11 @@ def gaps(files):
 def verdict(files):
     records, why = judge(files)
     n = len(records)
+    if n == 7:
+        try:
+            validate(files)
+        except (KeyError, ValueError, IndexError, TypeError, AttributeError) as error:
+            n, why = 5, "证据汇总不符，核查后 next · " + str(error)
     missing = gaps(files) if n >= 2 else []
     status = (
         "执行中"
@@ -361,7 +390,7 @@ def validate(files):
         s.require(rows == expected_rows, "功能清单不一致，按锁定记录重新生成")
         s.require(not audit.review_cases(files, rows)[1], "回归样本缺失或失效")
         for k, cases in read(files, audit.CASES).items():
-            for kind in audit.KINDS:
+            for kind in (*audit.KINDS, "保存重开"):
                 item = (
                     read(files, card(6))["新样本"][k]
                     if kind == "新样本"
@@ -371,6 +400,7 @@ def validate(files):
                     all(cases[kind][f] == item[f] for f in ("输入", "预期")),
                     "回归与锁定样本不符",
                 )
+                s.require(cases[kind]["实得"] == item["预期"], "回归实得不符")
     return records
 
 

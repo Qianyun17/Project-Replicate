@@ -8,7 +8,7 @@ import tempfile
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from project import safe, unique, HAND, folder, BASE
-from stage import require, filled, digest, CODE, DATA, STATE, progress, held, BOARD_HOLDS, paused_projects
+from stage import require, filled, digest, CODE, DATA, STATE, progress, held, BOARD_HOLDS, paused_projects, paused
 from sync import verify
 
 OUT = Path('.local/releases')
@@ -86,7 +86,7 @@ def install(path,expected,write=False):
         require(meta['入口'] in data,'入口缺失')
         for k,v in launchers(meta['类型'],meta['入口']).items():
             require(data.get(k)==v,'启动器被替换')
-    require(meta['项目'].split()[0] not in paused_projects(Path(BOARD_HOLDS).read_bytes()),'项目暂停')
+    require(not paused(meta['项目'],paused_projects(Path(BOARD_HOLDS).read_bytes())),'项目暂停')
     local=folder(meta['项目'])
     for existing in Path(BASE).glob('P*'):
         if existing.name.split()[0]!=local.name.split()[0]:

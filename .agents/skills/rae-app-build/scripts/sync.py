@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 import re
 import subprocess
-from stage import snapshot, transition, BOARD_HOLDS, paused_projects
+from stage import snapshot, transition, BOARD_HOLDS, paused_projects, paused
 from coordination import TASKS, IMPROVE
 from project import BASE, BOARD, DATA, HAND, STATUS, folder, run, safe
 
@@ -73,7 +73,7 @@ def sync(action, name, files):
             candidate[str(path.relative_to(p))] = path.read_bytes().decode()
     tracked = git('ls-tree','HEAD','--',BOARD_HOLDS)
     holds = paused_projects(git('show','HEAD:'+BOARD_HOLDS)) if tracked else {}
-    completed = transition(before,candidate,name.split()[0] in holds)
+    completed = transition(before,candidate,paused(name,holds))
     if action in ("功能","修复") and completed < 4 and candidate != before:
         raise ValueError("技术验证未完成，请用进度记录当前阶段")
     if action == "交付" and completed != 7:
