@@ -136,6 +136,12 @@ def coverage(one, two):
         s.require(ref in index and ref not in seen, "排除重复或无来源")
         strings(why, ["依据", "用户指令"])
         seen.add(ref)
+    if one.get("产品形态") in VISUAL and "范围复核" in two:
+        pending = compare_scope(one, two)
+        for item in pending:
+            if "入口" in item:
+                s.require(item["入口"] not in two.get("排除", {}), "受限入口不得排除")
+                seen.add(item["入口"])
     s.require(seen == set(index), "原版入口遗漏 " + str(sorted(set(index) - seen)))
     base = spec.compile_rows(req)["清单"]
     for k, row in base.items():
@@ -279,9 +285,12 @@ def compare_scope(one, two):
         mapped.update(refs)
         for item in blocked:
             strings(item, ["功能", "原因", "恢复条件"])
-            pending.append(
-                {"范围": area, **{k: item[k] for k in ("功能", "原因", "恢复条件")}}
-            )
+            gap = {"范围": area, **{k: item[k] for k in ("功能", "原因", "恢复条件")}}
+            if "入口" in item:
+                strings(item, ["入口"])
+                s.require(item["入口"] in refs, "受限入口须在同一范围登记")
+                gap["入口"] = item["入口"]
+            pending.append(gap)
     s.require(mapped == known, "范围复核遗漏入口 " + str(sorted(known - mapped)))
     return pending
 
@@ -338,7 +347,7 @@ def template(n, files):
                 入口=k,
                 依赖="无",
                 模型=False,
-                样本={kind: dict(输入="", 预期="", 依据="") for kind in CASES},
+                样本={kind: dict(输入="", 预期="", 依据="", 依据等级="待核") for kind in CASES},
             )
             a["功能"][f"F{i:03}"] = r
         a["深拆依据"] = dict.fromkeys(DEPTH, "")
@@ -366,7 +375,7 @@ def template(n, files):
     if n == 6:
         a.update(
             新样本={
-                k: dict(输入="", 预期="", 依据="") for k in read(files, card(2))["功能"]
+                k: dict(输入="", 预期="", 依据="", 依据等级="待核") for k in read(files, card(2))["功能"]
             }
         )
         if kind(files) in VISUAL:
@@ -389,7 +398,7 @@ def template(n, files):
                 for k, item in read(files, card(2))["功能"].items()
             }
     if n == 7:
-        a.update(重开预期="")
+        a.update(重开预期="", 重开依据="", 依据等级="待核")
         if kind(files) in VISUAL:
             a["交付重开"] = dict(工具="", 入口文件="", 操作="", 实得="", 读回依据="")
     return a
@@ -404,6 +413,14 @@ def requested_change(target, row, key):
     quote = row["用户指令"].strip()
     s.require(quote in clauses and re.search(r"新增|增加|添加|加上|加.{1,}|修改|调整|移除|删除|去掉|不要|排除|仅保留|只做|支持|改为|改成|提供|\b(add|remove|change|include|exclude|support)\b", quote, re.I),
               key + " 缺少链接外明确改变范围的用户指令，请核实独立原句")
+
+
+def verify_basis(row, label, feature=None):
+    allowed = ("实测", "源码", "文档")
+    if feature and feature.get("证据等级") == "本方需求":
+        allowed += ("本方需求",)
+    s.require((not feature or feature.get("证据等级") in allowed) and row.get("依据等级") in allowed,
+              label + " 待核，保留假设和限制，重查获准的原版实测、源码或文档后补依据等级再核。不得改标签冒充补证。")
 
 
 def contract(files, n):
@@ -426,6 +443,10 @@ def contract(files, n):
     if n == 2:
         strings(a.get("深拆"), DEPTH)
         coverage(read(files, card(1)), a)
+        if t.get("逐例依据"):
+            for key, feature in a["功能"].items():
+                for case in CASES:
+                    verify_basis(feature["样本"][case], key + "/" + case, feature)
         if t.get("逐项核验"):
             strings(a.get("深拆依据"), DEPTH)
             if kind(files) == "网页":
@@ -435,11 +456,11 @@ def contract(files, n):
             for key, row in review.items():
                 strings(row, ["结果", "依据", "入口"])
                 feature = a["功能"][key]
+                s.require(row["入口"] == feature["入口"], key + " 倒查入口不符")
                 if feature["决策"] in ("修改", "新增") or feature["证据等级"] == "本方需求":
                     requested_change(t, feature, key)
             for key, exclusion in a.get("排除", {}).items():
                 requested_change(t, exclusion, key)
-                s.require(row["入口"] == a["功能"][key]["入口"], key + " 倒查入口不符")
         if kind(files) in VISUAL and (t.get("范围核验") or "范围复核" in a):
             compare_scope(read(files, card(1)), a)
     if n >= 3:
@@ -488,6 +509,8 @@ def contract(files, n):
             s.require(set(new) == set(req), "新样本不全")
             for k, v in new.items():
                 strings(v, ["输入", "预期", "依据"])
+                if t.get("逐例依据"):
+                    verify_basis(v, k + "/新样本", req[k])
                 s.require(
                     v["输入"].strip()
                     not in {r["输入"].strip() for r in req[k]["样本"].values()},
@@ -521,6 +544,9 @@ def contract(files, n):
                     )
         if n == 7:
             strings(a, ["重开预期"])
+            if t.get("逐例依据"):
+                strings(a, ["重开依据"])
+                verify_basis(a, "交付重开")
             for path in DOCS:
                 s.doc(files, path, s.FIELDS if path == s.REPORT else s.DOCS[path])
     return a
@@ -741,7 +767,18 @@ def evidence(files, n):
                       and trace["实得"] == seven["重开预期"], "交付入口重开未核实")
         except (ValueError, TypeError, KeyError):
             missing.append("第7卡交付重开")
-    return {"原版未覆盖": gaps(files), "界面未覆盖": missing, "范围待核": scope_gaps(files)}
+    original = gaps(files)
+    if target(files).get("逐例依据"):
+        features = read(files, card(2))["功能"]
+        new = read(files, card(6))["新样本"] if n >= 6 else {}
+        reopen = n >= 7 and read(files, card(7)).get("依据等级") != "实测"
+        for key, feature in features.items():
+            cases = [feature["样本"][case] for case in CASES]
+            if key in new:
+                cases.append(new[key])
+            if key not in original and (reopen or any(c.get("依据等级") != "实测" for c in cases)):
+                original.append(key)
+    return {"原版未覆盖": original, "界面未覆盖": missing, "范围待核": scope_gaps(files)}
 
 
 def outstanding(report):

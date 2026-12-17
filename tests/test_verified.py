@@ -71,11 +71,14 @@ class RealRun(unittest.TestCase):
         self.old = now
 
     def prepare(self, evidence="实测", visual=False, restricted=False, web=False, count=1):
+        entries = {"R1": dict(路径="/units", 行为="换算", 证据="手动操作")}
+        if restricted:
+            entries["R2"] = dict(路径="/batch", 行为="批处理", 证据="菜单可见，结果待核")
         self.put(
             1,
             产品形态="网页" if web else ("桌面" if visual else "命令行"),
             形态依据="命令行单位换算夹具",
-            入口={"R1": dict(路径="/units", 行为="换算", 证据="手动操作")},
+            入口=entries,
         )
         self.act()
         self.check(1)
@@ -93,7 +96,7 @@ class RealRun(unittest.TestCase):
             质量标准="单位准确",
             模型=False,
             样本={
-                k: dict(输入=i, 预期=o, 依据="原工具对照")
+                k: dict(输入=i, 预期=o, 依据="原工具对照", 依据等级=evidence)
                 for k, i, o in zip(v.CASES, ["2", "x", "3"], ["20", "error", "30"])
             },
         )
@@ -102,12 +105,13 @@ class RealRun(unittest.TestCase):
         areas = {k: dict(依据="核对菜单", 入口=[], 受限=[]) for k in v.AREAS}
         areas[v.AREAS[0]]["入口"] = ["R1"]
         if restricted:
-            areas[v.AREAS[-1]]["受限"] = [dict(功能="批处理", 原因="无权限", 恢复条件="获准后实测")]
+            areas[v.AREAS[-1]]["入口"] = ["R2"]
+            areas[v.AREAS[-1]]["受限"] = [dict(入口="R2", 功能="批处理", 原因="无权限", 恢复条件="获准后实测")]
         self.put(
             2,
             深拆={k: "依据 " + k for k in v.DEPTH},
             深拆依据={k: "夹具依据 " + k for k in v.DEPTH},
-            复查入口=["R1"],
+            复查入口=list(entries),
             倒查={k: dict(结果="换算读数", 依据="从读数倒查换算操作", 入口="R1") for k in features},
             范围复核=areas,
             导航核对=dict(依据="单页换算不切换视图", 功能=[]),
@@ -150,7 +154,7 @@ class RealRun(unittest.TestCase):
         if visual and restricted:
             side = dict(操作前="空", 操作后="20", 重开="20")
             ui["F001"] = dict(输入="2", 操作="换算并重开", 原版=side, 本方=side)
-        self.put(6, 新样本={"F001": dict(输入="5", 预期="50", 依据="新例")}, 界面对照=ui)
+        self.put(6, 新样本={"F001": dict(输入="5", 预期="50", 依据="新例", 依据等级=evidence)}, 界面对照=ui)
         self.script(6, "from app import units\nprint({'F001':units('5')})")
         self.act("run")
         self.check(6)
@@ -162,10 +166,78 @@ class RealRun(unittest.TestCase):
                 ),
                 encoding="utf8",
             )
-        self.put(7, 重开预期="90")
+        self.put(7, 重开预期="90", 重开依据="原工具重启记录", 依据等级=evidence)
         self.script(7, "from app import units\nprint({'重开':units('9')})")
         self.act("run")
         self.check(7)
+
+    def two_entries(self):
+        files = stage.snapshot(self.p)
+        one, two = [v.read(files, v.card(n)) for n in (1, 2)]
+        one["入口"]["R2"] = dict(路径="/batch", 行为="批处理", 证据="文档入口")
+        two["复查入口"].append("R2")
+        files[v.card(1)] = json.dumps(one)
+        return files, two
+
+    def test_crossed_entry(self):
+        self.prepare(count=2)
+        files, two = self.two_entries()
+        two["功能"]["F002"]["入口"] = "R2"
+        two["倒查"]["F002"]["入口"] = "R2"
+        two["倒查"]["F001"]["入口"] = "R2"
+        files[v.card(2)] = json.dumps(two)
+        with self.assertRaisesRegex(ValueError, "F001 倒查入口不符"):
+            v.material(files, 2, "prior")
+
+    def test_authorized_exclusion(self):
+        self.prepare()
+        files, two = self.two_entries()
+        two["排除"] = {"R2": dict(依据="用户指定范围", 用户指令="排除批处理")}
+        files[v.card(2)] = json.dumps(two)
+        with self.assertRaisesRegex(ValueError, "用户指令"):
+            v.material(files, 2, "prior")
+        target = v.target(files)
+        target["请求"] += "，排除批处理"
+        files[v.TARGET] = json.dumps(target)
+        self.assertTrue(v.material(files, 2, "prior"))
+        self.assertIn("R2", v.gaps(files))
+
+    def test_unknown_behavior_not_locked(self):
+        self.prepare()
+        f = stage.snapshot(self.p)
+        row = v.read(f, v.card(2))
+        for key in v.CASES:
+            with self.subTest(case=key):
+                data = json.loads(json.dumps(row))
+                data["功能"]["F001"]["样本"][key].update(依据等级="待核", 依据="只有假设")
+                f[v.card(2)] = json.dumps(data)
+                with self.assertRaisesRegex(ValueError, "待核"):
+                    v.material(f, 2, "previous")
+        row["功能"]["F001"]["证据等级"] = "推断"
+        f[v.card(2)] = json.dumps(row)
+        with self.assertRaisesRegex(ValueError, "待核"):
+            v.material(f, 2, "previous")
+
+    def test_failed_driver_cannot_be_masked(self):
+        self.prepare(web=True)
+        page = stage.CODE + "index.html"
+        self.put(5, 入口文件=page, 页面文件=page)
+        (self.p / page).write_text('<button value="10">units</button>')
+        self.script(5, "raise SystemExit('static only')")
+        out, ok = self.act("run")
+        self.assertFalse(ok)
+        self.assertIn("check.py", out["下一步"])
+        self.assertIn("--fix", out["复核命令"])
+        self.assertEqual(rae.subprocess.run([sys.executable, "-c", "pass"]).returncode, 0)
+        self.assertEqual(self.act("status")[0]["有效阶段"], 4)
+        self.script(5, "from pathlib import Path\nfactor=int(Path('04 程序源码/index.html').read_text().split(chr(34))[1])\n"
+                    "print({'F001':{k:str(int(i)*factor) if i.isdigit() else 'error' for k,i in zip(('正常','异常恢复','保存重开'),['2','x','3'])}})")
+        self.assertTrue(self.act("run", "补齐入口驱动，按原三类样本全量回归")[1])
+        f = stage.snapshot(self.p)
+        runs = v.read(f, v.history(5))
+        self.assertEqual([r["通过"] for r in runs], [False, True])
+        self.assertEqual(runs[0]["样本锁"], runs[1]["样本锁"])
+        self.assertTrue(v.verdict(f)["界面未覆盖"])
 
     def test_detached_web_implementation_and_retest(self):
         self.prepare(web=True)
@@ -240,6 +312,12 @@ class RealRun(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             rae.project.run("render", self.p.name)
         files = stage.snapshot(self.p)
+        report = v.verdict(files)
+        self.assertEqual(report["有效阶段"], 7)
+        self.assertEqual(report["范围待核"][0]["入口"], "R2")
+        self.assertFalse(v.complete(report))
+        self.assertIn("首句", self.act("status")[0]["下一步"])
+        self.assertEqual(list(v.read(files, v.review(2))["样本锁"]), ["F001"])
         self.assertIn("范围待核", files[rae.project.STATUS])
         self.assertIn("批处理", files["00 项目管理/待办事项.md"])
         package = cycle.bundle(self.p, files, "b" * 40, "c" * 64)
