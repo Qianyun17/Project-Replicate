@@ -48,6 +48,8 @@ def doctor():
                     *ROOT.glob('02 */*.md'), ROOT/'AGENTS.md', ROOT/'start.py', ROOT/'.agents/skills/rae-app-teardown/scripts/load.py',
                     ROOT/'启动.command', ROOT/'Start.ps1', *ROOT.glob('03 */可复用资产.json'),
                     *ROOT.glob('03 */项目模板/*.json')])
+    if (ROOT/'rae.py').is_file():
+        paths += [ROOT/'rae.py']
     digest = hashlib.sha256()
     for path in paths:
         digest.update(path.relative_to(ROOT).as_posix().encode()+b'\0'+path.read_bytes()+b'\0')
@@ -56,11 +58,15 @@ def doctor():
         browser = webbrowser.get().name
     except webbrowser.Error:
         browser = '未识别，请使用系统浏览器打开启动时显示的地址'
-    return {'版本':'5.1-MVP', '系统':platform.system(),'Python':platform.python_version(),
-            '本机命令（不代表登录）':tools,'浏览器':browser,'方法摘要':digest.hexdigest(),
+    method=digest.hexdigest()
+    if (ROOT/'rae-release.sha256').is_file():
+        import rae
+        method=rae.installation()
+    return {'版本':'6.0.1', '系统':platform.system(),'Python':platform.python_version(),
+            '本机命令（不代表登录）':tools,'浏览器':browser,'方法摘要':method,
             '提交':tool('git','rev-parse','HEAD'),'经验':list(catalog(ROOT)),
             '暂停':stage.paused_projects(Path(stage.BOARD_HOLDS).read_bytes()),
-            '应用':sorted(p.name for p in Path(BASE).glob('P*') if p.is_dir()),
+            '应用':sorted(p.name for p in Path(BASE).glob('*') if p.is_dir() and (p/DATA).is_file()),
             '提示':'模型、Notion、GitHub 授权由当前 AI 核实，缺 Git 时用官网下载的 ZIP。按目标项目选择依赖。'}
 
 
@@ -96,6 +102,8 @@ def main():
     if args.new is not None:
         if args.base:
             parser.error('新建项目不能同时指定历史基线')
+        if (ROOT/'rae.py').exists():
+            parser.error('请用 python3 -B rae.py begin 产品名 目标链接，先按 README 核对安装和权限')
         replicate.create(args.project,args.new)
     if args.test:
         result = replicate.regression(args.project)
@@ -127,7 +135,12 @@ def main():
                 data['指标'] = report(read(p/DATA),json.loads(events.read_text(encoding='utf8')) if events.exists() else [])
             if args.run:
                 stage.require(len(stage.progress(stage.snapshot(p)))==7, '仅可启动已交付版本')
-                subprocess.run([sys.executable,'-B',p/stage.CODE/'app.py'],check=True)
+                import verified
+                entry=stage.CODE+'app.py'
+                if verified.is_current(files):
+                    entry=verified.read(files,verified.card(5))['入口文件']
+                    stage.require(entry.endswith('.py'),'请按 06 部署与运行/使用说明.md 使用对应运行环境')
+                subprocess.run([sys.executable,'-B',p/entry],check=True)
                 return
     print(json.dumps(data,ensure_ascii=False,indent=2))
 

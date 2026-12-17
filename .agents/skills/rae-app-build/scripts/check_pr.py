@@ -33,7 +33,10 @@ def check(base,head):
         old=snapshot(project,base)
         new=snapshot(project,head)
         require(new,"整项删除须另行处理")
-        print(project, "已核对阶段", transition(old,new,project.name.split()[0] in holds))
+        import verified, stage
+        if not verified.is_current(new) and old.get(stage.STATE)!=new.get(stage.STATE):
+            require(len(stage.progress(new))<len(stage.progress(old)),'新验收必须采用 6.0 证据')
+        print(project, "已核对阶段", transition(old,new,stage.paused(project.name,holds)))
     print("Checked projects:",len(projects))
 
 

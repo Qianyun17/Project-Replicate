@@ -275,7 +275,13 @@ def bundle(p, files, revision, method):
     require(all(re.fullmatch("F[0-9]+", k) for k in rows), "功能编号错误")
     from replicate import guidance
 
+    import verified, audit
     pending = [k for k, v in rows.items() if v.get("验收") != "通过"]
+    pending += audit.review_cases(files,rows)[1]
+    if verified.is_current(files):
+        pending += ['原版未覆盖 '+k for k in verified.verdict(files)['原版未覆盖']]
+    else:
+        pending.append('旧版未认证，未核对原版与复测')
     return {
         "项目": sha(p.name.encode()),
         "提交": revision,
@@ -392,7 +398,7 @@ def inspect_project(db, root, p, files, package, workers=None, repairs=None):
         inventory[path] = db.run(key, workers or {}, local)
     return {
         "环境": checks.environment(files),
-        "待处理": gaps,
+        "待处理": {**gaps, **({"验收":package["未解决"]} if package.get("未解决") else {})},
         "已加载": list(lessons),
         "候选": [x[0] for x in issues],
         "函数待审": inventory,

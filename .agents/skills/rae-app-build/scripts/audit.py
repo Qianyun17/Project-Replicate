@@ -10,6 +10,7 @@ import stage
 from coordination import dependencies
 from continuity import catalog
 
+WATCH = stage.STATIC + ("来源","输入","输出","异常","恢复","样本","质量标准")
 CASES = '05 测试与验收/回归样本.json'
 KINDS = ('正常', '异常恢复', '新样本')
 
@@ -20,7 +21,7 @@ def changes(old, rows):
         if key not in old or key not in rows:
             changed[key] = ['新增' if key in rows else '移除']
         else:
-            fields = [f for f in stage.STATIC if old[key].get(f) != rows[key].get(f)]
+            fields = [f for f in WATCH if old[key].get(f) != rows[key].get(f)]
             if fields:
                 changed[key] = fields
     graph = dependencies(rows)
@@ -40,11 +41,11 @@ def review_cases(files, rows):
     source = stage.digest(stage.sources(files))
     graph = dependencies(rows)
     for key in TopologicalSorter(graph).static_order():
-        spec = {f: rows[key].get(f) for f in stage.STATIC}
+        spec = {f: rows[key].get(f) for f in WATCH}
         stamp = stamps[key] = stage.digest([key, spec, source, [stamps[k] for k in graph[key]]])
         group = cases.get(key, {})
         stage.require(isinstance(group, dict), key+' 样本须为对象')
-        for kind in KINDS:
+        for kind in KINDS + (("保存重开",) if "00 项目管理/执行/目标.json" in files else ()):
             case = group.get(kind)
             label = f'{key} {kind}'
             if not isinstance(case, dict):
@@ -78,7 +79,7 @@ def audit(name, base, terms):
     p = stage.folder(name)
     board = Path(stage.BOARD_HOLDS)
     stage.safe(board)
-    if p.name.split()[0] in stage.paused_projects(board.read_bytes()):
+    if stage.paused(p.name,stage.paused_projects(board.read_bytes())):
         return {'状态': '暂停，仅核对交接'}
     stage.require(p.is_dir(), '未找到项目')
     files = stage.snapshot(p)

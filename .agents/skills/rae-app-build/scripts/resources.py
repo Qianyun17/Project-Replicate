@@ -59,6 +59,8 @@ def route(files,rows,config):
             state='等待依赖'
         elif r['人工'].strip() or r['开发']=='阻塞':
             state='待解除阻塞'
+        elif r['验收']=='未通过':
+            state='返工'
         elif n==4 and r['开发']=='完成':
             evidence=config.get('联调',{}).get(k)
             state='已联调' if evidence and evidence.startswith('03 功能开发/') and evidence in files and files[evidence].strip() and '待填写' not in files[evidence] else '待核联调'

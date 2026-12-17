@@ -28,11 +28,16 @@ def execute(args):
     stage.require(args.project,'指定本方项目')
     p=folder(args.project)
     stage.require(p.is_dir(),'项目不存在')
-    stage.require(p.name.split()[0] not in stage.paused_projects(Path(stage.BOARD_HOLDS).read_bytes()),'已暂停')
+    stage.require(not stage.paused(p.name,stage.paused_projects(Path(stage.BOARD_HOLDS).read_bytes())),'已暂停')
     files=stage.snapshot(p)
     stage.require(not stage.held(files),'已暂停')
     rows=read(p/DATA)
     n,tip=guidance(files)
+    import verified
+    if verified.is_current(files) and action in ('first','tasks','cycle','handoff','bundle','export-first','import-first'):
+        stage.require(action not in ('export-first','import-first'),'6.0 直接携带项目与执行证据，不导入旧手填进度')
+        if action in ('first','tasks','cycle') or n<7:
+            return {**verified.verdict(files),'执行入口':'python3 -B rae.py next "' + p.name + '"'}
     if action in ('export-first','import-first','first','handoff','cycle','tasks'):
         from first import ledger, transfer
         home=Path('.local')/'first'/p.name
@@ -42,7 +47,7 @@ def execute(args):
         if action=='import-first':
             stage.require(args.input,'需要私有进度文件')
             return transfer(home,p.name,spec.read_object(args.input))
-        checklist=ledger(home,n,action=='first')
+        checklist=[] if verified.is_current(files) else ledger(home,n,action=='first')
         if action=='first':
             return {'记录':str(home),'首次真实复刻随项目完成清单':checklist}
     if action=='env':
