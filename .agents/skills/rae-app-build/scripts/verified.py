@@ -445,6 +445,14 @@ def contract(files, n):
     return a
 
 
+def interface_entry(files, n):
+    if n < 5 or kind(files) != "网页":
+        return None
+    item = read(files, card(5))
+    page = item["页面文件"]
+    return item["入口文件"] if page == DOM else page
+
+
 def expected(files, n):
     a = read(files, card(n))
     if n == 4:
@@ -511,6 +519,8 @@ def proof(files, n, prior):
     last = runs[-1]
     if n == 4 and not last["通过"] and last.get("过早源码"):
         raise ValueError("首次验证前出现正式源码，保存为技术原型后独立 run --fix 复测")
+    if interface_entry(files, n):
+        s.require(last.get("撤除界面入口") == "不能通过", "撤除界面入口对照未通过或缺失，检查是否运行实际页面后重测")
     s.require(last["版本"] == stamp, "版本变化，重跑第" + str(n) + "阶段")
     s.require(
         last["通过"] is True

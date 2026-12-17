@@ -1,4 +1,4 @@
-# Project Replicate 6.1.4
+# Project Replicate 6.1.5
 
 把这个仓库链接交给能读写本地文件、使用终端的 AI。在专用工作区打开新对话，说“复刻 〈产品链接〉”即可开始。普通说明、安装链接和仅调研请求不会开启开发。
 
@@ -11,6 +11,8 @@
 > 请在我的电脑上配置 https://github.com/Qianyun17/Project-Replicate/tree/portable ，使用 portable 分支。在干净目录核对来源、审阅代码并完成实际自测，告诉我已通过、跳过和缺失的部分。不要向上游写入。
 
 AI 使用 git clone --single-branch --branch portable https://github.com/Qianyun17/Project-Replicate.git 取得纯方法版。已安装则先核对未提交修改、新版本、当前任务和暂停记录，避免覆盖。进入目录后读取 [AGENTS.md](AGENTS.md) 和 [全流程执行](02%20应用复刻与开发/全流程执行.md)。用本机 Git、Python 3.11+ 运行 python3 -B rae.py setup。Windows 用 py -3 -B。先检查来源，自测会运行仓库代码。先核对官方分支的提交和 rae-release.sha256。只有方法内容与发布摘要相同，且基础自测成功，才登记当前方法版本。缺文件、内容漂移或测试跳过异常需修复重测。摘要只用于检查一致性，不能代替来源审阅。可选浏览器验证需要 Chrome、Playwright、Pillow 并设置 RAE_BROWSER=chrome。执行结束另开一个无旧对话的会话检查触发、实际产物和失败恢复。AI 客户端需能加载这个工作区的指引。没有自动读取能力的客户端需明确要求先读 AGENTS.md。
+
+复刻交互产品先根据 setup 和当前宿主查找可用的浏览器或 Computer Use，包括获准的本机 cua-driver。先核对允许的个人资料和准确的测试窗口，再用合成输入验证操作和读回。工具存在、页面抓取及只测另一套程序均不能证明使用者界面可用。
 
 ## 以后使用
 
