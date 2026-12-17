@@ -181,6 +181,18 @@ def check_page(html):
     )
 
 
+NAV_FIELDS = ("地址变化", "后退", "前进")
+
+
+def navigation(two):
+    review = objects(two.get("导航核对"), "导航核对")
+    strings(review, ["依据"])
+    keys = review.get("功能")
+    s.require(isinstance(keys, list) and all(k in two["功能"] for k in keys)
+              and len(set(keys)) == len(keys), "导航核对须填写不重复的功能编号数组")
+    return keys
+
+
 def ui_gaps(files):
     form = kind(files)
     if form == "未核定":
@@ -191,7 +203,9 @@ def ui_gaps(files):
     evidence = six.get("界面对照", {})
     strict = TARGET in files and target(files).get("逐项核验")
     missing = []
-    for k, item in read(files, card(2))["功能"].items():
+    two = read(files, card(2))
+    nav = navigation(two) if strict and form == "网页" else []
+    for k, item in two["功能"].items():
         try:
             row = evidence[k]
             strings(row, ["操作", "输入"])
@@ -224,6 +238,12 @@ def ui_gaps(files):
                 sample = six["新样本"][k]
                 s.require(check["输入"] == sample["输入"] and check["实得"] == sample["预期"],
                           "缺新样本实操")
+                if k in nav:
+                    paths = six["导航实操"][k]
+                    for side in ("原版", "本方"):
+                        strings(paths[side], ["入口动作", "读回依据", *NAV_FIELDS])
+                    s.require(all(paths["原版"][field] == paths["本方"][field] for field in NAV_FIELDS),
+                              "地址变化或历史导航不一致")
         except (ValueError, TypeError, KeyError, AttributeError):
             missing.append(k)
     return missing
@@ -296,6 +316,8 @@ def template(n, files):
         one = read(files, card(1))
         if kind(files) in VISUAL:
             a["范围复核"] = {area: dict(依据="", 入口=[], 受限=[]) for area in AREAS}
+        if kind(files) == "网页":
+            a["导航核对"] = dict(依据="", 功能=[])
         a.update(深拆=dict.fromkeys(DEPTH, ""), 复查入口=[], 排除={}, 功能={})
         for i, k in enumerate(one["入口"], 1):
             r = dict.fromkeys(
@@ -348,6 +370,12 @@ def template(n, files):
             }
         )
         if kind(files) in VISUAL:
+            if kind(files) == "网页":
+                keys = read(files, card(2)).get("导航核对", {}).get("功能", [])
+                a["导航实操"] = {
+                    k: {side: dict.fromkeys(["入口动作", *NAV_FIELDS, "读回依据"], "")
+                        for side in ("原版", "本方")} for k in keys
+                }
             a["新样本实操"] = {
                 k: dict(工具="", 输入="", 操作="", 实得="", 读回依据="") for k in a["新样本"]
             }
@@ -400,6 +428,8 @@ def contract(files, n):
         coverage(read(files, card(1)), a)
         if t.get("逐项核验"):
             strings(a.get("深拆依据"), DEPTH)
+            if kind(files) == "网页":
+                navigation(a)
             review = objects(a.get("倒查"), "倒查")
             s.require(review.keys() == a["功能"].keys(), "倒查与功能差异 " + str(sorted(review.keys() ^ a["功能"].keys())))
             for key, row in review.items():
@@ -558,7 +588,9 @@ def differences(wanted, got):
 
 
 def checklist(files, n, report):
-    rows = read(files, card(2))["功能"]
+    two = read(files, card(2))
+    rows = two["功能"]
+    nav = two.get("导航核对", {}).get("功能", [])
     tasks = {}
     for key in spec.compile_rows(rows)["顺序"]:
         row = rows[key]
@@ -571,6 +603,8 @@ def checklist(files, n, report):
             steps.append("补原版实测 · " + row["限制"])
         if key in report["界面未覆盖"]:
             steps.append("补双端操作与读回")
+            if key in nav:
+                steps.append("核对真实入口、地址变化、后退和前进")
         tasks[key] = dict(名称=row["名称"], 优先级=row["优先级"], 入口=row["入口"],
                           操作=row["操作"], 验法=row["验法"], 待办=steps)
     return tasks

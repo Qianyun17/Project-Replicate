@@ -110,6 +110,7 @@ class RealRun(unittest.TestCase):
             复查入口=["R1"],
             倒查={k: dict(结果="换算读数", 依据="从读数倒查换算操作", 入口="R1") for k in features},
             范围复核=areas,
+            导航核对=dict(依据="单页换算不切换视图", 功能=[]),
             功能=features,
         )
         self.act()
@@ -542,3 +543,26 @@ class RealRun(unittest.TestCase):
                     feature["用户指令"] = quote
                     v.contract({**f, v.TARGET: json.dumps(dict(t, 请求=request)),
                                 v.card(2): json.dumps(two)}, 2)
+
+    def test_navigation_requires_actual_history(self):
+        self.prepare(web=True)
+        f = self.old
+        two = v.read(f, v.card(2))
+        two["导航核对"] = dict(依据="页面有可返回视图", 功能=["F001"])
+        f[v.card(2)] = json.dumps(two)
+        view = dict(操作前="表单", 操作后="20", 重开="表单")
+        row = dict(输入="2", 操作="换算", 原版=view, 本方=view)
+        for side in ("原版", "本方"):
+            trace = dict(编号="F001", 端=side, 工具="合成夹具", 控件="结果链接", 事件="点击",
+                         读回依据="夹具记录", 输入="2", 操作="换算", 成功=True, **view)
+            f[f"05 测试与验收/F001-{side}.json"] = json.dumps(trace)
+        six = dict(界面对照={"F001": row}, 新样本={"F001": dict(输入="4", 预期="40")},
+                   新样本实操={"F001": dict(工具="夹具", 输入="4", 操作="换算", 实得="40", 读回依据="夹具记录")})
+        def missing():
+            return v.ui_gaps({**f, v.card(6): json.dumps(six)})
+        self.assertEqual(missing(), ["F001"])
+        path = dict(入口动作="点击结果链接", 地址变化="进入结果", 后退="表单", 前进="结果", 读回依据="夹具记录")
+        six["导航实操"] = {"F001": dict(原版=path, 本方=dict(path, 后退="离开页面"))}
+        self.assertEqual(missing(), ["F001"])
+        six["导航实操"]["F001"]["本方"] = dict(path)
+        self.assertFalse(missing())
