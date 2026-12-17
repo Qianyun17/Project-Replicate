@@ -481,3 +481,38 @@ class RealRun(unittest.TestCase):
         self.assertFalse(v.ui_gaps(f))
         f[path] = json.dumps({**trace, "成功": False})
         self.assertEqual(v.ui_gaps(f), ["F001"])
+
+    def test_literal_product_and_business_text(self):
+        p = stage.folder("TodoMVC")
+        url = "https://todo.example.invalid/todo/TODO"
+        rae.start(p, url, None)
+        rae.advance(p, "next")
+        self.assertEqual(v.target(stage.snapshot(p))["链接"], url)
+        for value in ("Todo List", "把 TODO 改为 Done", "待确认订单", "筛选待审核任务", "fixme.example"):
+            self.assertEqual(stage.filled(value, "文案"), value)
+
+    def test_placeholders_are_not_evidence(self):
+        for value in ("待填写", "待定", "TODO", "todo: 补充", "FIXME", "TBD", "正文\n- TODO: fill"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                stage.filled(value, "记录")
+        p = stage.folder("Invalid")
+        with self.assertRaises(ValueError):
+            rae.start(p, "https://example.invalid", "TODO")
+        self.assertFalse(p.exists())
+
+    def test_new_behavior_requires_explicit_scope(self):
+        self.prepare()
+        f = self.old
+        two = v.read(f, v.card(2))
+        two["功能"]["F001"]["决策"] = "新增"
+        f[v.card(2)] = json.dumps(two)
+        with self.assertRaisesRegex(ValueError, "用户指令"):
+            v.contract(f, 2)
+        two["功能"]["F001"]["用户指令"] = "方法要求保存"
+        f[v.card(2)] = json.dumps(two)
+        with self.assertRaisesRegex(ValueError, "用户指令"):
+            v.contract(f, 2)
+        target = v.target(f)
+        target["请求"] += "，方法要求保存"
+        f[v.TARGET] = json.dumps(target)
+        v.contract(f, 2)

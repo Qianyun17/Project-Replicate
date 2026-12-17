@@ -16,7 +16,11 @@ REVIEW = '02 技术设计/多模型审核.json'
 TEST = '05 测试与验收/验收记录.md'
 PROBE = '02 技术设计/技术验证.md'
 STEPS = ['接手','产品理解','方案审核','技术验证','开发联调','独立验收','交付']
-PLACEHOLDER = re.compile(r'待填写|待补充|待确认|待审核|待验证|待定|TODO|TBD|FIXME|^[-—.\s]+$',re.I)
+# Match unfinished fields and Markdown task markers, not substrings of product names or URLs.
+PLACEHOLDER = re.compile(
+    r'^[ \t]*(?:[-*+]\s+)?(?:\[ \]\s*)?(?:待填写|待补充|待确认|待审核|待验证|待定|TODO|TBD|FIXME)'
+    r'[ \t]*(?:$|[:：]|[。.…]+$)|\A[-—.\s]+\Z', re.I | re.M
+)
 CODE = '04 程序源码/'
 STATIC = ('名称','用途','操作','实现','依赖','验法','方式','模板','模板版本')
 

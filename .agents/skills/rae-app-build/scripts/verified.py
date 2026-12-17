@@ -378,6 +378,12 @@ def contract(files, n):
             s.require(review.keys() == a["功能"].keys(), "倒查与功能差异 " + str(sorted(review.keys() ^ a["功能"].keys())))
             for key, row in review.items():
                 strings(row, ["结果", "依据", "入口"])
+                feature = a["功能"][key]
+                if feature["决策"] in ("修改", "新增") or feature["证据等级"] == "本方需求":
+                    strings(feature, ["用户指令"])
+                    quote = feature["用户指令"].strip()
+                    s.require(quote in t["请求"] and quote not in ("复刻 " + t["链接"]),
+                              key + " 缺少原请求中明确授权变化的用户指令")
                 s.require(row["入口"] == a["功能"][key]["入口"], key + " 倒查入口不符")
         if kind(files) in VISUAL and (t.get("范围核验") or "范围复核" in a):
             compare_scope(read(files, card(1)), a)

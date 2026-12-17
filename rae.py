@@ -322,6 +322,9 @@ def start(p, url, request):
         ),
         "需可信产品链接，不接受内嵌凭据",
     )
+    target = dict(版本=6, 界面核验=1, 范围核验=1, 逐项核验=1, 顺序核验=1,
+                  名称=p.name, 链接=url, 请求=request or "复刻 " + url)
+    v.target({v.TARGET: dump(target)})
     p.parent.mkdir(exist_ok=True)
     s.require(not p.exists(), "已有同名目录，核对目标后使用 next")
     for other in p.parent.iterdir():
@@ -335,19 +338,7 @@ def start(p, url, request):
         ):
             raise ValueError("已有项目，请核对 " + other.name)
     p.mkdir()
-    write(
-        p / v.TARGET,
-        dict(
-            版本=6,
-            界面核验=1,
-            范围核验=1,
-            逐项核验=1,
-            顺序核验=1,
-            名称=p.name,
-            链接=url,
-            请求=request or "复刻 " + url,
-        ),
-    )
+    write(p / v.TARGET, target)
     for name in (s.CODE, "05 测试与验收", "02 技术设计", "01 产品需求"):
         (p / name).mkdir(exist_ok=True)
 
@@ -606,6 +597,8 @@ def advance(p, action, fix=""):
             6: "每个 F 编号对应新样本实得字符串，界面操作记录另存",
             7: "重开字段对应实得字符串",
         }[n] + "。标准输出仅一个 UTF-8 JSON 对象，只用脱敏数据。"
+    if n in (1, 2, 3, 5, 6, 7):
+        ans["范围边界"] = "按原版与明确用户指令实施。保存重开指重启后核对原版行为，原版重置就验证重置，不加保存按钮。修改或新增须有用户指令。"
     if n == 2:
         ans["查漏要求"] = "从帮助和下游结果独立倒查，逐功能填写倒查的结果、依据、入口。新增发现返回第1卡，受限项记录恢复条件。"
     if n == 2 and v.kind(f) in v.VISUAL:
