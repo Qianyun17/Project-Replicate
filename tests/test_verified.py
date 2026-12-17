@@ -233,3 +233,42 @@ class RealRun(unittest.TestCase):
         self.assertEqual(
             rae.record_install("two", "", True, 1, [], [])["浏览器"]["结论"], "未验证"
         )
+
+    def test_model_claim_needs_receipt(self):
+        self.finish()
+        f = self.old.copy()
+        two = v.read(f, v.card(2))
+        two["功能"]["F001"].update(模型=True, 语义标准="核验单位", 反例="错误单位")
+        f[v.card(2)] = json.dumps(two)
+        new = v.read(f, v.card(6))
+        new["新样本"]["F001"].update(
+            实际模型="fixture",
+            语义实测="样本",
+            反例实测="反例",
+            真实调用=True,
+            质量达标=True,
+        )
+        f[v.card(6)] = json.dumps(new)
+        with self.assertRaisesRegex(ValueError, "回执"):
+            v.contract(f, 6)
+
+    def test_release_drift(self):
+        self.assertEqual(rae.release(), rae.installation())
+        with self.assertRaises(ValueError):
+            rae.release("0" * 64)
+
+    def test_held_does_not_advance(self):
+        self.prepare()
+        (self.p / stage.HOLD).write_text("暂停")
+        with self.assertRaisesRegex(ValueError, "暂停"):
+            self.act("next")
+
+    def test_failing_p0_cannot_unlock_code(self):
+        self.prepare()
+        self.script(4, "print({'F001':'71'})")
+        self.assertFalse(self.act("run")[1])
+        self.assertEqual(self.act("status")[0]["有效阶段"], 3)
+        self.assertNotIn("app.py", str(stage.sources(stage.snapshot(self.p))))
+        self.script(4, "print({'F001':str(10*7)})")
+        self.assertTrue(self.act("run", "修正探针计算，原样重试")[1])
+        self.assertEqual(self.act("status")[0]["有效阶段"], 4)

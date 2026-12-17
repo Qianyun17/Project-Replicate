@@ -11,7 +11,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qsl
 
 ROOT = Path(__file__).resolve().parent
 S = ROOT / ".agents/skills/rae-app-build/scripts"
@@ -39,7 +39,11 @@ def installation():
         ROOT / "rae.py",
         ROOT / "start.py",
         ROOT / "AGENTS.md",
-        *ROOT.glob(".agents/skills/**/SKILL.md"),
+        ROOT / ".github/copilot-instructions.md",
+        ROOT / ".vscode/tasks.json",
+        *ROOT.glob("01 */*.md"),
+        *ROOT.glob("03 */*.json"),
+        *ROOT.glob("03 */项目模板/*.json"),
         *ROOT.glob(".agents/skills/**/*.py"),
         *ROOT.glob(".agents/skills/**/*.md"),
         *ROOT.glob(".agents/skills/**/*.yaml"),
@@ -63,12 +67,25 @@ def installation():
     ]
     return s.digest(
         {
-            p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            p.relative_to(ROOT).as_posix(): hashlib.sha256(
+                p.read_bytes().replace(b"\r\n", b"\n")
+            ).hexdigest()
             for p in paths
         }
     )
 
 
+def release(snapshot=None):
+    expected = (ROOT / "rae-release.sha256").read_text(encoding="ascii").strip()
+    actual = snapshot or installation()
+    s.require(
+        expected == actual,
+        "方法文件与发布摘要不一致。核对 Git 改动和缺失文件，保留用户改动，从已核实的分享版本重新配置。",
+    )
+    return actual
+
+
+BROWSER_TESTS = {"test_browser_fixture.Browser.test_local", "test_first.First.test_map"}
 INSTALL = Path(".local/rae-setup.json")
 
 
@@ -79,20 +96,10 @@ def record_install(snapshot, browser, passed, count, skipped, failed):
     if previous.get("快照") == snapshot:
         report = previous.get("浏览器", report)
     if browser:
-        report = {
-            "通道": browser,
-            "结论": "失败"
-            if any(
-                test.startswith(("test_browser_fixture.", "test_first."))
-                for test in failed
-            )
-            else "通过"
-            if passed and not skipped
-            else "未验证"
-            if failed
-            else "失败",
-            "时间": time.time_ns(),
-        }
+        status = "失败" if not passed else "通过"
+        if failed and not BROWSER_TESTS.intersection(failed):
+            status = "未验证"
+        report = {"通道": browser, "结论": status, "时间": time.time_ns()}
     data = dict(
         版本="6.0.1",
         快照=snapshot,
@@ -140,6 +147,7 @@ def setup():
     project.safe(INSTALL)
     previous = json.loads(INSTALL.read_bytes()) if INSTALL.exists() else {}
     write(INSTALL, {**previous, "方法": None, "状态": "自检未完成"})
+    release(snapshot)
     for mode in ["product", "build"]:
         out = subprocess.check_output(
             [
@@ -160,7 +168,8 @@ def setup():
         )
         for name in names:
             s.require(
-                (ROOT / ".agents/skills" / name / "SKILL.md").read_bytes() in out,
+                (ROOT / ".agents/skills" / name / "SKILL.md").read_text(encoding="utf8")
+                in out.decode().replace("\r\n", "\n"),
                 "技能不完整 " + name,
             )
     import unittest
@@ -175,7 +184,7 @@ def setup():
         result.wasSuccessful()
         and count > 0
         and snapshot == installation()
-        and (not browser or not skipped)
+        and set(skipped) == (set() if browser else BROWSER_TESTS)
     )
     data = record_install(snapshot, browser, passed, count, skipped, failed)
     s.require(passed, "自检未通过，请查看 .local/rae-setup.json，修复后重试")
@@ -188,13 +197,30 @@ def start(p, url, request):
         u.scheme in ("https", "http", "file")
         and (u.hostname or u.scheme == "file")
         and not u.username
-        and not u.password,
+        and not u.password
+        and not any(
+            key.casefold()
+            in {
+                "token",
+                "access_token",
+                "signature",
+                "x-amz-signature",
+                "api_key",
+                "key",
+                "password",
+                "sig",
+            }
+            for key, _ in parse_qsl(u.query, keep_blank_values=True)
+        ),
         "需可信产品链接，不接受内嵌凭据",
     )
     p.parent.mkdir(exist_ok=True)
     s.require(not p.exists(), "已有同名目录，核对目标后使用 next")
     for other in p.parent.iterdir():
+        if other.is_symlink():
+            continue
         note = other / v.TARGET
+        project.safe(note)
         if other.name.casefold() == p.name.casefold() or (
             note.is_file()
             and json.loads(note.read_text(encoding="utf8"))["链接"] == url
@@ -434,7 +460,7 @@ def main():
         project.safe(install)
         s.require(
             install.exists()
-            and json.loads(install.read_bytes()).get("方法") == installation(),
+            and json.loads(install.read_bytes()).get("方法") == release(),
             "先执行 python3 -B rae.py setup",
         )
         if a.action == "begin":
