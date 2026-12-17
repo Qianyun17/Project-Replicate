@@ -69,10 +69,10 @@ class RealRun(unittest.TestCase):
         self.assertEqual(stage.transition(self.old, now), n)
         self.old = now
 
-    def prepare(self):
+    def prepare(self, evidence="实测", visual=False, restricted=False):
         self.put(
             1,
-            产品形态="命令行",
+            产品形态="桌面" if visual else "命令行",
             形态依据="命令行单位换算夹具",
             入口={"R1": dict(路径="/units", 行为="换算", 证据="手动操作")},
         )
@@ -85,7 +85,8 @@ class RealRun(unittest.TestCase):
             原版依据="演算记录",
             入口="R1",
             优先级="P0",
-            证据等级="实测",
+            证据等级=evidence,
+            限制="未获原版操作证据",
             方式="自研",
             决策="保留",
             质量标准="单位准确",
@@ -95,10 +96,15 @@ class RealRun(unittest.TestCase):
                 for k, i, o in zip(v.CASES, ["2", "x", "3"], ["20", "error", "30"])
             },
         )
+        areas = {k: dict(依据="核对菜单", 入口=[], 受限=[]) for k in v.AREAS}
+        areas[v.AREAS[0]]["入口"] = ["R1"]
+        if restricted:
+            areas[v.AREAS[-1]]["受限"] = [dict(功能="批处理", 原因="无权限", 恢复条件="获准后实测")]
         self.put(
             2,
             深拆={k: "依据 " + k for k in v.DEPTH},
             复查入口=["R1"],
+            范围复核=areas,
             功能={"F001": feature},
         )
         self.act()
@@ -118,8 +124,8 @@ class RealRun(unittest.TestCase):
             encoding="utf8",
         )
 
-    def finish(self):
-        self.prepare()
+    def finish(self, evidence="实测", visual=False, restricted=False):
+        self.prepare(evidence, visual, restricted)
         self.put(5, 入口文件=stage.CODE + "app.py")
         app = self.p / stage.CODE / "app.py"
         app.write_text("def units(x):return str(int(x)*11) if x.isdigit() else 'error'")
@@ -134,7 +140,11 @@ class RealRun(unittest.TestCase):
             self.act("run")
         self.assertTrue(self.act("run", "修正换算倍率，重跑原输入")[1])
         self.check(5)
-        self.put(6, 新样本={"F001": dict(输入="5", 预期="50", 依据="新例")})
+        ui = {}
+        if visual and restricted:
+            side = dict(操作前="空", 操作后="20", 重开="20")
+            ui["F001"] = dict(输入="2", 操作="换算并重开", 原版=side, 本方=side)
+        self.put(6, 新样本={"F001": dict(输入="5", 预期="50", 依据="新例")}, 界面对照=ui)
         self.script(6, "from app import units\nprint({'F001':units('5')})")
         self.act("run")
         self.check(6)
@@ -150,6 +160,49 @@ class RealRun(unittest.TestCase):
         self.script(7, "from app import units\nprint({'重开':units('9')})")
         self.act("run")
         self.check(7)
+
+    def test_documentation_is_not_acceptance(self):
+        self.finish(evidence="文档")
+        files = stage.snapshot(self.p)
+        self.assertEqual(v.verdict(files)["有效阶段"], 7)
+        self.assertEqual(v.read(files, stage.DATA)["F001"]["验收"], "部分通过")
+        self.assertIn("F001", files["00 项目管理/待办事项.md"])
+        self.assertIn("验收通过 0", files[rae.project.STATUS])
+        with self.assertRaises(ValueError):
+            rae.project.run("check", self.p.name)
+
+    def test_missing_interface_keeps_acceptance_open(self):
+        self.finish(visual=True)
+        files = stage.snapshot(self.p)
+        with self.assertRaises(ValueError):
+            rae.project.run("check", self.p.name)
+        self.assertEqual(v.read(files, stage.DATA)["F001"]["验收"], "部分通过")
+        self.assertIn("界面未覆盖", files["00 项目管理/待办事项.md"])
+
+    def test_scope_gap_survives_board_refresh_and_handoff(self):
+        import cycle
+        import delivery
+
+        self.finish(visual=True, restricted=True)
+        with self.assertRaises(ValueError):
+            rae.project.run("check", self.p.name)
+        with contextlib.redirect_stdout(io.StringIO()):
+            rae.project.run("render", self.p.name)
+        files = stage.snapshot(self.p)
+        self.assertIn("范围待核", files[rae.project.STATUS])
+        self.assertIn("批处理", files["00 项目管理/待办事项.md"])
+        package = cycle.bundle(self.p, files, "b" * 40, "c" * 64)
+        self.assertTrue(any("范围待核" in item for item in package["未解决"]))
+        with self.assertRaisesRegex(ValueError, "尚未完整验收"):
+            delivery.pack(self.p, files, {})
+
+    def test_full_evidence_still_accepts(self):
+        self.finish()
+        with contextlib.redirect_stdout(io.StringIO()):
+            rae.project.run("check", self.p.name)
+        files = stage.snapshot(self.p)
+        self.assertEqual(v.read(files, stage.DATA)["F001"]["验收"], "通过")
+        self.assertIn("暂无", files["00 项目管理/待办事项.md"])
 
     def test_before_probe_never_counts(self):
         self.prepare()
