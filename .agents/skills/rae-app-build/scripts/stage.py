@@ -44,8 +44,31 @@ def doc(files, name, headings=()):
     return body
 
 
+def raw(value):
+    return value if isinstance(value, bytes) else value.encode()
+
+
+def binary_digest(value):
+    if isinstance(value, bytes):
+        return {"binary-sha256": hashlib.sha256(value).hexdigest()}
+    raise TypeError(type(value).__name__)
+
+
+def content(path, data):
+    # Keep every previously readable value (including CRLF) and its digest.
+    try:
+        return data.decode()
+    except UnicodeDecodeError:
+        if Path(path).suffix.lower() in BINARY:
+            return data
+        raise
+
+
+BINARY = set(".zip .gz .tgz .tar .7z .rar .bz2 .xz .png .jpg .jpeg .gif .webp .ico .bmp .avif .tiff .pdf .woff .woff2 .ttf .otf .mp3 .wav .mp4 .webm .wasm .bin .docx .xlsx .pptx .sqlite .db".split())
+
+
 def digest(value):
-    return hashlib.sha256(json.dumps(value,ensure_ascii=False,sort_keys=True).encode()).hexdigest()
+    return hashlib.sha256(json.dumps(value,ensure_ascii=False,sort_keys=True,default=binary_digest).encode()).hexdigest()
 
 
 def read_json(files,name):
@@ -222,13 +245,13 @@ def git(*args):
 def snapshot(p,ref=None):
     if ref:
         names=git('ls-tree','-rz','--name-only',ref,'--',str(p)).decode().split('\0')
-        return {Path(f).relative_to(p).as_posix():git('show',ref+':'+f).decode() for f in names if f}
+        return {Path(f).relative_to(p).as_posix():content(f,git('show',ref+':'+f)) for f in names if f}
     files={}
     for f in p.rglob('*'):
         require(not f.is_symlink(), "不跟随项目内符号链接")
         if f.is_file() and f.name!='.DS_Store' and '__pycache__' not in f.parts:
             safe(f)
-            files[f.relative_to(p).as_posix()]=f.read_bytes().decode()
+            files[f.relative_to(p).as_posix()]=content(f,f.read_bytes())
     return files
 
 

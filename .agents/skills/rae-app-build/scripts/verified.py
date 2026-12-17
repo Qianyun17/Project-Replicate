@@ -321,6 +321,8 @@ def template(n, files):
             形态依据="",
             入口={"R001": dict.fromkeys(["路径", "行为", "证据"], "")},
         )
+        if target(files).get("逐操作"):
+            a["入口"]["R001"].update(输入="", 预期="")
     if n == 2:
         one = read(files, card(1))
         if kind(files) in VISUAL:
@@ -349,6 +351,9 @@ def template(n, files):
                 模型=False,
                 样本={kind: dict(输入="", 预期="", 依据="", 依据等级="待核") for kind in CASES},
             )
+            if target(files).get("逐操作"):
+                entry = one["入口"][k]
+                r["样本"]["正常"].update(输入=entry["输入"], 预期=entry["预期"])
             a["功能"][f"F{i:03}"] = r
         a["深拆依据"] = dict.fromkeys(DEPTH, "")
         a["倒查"] = {key: dict(结果="", 依据="", 入口="") for key in a["功能"]}
@@ -436,6 +441,11 @@ def contract(files, n):
             strings(a, ["形态依据"])
         for v in objects(a.get("入口"), "入口").values():
             strings(v, ["路径", "行为", "证据"])
+            if t.get("逐操作"):
+                s.require(all(isinstance(v.get(k), str) and v[k].strip() for k in ("输入", "预期")),
+                          "按独立用户操作分入口，每项填输入和预期，受限填待核")
+                if (v["输入"], v["预期"]) != ("待核", "待核"):
+                    strings(v, ["输入", "预期"])
         s.require(
             len({(v["路径"], v["行为"]) for v in a["入口"].values()}) == len(a["入口"]),
             "重复入口行为",
@@ -443,6 +453,13 @@ def contract(files, n):
     if n == 2:
         strings(a.get("深拆"), DEPTH)
         coverage(read(files, card(1)), a)
+        if t.get("逐操作"):
+            entries = read(files, card(1))["入口"]
+            for key, feature in a["功能"].items():
+                entry = entries[feature["入口"]]
+                normal = feature["样本"]["正常"]
+                s.require(all(entry[k] != "待核" and entry[k] == normal[k] for k in ("输入", "预期")),
+                          key + " 正常样本须对应第1卡独立操作的输入和预期，受限项单列，核对原版后再补")
         if t.get("逐例依据"):
             for key, feature in a["功能"].items():
                 for case in CASES:

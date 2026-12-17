@@ -71,9 +71,9 @@ class RealRun(unittest.TestCase):
         self.old = now
 
     def prepare(self, evidence="实测", visual=False, restricted=False, web=False, count=1):
-        entries = {"R1": dict(路径="/units", 行为="换算", 证据="手动操作")}
+        entries = {"R1": dict(路径="/units", 行为="换算", 输入="2", 预期="20", 证据="手动操作")}
         if restricted:
-            entries["R2"] = dict(路径="/batch", 行为="批处理", 证据="菜单可见，结果待核")
+            entries["R2"] = dict(路径="/batch", 行为="批处理", 输入="待核", 预期="待核", 证据="菜单可见，结果待核")
         self.put(
             1,
             产品形态="网页" if web else ("桌面" if visual else "命令行"),
@@ -171,10 +171,57 @@ class RealRun(unittest.TestCase):
         self.act("run")
         self.check(7)
 
+    def test_isolated_asset(self):
+        self.prepare()
+        self.put(5, 入口文件=stage.CODE + "app.py")
+        (self.p / stage.CODE / "icon.png").write_bytes(b"\x89PNG")
+        (self.p / stage.CODE / "app.py").write_text(
+            "from pathlib import Path\nassert Path(__file__).with_name('icon.png').read_bytes()==bytes([137])+b'PNG'\n"
+            "def units(x):return str(int(x)*10) if x.isdigit() else 'error'")
+        self.script(5, "from app import units\nprint({'F001':{k:units(i) for k,i in zip(('正常','异常恢复','保存重开'),['2','x','3'])}})")
+        self.assertTrue(self.act("run")[1])
+        self.check(5)
+        (self.p / stage.CODE / "icon.png").write_bytes(b"\x89PNG2")
+        self.assertEqual(self.act("status")[0]["有效阶段"], 4)
+
+    def test_assets(self):
+        import subprocess, zipfile
+        def git(*args):
+            subprocess.run(["git", *args], check=True, capture_output=True)
+        asset = self.p / stage.CODE / "icon.png"
+        asset.write_bytes(b"\x89PNG\r\n\x1a\n")
+        archive = self.p / "bundle.zip"
+        with zipfile.ZipFile(archive, "w") as z:
+            z.write(asset, "icon.png")
+        git("init", "-q")
+        git("add", ".")
+        git("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture")
+        current = stage.snapshot(self.p)
+        self.assertEqual(current, stage.snapshot(self.p, "HEAD"))
+        self.assertEqual(stage.raw(current["bundle.zip"]), archive.read_bytes())
+        asset.write_bytes(asset.read_bytes() + b"x")
+        self.assertNotEqual(stage.digest(current), stage.digest(stage.snapshot(self.p)))
+        (self.p / v.card(1)).write_bytes(b"\xff")
+        with self.assertRaises(UnicodeDecodeError):
+            stage.snapshot(self.p)
+
+    def test_trace(self):
+        self.prepare()
+        files = stage.snapshot(self.p)
+        one, two = [v.read(files, v.card(i)) for i in (1, 2)]
+        one["入口"]["R1"] = dict(路径="/units", 行为="换算、清空", 证据="两个按钮")
+        files[v.card(1)] = json.dumps(one)
+        with self.assertRaisesRegex(ValueError, "独立"):
+            v.contract(files, 1)
+        one["入口"]["R1"].update(行为="清空", 输入="点击清空", 预期="空")
+        files[v.card(1)] = json.dumps(one)
+        with self.assertRaisesRegex(ValueError, "正常样本"):
+            v.contract(files, 2)
+
     def two_entries(self):
         files = stage.snapshot(self.p)
         one, two = [v.read(files, v.card(n)) for n in (1, 2)]
-        one["入口"]["R2"] = dict(路径="/batch", 行为="批处理", 证据="文档入口")
+        one["入口"]["R2"] = dict(路径="/batch", 行为="批处理", 输入="2", 预期="20", 证据="文档入口")
         two["复查入口"].append("R2")
         files[v.card(1)] = json.dumps(one)
         return files, two

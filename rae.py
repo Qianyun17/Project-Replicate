@@ -367,7 +367,7 @@ def start(p, url, request):
         ),
         "需可信产品链接，不接受内嵌凭据",
     )
-    target = dict(版本=6, 逐例依据=1, 界面核验=1, 范围核验=1, 逐项核验=1, 顺序核验=1,
+    target = dict(版本=6, 逐操作=1, 逐例依据=1, 界面核验=1, 范围核验=1, 逐项核验=1, 顺序核验=1,
                   名称=p.name, 链接=url, 请求=request or "复刻 " + url)
     v.target({v.TARGET: dump(target)})
     p.parent.mkdir(exist_ok=True)
@@ -394,7 +394,7 @@ def negative_control(path, wanted, files):
         for name, body in files.items():
             dest = base / name
             dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_bytes(body.encode())
+            dest.write_bytes(s.raw(body))
         try:
             negative = subprocess.run(
                 [sys.executable, "-B", "-X", "utf8", path],
@@ -456,7 +456,7 @@ def checks(p, f, n, prior, repair):
             if name == path or name in dependencies or (n >= 5 and name in source):
                 dst = base / name
                 dst.parent.mkdir(parents=True, exist_ok=True)
-                dst.write_bytes(body.encode())
+                dst.write_bytes(s.raw(body))
         # No expected results, private data, previous state or shell command from a card.
         try:
             r = subprocess.run(
@@ -686,6 +686,10 @@ def guide(f, records, ans, name):
     action = "next"
     details = {}
     step = ans["下一步"]
+    if n in (1, 2) and v.target(f).get("逐操作"):
+        details["操作追溯"] = ("按原版控件、快捷键和事件逐一倒查独立用户结果。同一路径下不同结果分入口，"
+                              "同一结果的连续步骤可合并。每项填具体输入和可观察预期，原样对应第2卡正常样本，"
+                              "各自验证，不能只验最后状态。受限入口两项填待核，列入范围受限并写恢复条件。")
     if n in (1, 2, 6, 7) and v.target(f).get("逐例依据"):
         details["依据核对"] = ("每项行为及各样本按实际来源填依据等级：实测、源码、文档；记录具体依据。"
                             "第7卡填重开依据和依据等级。无据标待核，保留假设，获准后重核，不凭惯例定预期。")
