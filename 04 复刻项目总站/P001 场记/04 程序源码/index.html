@@ -1,0 +1,8 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>场记 · 编剧工作台</title><link rel="stylesheet" href="desk.css">
+<header><b class="brand"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 12L24 6l-1-4L3 8l1 4h20v13H4zM8 7l4 3m3-5 4 3M10 16v5m4-5v5"/></svg>场记</b><button id="title"></button><small id="save"></small><div class="sp"></div><button id="undo">↶ 撤销</button><button id="imports">导入</button><button id="export" class="cream">导出 ↓</button></header>
+<main><aside><div class="head"><b>场次导航</b><small id="count"></small></div><input id="search" type="search" placeholder="搜索场次、人物或对白" aria-label="搜索"><div id="scenes"></div><button id="addScene">＋ 添加场次</button><button id="demo">打开示例剧本</button></aside>
+<section><nav id="tabs"></nav><article id="paper"></article></section>
+<aside id="right"><div id="tools"></div></aside></main>
+<dialog id="modal"></dialog><div id="toast" role="status" hidden></div>
+<script src="app.js"></script></html>
