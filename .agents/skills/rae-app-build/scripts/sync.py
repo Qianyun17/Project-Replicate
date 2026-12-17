@@ -3,6 +3,7 @@ import argparse
 from pathlib import Path
 import re
 import subprocess
+from stage import snapshot, transition
 from coordination import TASKS, IMPROVE
 from project import BASE, BOARD, DATA, HAND, STATUS, folder, run, safe
 
@@ -33,6 +34,8 @@ def sync(action, name, files):
     branch = git("branch","--show-current")
     if branch != "projects/development" and not branch.startswith("projects/"+name.split()[0]+"/"):
         raise ValueError("仅允许项目开发分支")
+    if branch == "projects/development" and action != "start" and git("remote","get-url","origin").endswith("Qianyun17/Project-Replicate.git"):
+        raise ValueError("受保护分支。请使用 projects/项目编号/任务 分支推送后开 PR")
     for flag in [[],["--push"]]:
         if git("remote","get-url",*flag,"--all","origin") not in ORIGINS:
             raise ValueError("核对远端地址")
@@ -63,6 +66,16 @@ def sync(action, name, files):
         raise ValueError("请审核并包含接手说明")
     for path in paths:
         verify(path,p)
+    before = snapshot(p,"HEAD")
+    candidate = before.copy()
+    for path in paths:
+        if path != Path(BOARD):
+            candidate[str(path.relative_to(p))] = path.read_bytes().decode()
+    completed = transition(before, candidate)
+    if action in ("功能","修复") and completed < 4 and candidate != before:
+        raise ValueError("技术验证未完成，请用进度记录当前阶段")
+    if action == "交付" and completed != 7:
+        raise ValueError("交付须完成七阶段")
     args = sorted(map(str, paths))
     # Never include another project's pending index rows.
     if git("ls-files","--",BOARD):
@@ -84,11 +97,11 @@ def sync(action, name, files):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action",choices=["start","建档","功能","修复","阻塞","暂停","交付"])
+    parser.add_argument("action",choices=["start","建档","进度","功能","修复","阻塞","暂停","交付"])
     parser.add_argument("name")
     parser.add_argument("files",nargs="*")
     args=parser.parse_args()
     try:
         sync(args.action,args.name,args.files)
-    except (OSError, ValueError, IndexError, subprocess.CalledProcessError) as exc:
+    except (OSError, ValueError, IndexError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
         raise SystemExit(f"未确认同步，保留现场。{exc}")

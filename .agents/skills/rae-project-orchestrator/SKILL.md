@@ -5,6 +5,8 @@ description: 已确认本方应用并要求开始、继续复刻或重构时，�
 
 # 复刻项目主控
 
+**v4.0 优先规则**　先读仓库 02 应用复刻与开发/复刻开发完整流程图.md 和 阶段检查与多模型审核.md。接手与每次派发前从仓库根目录运行 python3 -B .agents/skills/rae-app-build/scripts/stage.py status "项目目录名"。只做当前阶段。第 3 阶段至少两家不同厂商独立审核同版方案，主控实核回执并裁决。第 4 阶段仅做隔离验证，完成后才写正式源码。每阶段核实条件、finish、推任务分支、PR 通过并合入开发分支后才进入下一阶段。常规事项无需逐步等用户。用户暂停、授权边界优先。此规则替代旧直接推送及旧连续执行顺序。
+
 先核对授权、目标和停止记录。优先复用本项目主控对话。原版只保留链接。用户在 Cursor 管理 Worktree。Codex 只组织对话和分区，不创建、切换或清理 Worktree，不注册 Workspace，不生成每项目 IDE 配置。共用检出时仅主控写入。没有独立目录也能串行完成。
 
 在 Project Replicate 仓库根目录运行 `python3 -B .agents/skills/rae-app-teardown/scripts/load.py build`。已加载则沿用。执行 [调度规则](references/tools.md)，逐项调用 rae-app-build 的 12 步。主控负责范围、写入、集成、验证和 Git 同步。子任务只执行分配的部分，不递归分派。无对话工具时按同一任务表顺序执行，注明未做跨对话复核。
