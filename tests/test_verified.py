@@ -70,7 +70,7 @@ class RealRun(unittest.TestCase):
         self.assertEqual(stage.transition(self.old, now), n)
         self.old = now
 
-    def prepare(self, evidence="实测", visual=False, restricted=False, web=False):
+    def prepare(self, evidence="实测", visual=False, restricted=False, web=False, count=1):
         self.put(
             1,
             产品形态="网页" if web else ("桌面" if visual else "命令行"),
@@ -97,6 +97,8 @@ class RealRun(unittest.TestCase):
                 for k, i, o in zip(v.CASES, ["2", "x", "3"], ["20", "error", "30"])
             },
         )
+        features = {f"F{i:03}": dict(feature, 名称=f"换算 {i}", 优先级="P0" if i == 1 else "P2")
+                    for i in range(1, count + 1)}
         areas = {k: dict(依据="核对菜单", 入口=[], 受限=[]) for k in v.AREAS}
         areas[v.AREAS[0]]["入口"] = ["R1"]
         if restricted:
@@ -105,12 +107,13 @@ class RealRun(unittest.TestCase):
             2,
             深拆={k: "依据 " + k for k in v.DEPTH},
             复查入口=["R1"],
+            倒查={k: dict(结果="换算读数", 依据="从读数倒查换算操作", 入口="R1") for k in features},
             范围复核=areas,
-            功能={"F001": feature},
+            功能=features,
         )
         self.act()
         self.check(2)
-        self.put(3, 方案={"F001": {k: "test " + k for k in v.spec.DESIGN}}, 裁决="通过")
+        self.put(3, 方案={key: {k: "test " + k for k in v.spec.DESIGN} for key in features}, 裁决="通过")
         self.act()
         self.check(3)
         self.put(4, 探针={"F001": dict(输入="7", 预期="70")})
@@ -395,3 +398,86 @@ class RealRun(unittest.TestCase):
         self.script(4, "print({'F001':str(10*7)})")
         self.assertTrue(self.act("run", "修正探针计算，原样重试")[1])
         self.assertEqual(self.act("status")[0]["有效阶段"], 4)
+
+    def test_partial_resume(self):
+        self.prepare(count=26)
+        self.put(5, 入口文件=stage.CODE + "app.py")
+        app = self.p / stage.CODE / "app.py"
+        app.write_text("def units(x):return str(int(x)*10) if x.isdigit() else 'error'")
+        self.script(5, "from app import units\nprint({'F001':{'正常':units('1')}})")
+        result, ok = self.act("run")
+        self.assertFalse(ok)
+        self.assertEqual(result["差异"], self.act("status")[0]["差异"])
+        self.assertIn("F026", result["差异"]["缺失"])
+        self.assertEqual(len(result["功能清单"]), 26)
+        self.assertIn("F001/正常", result["差异"]["不符"])
+        self.assertIn("F001/保存重开", result["差异"]["缺失"])
+        with self.assertRaisesRegex(ValueError, "未变"):
+            self.act("run", "仅改说明")
+        self.script(5, "from app import units\nprint({f'F{j:03}':{k:units(i) for k,i in zip(('正常','异常恢复','保存重开'),['2','x','3'])} for j in range(1,27)})")
+        self.assertTrue(self.act("run", "补齐实际调用，按原输入回归")[1])
+        self.assertEqual(len(v.read(stage.snapshot(self.p), v.history(5))), 2)
+
+    def test_inventory_diff(self):
+        expected = {f"F{i:03}": {"正常": "20"} for i in range(1, 27)}
+        diff = v.differences(expected, {"F001": {"正常": "0"}, "extra": "x"})
+        self.assertEqual(len(diff["缺失"]), 25)
+        self.assertEqual(diff["多余"], ["extra"])
+        self.assertEqual(diff["不符"]["F001/正常"], "结果不符")
+
+    def test_install_link(self):
+        with self.assertRaisesRegex(ValueError, "安装"):
+            rae.start(stage.folder("Other"), "https://github.com/Qianyun17/Project-Replicate/tree/portable", None)
+
+    def test_probe_dependency_and_environment(self):
+        self.prepare()
+        folder = self.p / "02 技术设计/探针依赖"
+        folder.mkdir()
+        dep = folder / "factor.txt"
+        dep.write_text("11")
+        self.script(4, "from pathlib import Path\nprint({'F001':str(7*int(Path('02 技术设计/探针依赖/factor.txt').read_text()))})")
+        self.assertFalse(self.act("run")[1])
+        env = self.p / v.BASE / "4-环境.json"
+        rae.write(env, dict(能力="测试夹具", 变化="夹具重连", 核验动作="读取合成数据",
+                            读回="可访问", 原生记录摘要=stage.digest("fixture")))
+        self.assertFalse(self.act("run", "恢复连接，业务仍有差异")[1])
+        dep.write_text("10")
+        self.assertTrue(self.act("run", "修复探针依赖")[1])
+        dep.write_text("12")
+        self.assertEqual(self.act("status")[0]["有效阶段"], 3)
+
+    def test_sample_extension(self):
+        self.prepare()
+        f = stage.snapshot(self.p)
+        runs = [{"样本锁": v.sample_lock(f, 5)}]
+        two = v.read(f, v.card(2))
+        rows = two["功能"]
+        rows["F002"] = rows["F001"]
+        f[v.card(2)] = json.dumps(two)
+        self.assertEqual(len(v.check_samples(f, 5, runs)), 2)
+        rows.pop("F001")
+        f[v.card(2)] = json.dumps(two)
+        with self.assertRaisesRegex(ValueError, "F001"):
+            v.check_samples(f, 5, runs)
+
+    def test_partial_negative_control(self):
+        path = v.SCRIPTS[6]
+        result = rae.negative_control(path, {"F001": "a", "F002": "b"},
+                                      {path: """print('{"F002":"b"}')"""})
+        self.assertIn("F002", result)
+
+    def test_stateless_web_trace_contract(self):
+        self.prepare(web=True)
+        f = stage.snapshot(self.p)
+        side = dict(操作前="空", 操作后="20", 重开="空")
+        row = dict(输入="2", 操作="换算", 原版=side, 本方=side)
+        f[v.card(6)] = json.dumps({"界面对照": {"F001": row}})
+        self.assertEqual(v.ui_gaps(f), ["F001"])
+        for name in ("原版", "本方"):
+            path = f"05 测试与验收/F001-{name}.json"
+            trace = dict(编号="F001", 端=name, 工具="合成夹具", 控件="按钮", 事件="点击",
+                         读回依据="夹具记录", 输入="2", 操作="换算", 成功=True, **side)
+            f[path] = json.dumps(trace)
+        self.assertFalse(v.ui_gaps(f))
+        f[path] = json.dumps({**trace, "成功": False})
+        self.assertEqual(v.ui_gaps(f), ["F001"])

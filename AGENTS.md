@@ -1,4 +1,6 @@
-# Project Replicate · 6.1.5
+# Project Replicate · 6.2.0
+
+Codex 新对话收到「复刻 + 目标网址」时，先读全流程执行，运行 python3 -B .agents/skills/rae-app-teardown/scripts/load.py build。确认工作区、授权、停止记录和 setup 结果后再 begin。安装本仓库的链接只走安装。恢复已有项目先 status，按首屏差异和功能清单继续，复测命令中的说明换成实际修复。受限项单列，不停止独立项。七阶段仍有缺口时继续补证，禁止将方法测试当作实操。
 
 专用工作区的独立新对话只收到一个目标产品网址时，第一步按 build 加载。不要沿用父工作区的仅调研交付方式。安装本仓库时按 README 配置。Grok Build 用 `python3 -B rae.py setup --client grok` 核实原生目录信任、本仓库 AGENTS.md 和五项项目技能。安装自检与新会话实作分别报告。
 

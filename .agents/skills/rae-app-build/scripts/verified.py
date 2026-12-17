@@ -90,7 +90,9 @@ def coverage(one, two):
     req = objects(two.get("功能"), "功能")
     seen = set()
     s.require(
-        set(two.get("复查入口", [])) == set(index),
+        isinstance(two.get("复查入口"), list)
+        and len(two["复查入口"]) == len(index)
+        and set(two["复查入口"]) == set(index),
         "独立复查与首次入口不一致，回到阶段1补齐",
     )
     for key, r in req.items():
@@ -110,6 +112,7 @@ def coverage(one, two):
                 "质量标准",
             ],
         )
+        s.require("排除依据" not in r, key + " 排除只能单列")
         s.require(r["入口"] in index, key + " 缺原版入口")
         seen.add(r["入口"])
         s.require(r["决策"] in ["保留", "修改", "新增"], key + " 排除须单列")
@@ -194,6 +197,16 @@ def ui_gaps(files):
             fields = ["操作前", "操作后", "重开"]
             for side in ("原版", "本方"):
                 strings(row[side], fields)
+                if TARGET in files and target(files).get("逐项核验"):
+                    path = "05 测试与验收/" + k + "-" + side + ".json"
+                    trace = objects(read(files, path), path)
+                    strings(trace, ["工具", "控件", "事件", "读回依据"])
+                    s.require(trace.get("端") == side and trace.get("编号") == k
+                              and trace.get("输入") == row["输入"]
+                              and trace.get("操作") == row["操作"]
+                              and trace.get("成功") is True
+                              and all(trace.get(f) == row[side][f] for f in fields),
+                              "实操记录不符")
                 s.require(row[side]["操作前"] != row[side]["操作后"], "未证明操作效果")
             s.require(
                 row["原版"]["操作后"] == item["样本"]["正常"]["预期"],
@@ -298,6 +311,7 @@ def template(n, files):
                 样本={kind: dict(输入="", 预期="", 依据="") for kind in CASES},
             )
             a["功能"][f"F{i:03}"] = r
+        a["倒查"] = {key: dict(结果="", 依据="", 入口="") for key in a["功能"]}
     if n == 3:
         a.update(
             方案={
@@ -359,6 +373,12 @@ def contract(files, n):
     if n == 2:
         strings(a.get("深拆"), DEPTH)
         coverage(read(files, card(1)), a)
+        if t.get("逐项核验"):
+            review = objects(a.get("倒查"), "倒查")
+            s.require(review.keys() == a["功能"].keys(), "倒查与功能差异 " + str(sorted(review.keys() ^ a["功能"].keys())))
+            for key, row in review.items():
+                strings(row, ["结果", "依据", "入口"])
+                s.require(row["入口"] == a["功能"][key]["入口"], key + " 倒查入口不符")
         if kind(files) in VISUAL and (t.get("范围核验") or "范围复核" in a):
             compare_scope(read(files, card(1)), a)
     if n >= 3:
@@ -467,6 +487,79 @@ def expected(files, n):
     return {"重开": a["重开预期"]}
 
 
+def sample_lock(files, n):
+    if n == 5:
+        return {
+            k: s.digest([row["入口"], [[row["样本"][case][field] for field in ("输入", "预期")] for case in CASES]])
+            for k, row in read(files, card(2))["功能"].items()
+        }
+    if n == 6:
+        return {k: s.digest([row["输入"], row["预期"]]) for k, row in read(files, card(6))["新样本"].items()}
+    return {}
+
+
+def check_samples(files, n, runs):
+    lock = sample_lock(files, n)
+    if n in (5, 6) and target(files).get("逐项核验"):
+        for r in runs:
+            old = objects(r.get("样本锁"), "样本锁")
+            changed = [k for k in old if old[k] != lock.get(k)]
+            s.require(not changed, "原样本或功能变化，恢复后回归 " + str(changed))
+    return lock
+
+
+def differences(wanted, got):
+    missing, extra, wrong = [], [], {}
+
+    def compare(expected, actual, prefix):
+        for key, value in expected.items():
+            name = prefix + key
+            if key not in actual:
+                missing.append(name)
+            elif isinstance(value, dict) and isinstance(actual[key], dict):
+                compare(value, actual[key], name + "/")
+            elif value != actual[key]:
+                wrong[name] = "结果不符"
+        extra.extend(prefix + key for key in actual if key not in expected)
+
+    compare(wanted, got if isinstance(got, dict) else {}, "")
+    return dict(缺失=missing, 不符=wrong, 多余=extra)
+
+
+def checklist(files, n, report):
+    rows = read(files, card(2))["功能"]
+    tasks = {}
+    for key in spec.compile_rows(rows)["顺序"]:
+        row = rows[key]
+        steps = []
+        if n < 5:
+            steps.append("按原样本验证" if n == 4 else "审核方案与风险")
+        elif n == 5:
+            steps.append("独立验证新样本")
+        if key in report["原版未覆盖"]:
+            steps.append("补原版实测 · " + row["限制"])
+        if key in report["界面未覆盖"]:
+            steps.append("补双端操作与读回")
+        tasks[key] = dict(名称=row["名称"], 优先级=row["优先级"], 入口=row["入口"],
+                          操作=row["操作"], 验法=row["验法"], 待办=steps)
+    return tasks
+
+
+def probe_files(files):
+    return {k: body for k, body in files.items() if k.startswith("02 技术设计/探针依赖/")}
+
+
+def environment(files, n):
+    path = BASE + str(n) + "-环境.json"
+    if path not in files:
+        return {}
+    receipt = objects(read(files, path), path)
+    fields = ["能力", "变化", "核验动作", "读回", "原生记录摘要"]
+    strings(receipt, fields)
+    s.require(re.fullmatch("[0-9a-f]{64}", receipt["原生记录摘要"]), "需脱敏原生记录的 SHA-256")
+    return {field: receipt[field] for field in fields}
+
+
 def material(files, n, prior):
     a = contract(files, n)
     pins = {TARGET: target(files), card(n): a}
@@ -474,6 +567,11 @@ def material(files, n, prior):
         path = SCRIPTS[n]
         s.require(files.get(path, "").strip(), "缺少 " + path)
         pins[path] = files[path]
+        if n == 4:
+            pins.update(probe_files(files))
+        receipt = environment(files, n)
+        if receipt:
+            pins["环境"] = receipt
         if n >= 5:
             pins.update(s.sources(files))
         if n == 5 and a.get("页面文件") == DOM:
@@ -492,11 +590,19 @@ def material(files, n, prior):
     return s.digest([6, n, prior, pins])
 
 
+def approval(files, n, stamp):
+    result = {"摘要": stamp}
+    if n == 2 and target(files).get("逐项核验"):
+        previous = [read(files, review(n))] if review(n) in files else []
+        result["样本锁"] = check_samples(files, 5, previous)
+    return result
+
+
 def proof(files, n, prior):
     stamp = material(files, n, prior)
     if n < 4:
         s.require(
-            read(files, review(n)) == {"摘要": stamp},
+            read(files, review(n)) == approval(files, n, stamp),
             "上游材料或审核版本变化，复核后 next",
         )
         return stamp
@@ -515,8 +621,12 @@ def proof(files, n, prior):
             )
         if previous and not previous["通过"]:
             strings(item, ["修复"])
+            if "执行依据" in previous:
+                s.require(item.get("执行依据") and item["执行依据"] != previous["执行依据"],
+                          "执行依据未变，不能空重试")
         previous = item
     last = runs[-1]
+    check_samples(files, n, runs)
     if n == 4 and not last["通过"] and last.get("过早源码"):
         raise ValueError("首次验证前出现正式源码，保存为技术原型后独立 run --fix 复测")
     if interface_entry(files, n):

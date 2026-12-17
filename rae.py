@@ -199,7 +199,7 @@ def record_install(snapshot, browser, passed, count, skipped, failed, client=Non
             status = "未验证"
         report = {"通道": browser, "结论": status, "时间": time.time_ns()}
     data = dict(
-        版本="6.1.5",
+        版本="6.2.0",
         快照=snapshot,
         方法=snapshot if passed else None,
         本机自检通过=count,
@@ -207,6 +207,9 @@ def record_install(snapshot, browser, passed, count, skipped, failed, client=Non
         失败=failed,
         浏览器=report,
         界面工具=ui_tools(),
+        能力核对=dict(必需="当前目录读写、Git、Python 和方法加载见自检结果",
+                      交互产品="仅在获准的 Chrome 个人资料与测试窗口实操，先核身份再输入合成数据并读回",
+                      按需="GitHub、Notion、模型与登录按任务单独核权，未核实不计通过，继续独立项"),
         客户端检查=client_report(client),
         新会话="待实际触发验证",
         范围="只证明本机方法及夹具。浏览器沿用同一快照最近一次专项结果。新会话、真实业务及其他设备分别实测。",
@@ -294,6 +297,10 @@ def setup(client=None):
 
 def start(p, url, request):
     u = urlsplit(url)
+    if u.hostname in ("github.com", "www.github.com"):
+        repo = u.path.strip("/").casefold().split("/")[:2]
+        s.require(repo not in (["qianyun17", "project-replicate"], ["qianyun17", "project-replicate.git"]),
+                  "这是方法安装链接，请按 README 配置，不创建复刻项目")
     s.require(
         u.scheme in ("https", "http", "file")
         and (u.hostname or u.scheme == "file")
@@ -334,6 +341,7 @@ def start(p, url, request):
             版本=6,
             界面核验=1,
             范围核验=1,
+            逐项核验=1,
             顺序核验=1,
             名称=p.name,
             链接=url,
@@ -356,10 +364,11 @@ def negative_control(path, wanted, files):
                 [sys.executable, "-B", "-X", "utf8", path],
                 cwd=base, capture_output=True, timeout=30, stdin=subprocess.DEVNULL,
             )
-            if negative.returncode == 0 and json.loads(
-                negative.stdout, object_pairs_hook=project.unique
-            ) == wanted:
-                return "仍通过，须检查是否真正运行本方产品"
+            got = json.loads(negative.stdout, object_pairs_hook=project.unique)
+            if isinstance(got, dict):
+                surviving = [k for k, result in wanted.items() if got.get(k) == result]
+                if surviving:
+                    return "仍通过，检查是否真正运行本方产品 " + ", ".join(surviving)
         except subprocess.TimeoutExpired:
             return "对照运行超时"
         except (UnicodeError, ValueError):
@@ -373,12 +382,22 @@ def checks(p, f, n, prior, repair):
     runs = v.read(f, v.history(n)) if v.history(n) in f else []
     if runs and not runs[-1]["通过"]:
         s.filled(repair, "请用 --fix 说明上次失败的原因、修改和重测")
+        s.require(repair.strip() != "填写实际原因、修改和复测范围", "请替换 --fix 示例")
+    dependencies = v.probe_files(f) if n == 4 else {}
+    source = {k: body for k, body in f.items() if k.startswith(s.CODE) and not k.endswith("README.md")}
+    basis = s.digest([f[path], dependencies, source if n >= 5 else sorted(s.sources(f)),
+                      v.environment(f, n).get("原生记录摘要")])
+    if runs and not runs[-1]["通过"]:
+        s.require(runs[-1].get("执行依据") != basis,
+                  "执行依据未变，先修复实现或测试脚本，保留原样本再 run --fix")
+    samples = v.check_samples(f, n, runs)
     first_probe = n == 4 and not any(r["通过"] is True for r in runs)
     if first_probe and s.sources(f):
         early = sorted(s.sources(f))
         reason = "隔离探针通过之前已有正式源码。保留原件，将本轮过早写入的实现移至本项目 02 技术设计/原型，复核后独立验证，使用 run --fix 重试。"
         record = dict(
             版本=stamp,
+            执行依据=basis,
             退出码=None,
             日志摘要=s.digest([reason, early]),
             实得=None,
@@ -398,9 +417,7 @@ def checks(p, f, n, prior, repair):
     with tempfile.TemporaryDirectory(prefix="rae-verify-") as tmp:
         base = Path(tmp)
         for name, body in f.items():
-            if name == path or (
-                n >= 5 and name.startswith(s.CODE) and not name.endswith("README.md")
-            ):
+            if name == path or name in dependencies or (n >= 5 and name in source):
                 dst = base / name
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 dst.write_bytes(body.encode())
@@ -448,6 +465,8 @@ def checks(p, f, n, prior, repair):
     )
     record = dict(
         版本=stamp,
+        执行依据=basis,
+        样本锁=samples,
         退出码=code,
         日志摘要=hashlib.sha256(stdout + b"\x00" + stderr).hexdigest(),
         实得=got if isinstance(got, dict) else None,
@@ -465,12 +484,8 @@ def checks(p, f, n, prior, repair):
     if not ok:
         print(control, file=sys.stderr)
         print("先修复再运行同一测试，禁止修改期望以迎合实现。", file=sys.stderr)
-        print(
-            "实际",
-            stdout.decode("utf8", "replace")[-1400:],
-            stderr.decode("utf8", "replace")[-1200:],
-            file=sys.stderr,
-        )
+        if code or not isinstance(got, dict):
+            print("检查驱动退出码和 JSON 格式。为保护隐私，不回显原始输出。", file=sys.stderr)
     return ok
 
 
@@ -551,7 +566,7 @@ def advance(p, action, fix=""):
         except (TypeError, ValueError, KeyError, IndexError, AttributeError):
             pass  # judge returns the exact missing requirement below
         else:
-            write(p / v.review(n), {"摘要": stamp})
+            write(p / v.review(n), v.approval(f, n, stamp))
             f = s.snapshot(p)
             records, reason = v.judge(f)
     if action == "run":
@@ -584,6 +599,15 @@ def advance(p, action, fix=""):
             )
     if n == 1 or (n in (2, 5, 6) and v.kind(f) in v.VISUAL):
         ans["界面工具"] = ui_tools()
+    if n in v.SCRIPTS:
+        ans["输出格式"] = {
+            4: "按 P0 编号输出实得字符串对象，探针依赖放 02 技术设计/探针依赖/",
+            5: "每个 F 编号对应正常、异常恢复、保存重开三个实得字符串",
+            6: "每个 F 编号对应新样本实得字符串，界面操作记录另存",
+            7: "重开字段对应实得字符串",
+        }[n] + "。标准输出仅一个 UTF-8 JSON 对象，只用脱敏数据。"
+    if n == 2:
+        ans["查漏要求"] = "从帮助和下游结果独立倒查，逐功能填写倒查的结果、依据、入口。新增发现返回第1卡，受限项记录恢复条件。"
     if n == 2 and v.kind(f) in v.VISUAL:
         ans["范围要求"] = (
             "逐类填写依据、入口编号数组、受限数组。受限项逐项记录功能、原因、恢复条件。对照帮助目录和实操，若漏列入口回第1卡补齐。"
@@ -594,14 +618,60 @@ def advance(p, action, fix=""):
         )
     if n == 6 and v.kind(f) in v.VISUAL:
         ans["界面要求"] = (
-            "逐个功能在两端使用同一正常样本，覆盖所有优先级。实测导出文件并解析，验证切换不同对象时撤销和重开互不串用。按第2卡正常预期的口径记录操作前、操作后、重开结果。不能操作留空，严禁代填实测。继续其他独立验证。"
+            "逐个功能在两端使用同一正常样本，覆盖所有优先级。仅在原版支持时验证导出、撤销和对象隔离。按全流程执行页留存双端操作记录。按第2卡正常预期的口径记录操作前、操作后、重开结果。不能操作留空，严禁代填实测。继续其他独立验证。"
         )
     if n == 8 and ans["有效阶段"] == 7:
         v.validate(f)
         ans["启动"] = v.read(f, v.card(5))["入口文件"]
     if n == 8 and ans["有效阶段"] < 7:
         ans["操作"] = "核查汇总后用 next 重新生成"
-    return ans, ok
+    if n == 8 and not v.complete(ans):
+        ok = False
+    return guide(f, records, ans, p.name), ok
+
+
+def guide(f, records, ans, name):
+    import shlex
+
+    n = len(records) + 1
+    cmd = "python3 -B rae.py "
+    target = " " + shlex.quote(name)
+    action = "next"
+    details = {}
+    step = ans["下一步"]
+    if n in v.SCRIPTS:
+        runs = v.read(f, v.history(n)) if v.history(n) in f else []
+        failed = runs and not runs[-1]["通过"]
+        action = "run"
+        if failed:
+            last = runs[-1]
+            details["环境恢复"] = f"重新授权须本人操作，实测后按全流程执行页保存 {v.BASE}{n}-环境.json。"
+            details["上次检查"] = {k: last.get(k) for k in ("退出码", "撤除成品", "撤除界面入口")}
+            target += ' --fix "填写实际原因、修改和复测范围"'
+            try:
+                diff = v.differences(v.expected(f, n), last["实得"])
+            except (KeyError, TypeError, AttributeError, ValueError):
+                pass
+            else:
+                details["差异"] = diff
+                step = ("上次结果对当前预期，缺失 %d，不符 %d，多余 %d。"
+                        % tuple(map(len, diff.values()))) + "修复实现或脚本，保留原样本全量回归。继续不受限项。"
+    elif n == 8 and ans["有效阶段"] == 7:
+        action = "status"
+        if v.outstanding(ans):
+            step = "先补可操作的原版和界面对照，受限项保留原因与恢复条件。材料更新后用 next 定位回退阶段。"
+            action = "next"
+    if n >= 3:
+        tasks = v.checklist(f, n - 1, ans)
+        if "差异" in details:
+            for label, fields in details["差异"].items():
+                for field in fields:
+                    key = field.split("/")[0]
+                    if key in tasks:
+                        tasks[key]["待办"].insert(0, label + " " + field)
+        details["功能清单"] = tasks
+    return {"有效阶段": ans["有效阶段"], "状态": ans["状态"], "下一步": step, "复核命令": cmd + action + target,
+            "当前检查": ans["下一步"], **details, **{k: val for k, val in ans.items() if k != "下一步"}}
 
 
 def main():
