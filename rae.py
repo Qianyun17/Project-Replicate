@@ -283,8 +283,13 @@ def setup(client=None):
 
 
 def run_setup(client):
-    s.require(sys.version_info >= (3, 11), "需要 Python 3.11+")
-    s.require(shutil.which("git"), "需要 Git")
+    s.require(sys.version_info >= (3, 11),
+              "需要 Python 3.11+ 运行自检。打开 https://www.python.org/downloads/ "
+              "选择本机系统安装。重开 Codex，在原文件夹发送「继续安装」，由 AI 复查版本和自检。")
+    s.require(shutil.which("git"),
+              "需要 Git 核对仓库来源和版本。请打开 https://git-scm.com/downloads "
+              "选择本机系统并按官方说明安装，无需开通仓库写权限。重开 Codex，在原文件夹发送「继续安装」，"
+              "由 AI 复查 Git 和仓库来源，再运行自检。")
     with tempfile.TemporaryFile(dir=ROOT) as probe:
         probe.write(b"rae")
         probe.seek(0)
@@ -734,8 +739,15 @@ def main():
         a.action == "status" or a.grok_events is None, "只有 status 可以核对外部会话"
     )
     if a.action == "setup":
-        with single_writer():
-            data = setup(a.client)
+        try:
+            with single_writer():
+                data = setup(a.client)
+        except PermissionError:
+            print("无法完成安装。请核对下方被拒绝的操作。若是项目目录读写受限，"
+                  "在 Codex 点「打开文件夹」选择原目录，按原生提示仅允许该目录的必要读写，"
+                  "用于保存配置和自检记录。若受管理策略限制，请联系管理员。"
+                  "恢复后发送「继续安装」，由 AI 重试失败步骤和自检。", file=sys.stderr)
+            raise
         print(dump(data).decode())
         if a.client and not data["客户端检查"]["就绪"]:
             sys.exit(2)
