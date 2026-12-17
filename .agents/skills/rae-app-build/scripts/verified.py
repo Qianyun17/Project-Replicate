@@ -206,6 +206,59 @@ def ui_gaps(files):
     return missing
 
 
+AREAS = (
+    "创建编辑与管理",
+    "导入导出与下游产物",
+    "保存重开与异常恢复",
+    "权限设置与版本平台",
+    "共享协作与多人状态",
+    "模型与外部服务",
+    "套餐与付费限制",
+)
+
+
+def compare_scope(one, two):
+    rows = objects(two.get("范围复核"), "范围复核")
+    s.require(set(rows) == set(AREAS), "逐项复核全部范围 " + str(AREAS))
+    known = set(one["入口"])
+    mapped = set()
+    pending = []
+    for area in AREAS:
+        row = rows[area]
+        strings(row, ["依据"])
+        refs = row.get("入口")
+        blocked = row.get("受限")
+        s.require(
+            isinstance(refs, list) and isinstance(blocked, list),
+            area + " 入口和受限须为数组",
+        )
+        s.require(set(refs) <= known, area + " 引用不存在的入口，先补第1卡")
+        mapped.update(refs)
+        for item in blocked:
+            strings(item, ["功能", "原因", "恢复条件"])
+            pending.append(
+                {"范围": area, **{k: item[k] for k in ("功能", "原因", "恢复条件")}}
+            )
+    s.require(mapped == known, "范围复核遗漏入口 " + str(sorted(known - mapped)))
+    return pending
+
+
+def scope_gaps(files):
+    if kind(files) not in VISUAL:
+        return []
+    two = read(files, card(2))
+    if "范围复核" not in two:
+        return [
+            dict(
+                范围="旧版记录",
+                功能="范围未复核",
+                原因="缺第2卡范围复核",
+                恢复条件="按新模板补卡后逐步复验",
+            )
+        ]
+    return compare_scope(read(files, card(1)), two)
+
+
 def template(n, files):
     a = dict.fromkeys(FIELDS[n].split(), "")
     if n == 1:
@@ -218,6 +271,8 @@ def template(n, files):
         )
     if n == 2:
         one = read(files, card(1))
+        if kind(files) in VISUAL:
+            a["范围复核"] = {area: dict(依据="", 入口=[], 受限=[]) for area in AREAS}
         a.update(深拆=dict.fromkeys(DEPTH, ""), 复查入口=[], 排除={}, 功能={})
         for i, k in enumerate(one["入口"], 1):
             r = dict.fromkeys(
@@ -303,6 +358,8 @@ def contract(files, n):
     if n == 2:
         strings(a.get("深拆"), DEPTH)
         coverage(read(files, card(1)), a)
+        if kind(files) in VISUAL and (t.get("范围核验") or "范围复核" in a):
+            compare_scope(read(files, card(1)), a)
     if n >= 3:
         two = read(files, card(2))
         req = two["功能"]
@@ -489,6 +546,7 @@ def verdict(files):
             n, why = 5, "证据汇总不符，核查后 next · " + str(error)
     missing = gaps(files) if n >= 2 else []
     ui = ui_gaps(files) if n >= 2 else []
+    pending = scope_gaps(files) if n >= 2 else []
     status = (
         "执行中"
         if n < 7
@@ -497,6 +555,8 @@ def verdict(files):
             if ui
             else "部分通过，原版未完整实测"
             if missing
+            else "部分通过，范围尚未核清"
+            if pending
             else "约定样本对照与交付通过"
         )
     )
@@ -506,11 +566,12 @@ def verdict(files):
         "下一步": why
         or (
             "补做原版与成品实操，将失败项修复后回到最早变动阶段重测，未实测禁止交付为成功"
-            if ui or missing
+            if ui or missing or pending
             else "报告实测范围、排除及未验项"
         ),
         "原版未覆盖": missing,
         "界面未覆盖": ui,
+        "范围待核": pending,
     }
 
 
