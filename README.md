@@ -41,3 +41,5 @@ main 是整合版。methods/update 用于方法更新，projects/development 用
 ## IDE 工作区
 
 打开 Project Replicate.code-workspace 查看按 00 到 04 排列的目录。普通打开仓库根目录可查看技能、配置和总站测试。工作区只调整显示，不删除文件。在 Markdown 预览里阅读工作台。工作台由脚本生成，不手改。有新进度时先看任务所在的开发分支。
+
+[首次真实复刻随项目完成清单](02%20应用复刻与开发/首次真实复刻随项目完成清单.md) · projects/development 为统一执行版本。

@@ -33,6 +33,18 @@ def execute(args):
     stage.require(not stage.held(files),'已暂停')
     rows=read(p/DATA)
     n,tip=guidance(files)
+    if action in ('export-first','import-first','first','handoff','cycle','tasks'):
+        from first import ledger, transfer
+        home=Path('.local')/'first'/p.name
+        safe(home)
+        if action=='export-first':
+            return transfer(home,p.name)
+        if action=='import-first':
+            stage.require(args.input,'需要私有进度文件')
+            return transfer(home,p.name,spec.read_object(args.input))
+        checklist=ledger(home,n,action=='first')
+        if action=='first':
+            return {'记录':str(home),'首次真实复刻随项目完成清单':checklist}
     if action=='env':
         return checks.environment(files)
     if action in ('node','sql','ui'):
@@ -53,10 +65,11 @@ def execute(args):
                 return {'交接包':str(dest)}
             db=cycle.Controller(Path('.local'))
             try:
-                return {'交接包':str(dest),**cycle.inspect_project(db,Path.cwd(),p,files,package)}
+                return {'首次真实复刻随项目完成清单':checklist,'交接包':str(dest),**cycle.inspect_project(db,Path.cwd(),p,files,package)}
             finally:
                 db.db.close()
         current=delivery.handoff(p,files,info['提交'],info['方法摘要'],args.client)
+        print('首次真实复刻随项目完成清单',[(r['任务'],r['状态']) for r in checklist],file=sys.stderr)
         return delivery.compare_handoff(config,current) if args.input else current
     if action in ('release','rollback'):
         import cycle
@@ -71,7 +84,7 @@ def execute(args):
     if action=='lesson':
         return checks.candidate(p,config)
     if action=='tasks':
-        return {'有效阶段':n,'下一步':tip,**resources.route(files,rows,config)}
+        return {'首次真实复刻随项目完成清单':checklist,'有效阶段':n,'下一步':tip,**resources.route(files,rows,config)}
     if action=='review':
         stage.require(n>=2,'先完成产品理解')
         return resources.quorum(files,rows,config)
@@ -86,7 +99,7 @@ def execute(args):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action',choices='env spec plan compare search node sql ui lesson assets tasks review pack verify install handoff cycle bundle release rollback'.split())
+    parser.add_argument('action',choices='export-first import-first first env spec plan compare search node sql ui lesson assets tasks review pack verify install handoff cycle bundle release rollback'.split())
     parser.add_argument('project',nargs='?')
     parser.add_argument('--input',type=Path)
     parser.add_argument('--term',action='append',default=[])
