@@ -1,5 +1,7 @@
 # Project Replicate
 
+先读[七阶段流程图](02%20应用复刻与开发/复刻开发完整流程图.md)和[证据规则](02%20应用复刻与开发/阶段检查与多模型审核.md)。主控逐阶段核实证据，普通阶段无需人工审批。两家独立厂商审核同版方案，主控裁决后才可做技术验证。技术验证通过后才可正式编码。暂停和保留决定优先。
+
 [复刻主控](.agents/skills/rae-project-orchestrator/SKILL.md) · [打开工作台](00%20工作台/README.md) · [批量开发与自动推送](.agents/skills/rae-app-build/references/tools.md) · [正式流程](https://app.notion.com/p/43969e23df9f8121a2b3ecdb7c67b08c)
 
 先看懂原产品，再开发自己的版本。这里同时存放工作方法和本方应用。原产品研究正文留在 [Notion 项目案例拆解](https://app.notion.com/p/43169e23df9f80b7a1c9cf1b89ce3ca2)。

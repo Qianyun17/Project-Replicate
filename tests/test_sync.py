@@ -97,7 +97,15 @@ class Stage(unittest.TestCase):
         self.assertIn("暂无可比基线", compare())
         save(1)
         self.assertIn("F001 +1", compare())
-        sync.sync("功能", self.name, self.files)
+        sync.sync("进度", self.name, self.files)
         self.assertIn("F001 +1", compare())
         self.assertTrue(git("ls-files","--",str(self.p/sync.TASKS)))
         self.assertTrue(git("ls-files","--",str(self.p/sync.IMPROVE)))
+
+    def test_early_source_rejected(self):
+        path=self.p/'04 程序源码/app.py'
+        path.write_text('print(1)')
+        for action in ('建档','暂停','修复','功能','交付'):
+            with self.assertRaises(ValueError):
+                sync.sync(action,self.name,self.files+[str(path)])
+        self.assertFalse(git('diff','--cached','--name-only'))

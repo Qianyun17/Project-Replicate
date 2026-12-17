@@ -1,0 +1,26 @@
+name: RAE stage policy
+on:
+  pull_request:
+    branches: [main, projects/development]
+    types: [opened, reopened, synchronize, ready_for_review, edited]
+permissions:
+  contents: read
+jobs:
+  stages:
+    name: RAE stage evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate merge tree with base policy
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch --no-tags --depth=2 "https://github.com/$GITHUB_REPOSITORY.git" "refs/pull/$PR_NUMBER/merge"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse FETCH_HEAD^1)" = "$BASE_SHA"
+          git archive "$BASE_SHA" .agents/skills/rae-app-build/scripts | tar -x
+          python3 -B .agents/skills/rae-app-build/scripts/check_pr.py "$BASE_SHA" "$GITHUB_SHA"

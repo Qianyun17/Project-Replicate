@@ -1,0 +1,207 @@
+"""Check a project working copy or two Git trees. Never run project code."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+from project import BASE, DATA, DOCS, folder, parse, safe, unique
+
+STATE = '00 项目管理/阶段.json'
+PLAN = '02 技术设计/开发方案.md'
+SCOPE = '01 产品需求/范围与流程.md'
+REVIEW = '02 技术设计/多模型审核.json'
+TEST = '05 测试与验收/验收记录.md'
+PROBE = '02 技术设计/技术验证.md'
+STEPS = ['接手','产品理解','方案审核','技术验证','开发联调','独立验收','交付']
+PLACEHOLDER = re.compile(r'待填写|待补充|待确认|待审核|待验证|待定|TODO|TBD|FIXME|^[-—.\s]+$',re.I)
+CODE = '04 程序源码/'
+STATIC = ('名称','用途','操作','实现','依赖','验法','方式','模板','模板版本')
+
+
+def require(ok, msg):
+    if not ok:
+        raise ValueError(msg)
+
+
+def filled(v, key):
+    require(isinstance(v,str) and v.strip() and not PLACEHOLDER.search(v.strip()), '无有效内容 '+key)
+    return v.strip()
+
+
+def doc(files, name, headings=()):
+    body=filled(files.get(name),name)
+    parts=re.split(r'^## (.+)$',body,flags=re.M)
+    values=dict(zip(parts[1::2],parts[2::2]))
+    for field in headings:
+        filled(values.get(field),name+' / '+field)
+    return body
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value,ensure_ascii=False,sort_keys=True).encode()).hexdigest()
+
+
+def read_json(files,name):
+    data=json.loads(files[name],object_pairs_hook=unique)
+    require(isinstance(data,dict),name+' 须为对象')
+    return data
+
+
+def scope(files,rows):
+    require(rows,'缺功能清单')
+    return [doc(files,SCOPE,DOCS[SCOPE]),doc(files,'01 产品需求/原版核对.md',['原版证据','保留修改新增排除','页面与交互','对照样本']),
+            {i:{k:r.get(k) for k in STATIC} for i,r in rows.items()}]
+
+
+def proposal(files,rows):
+    return digest([scope(files,rows),doc(files,PLAN,DOCS[PLAN]+['界面方案','模板匹配','任务依赖与分工','验收标准'])])
+
+
+def reviews(files,rows):
+    stamp=proposal(files,rows)
+    r=read_json(files,REVIEW)
+    require(r.get('方案摘要')==stamp,'方案已变或摘要错误，重新送审')
+    companies=set()
+    receipts=set()
+    for item in r['独立评审']:
+        for field in ('厂商','模型','回执','发现','依据','建议','主控处理','理由'):
+            filled(item[field],field)
+        require(item['方案摘要']==stamp,'评审版本不一致')
+        require(item['主控处理'] in ('采纳','驳回'),'评审意见未处理')
+        receipt=item['回执'].strip()
+        require(receipt not in receipts,'重复回执')
+        receipts.add(receipt)
+        company=item['厂商'].strip().casefold().replace(' ','')
+        aliases={'gemini':'google','谷歌':'google','claude':'anthropic','grok':'xai','codex':'openai','chatgpt':'openai'}
+        companies.add(aliases.get(company,company))
+    require(len(companies)>=2,'需两家不同厂商的独立评审')
+    filled(r['主控依据'],'主控依据')
+    require(r['阻塞项']==[] and r['主控裁决']=='通过','主控未放行')
+
+
+def sources(files):
+    return {k:v for k,v in files.items() if k.startswith(CODE) and k!=CODE+'README.md' or k.endswith('.command')}
+
+
+def inspect_stage(files,n):
+    rows=parse(files.get(DATA,'{}'))
+    if n==1:
+        return doc(files,'00 项目管理/接手核对.md',['目标与授权','原始资料链接','已有成果与基线','暂停与范围核对'])
+    if n==2:
+        return scope(files,rows)
+    if n==3:
+        reviews(files,rows)
+        return [proposal(files,rows),files[REVIEW]]
+    if n==4:
+        return doc(files,PROBE,['输入与命令','阈值与实测','依赖与成本','结论与后备'])
+    require(any(v.strip() and not k.endswith(('.md','.json')) for k,v in sources(files).items()) and all(r['开发']=='完成' for r in rows.values()),'开发未完成或没有代码')
+    if n==5:
+        return [sources(files),doc(files,'03 功能开发/联调.md',['启动入口','主流程','异常恢复'])]
+    if n==6:
+        for k,r in rows.items():
+            require(r['验收']=='通过' and not r['人工'].strip(),k+' 尚有未决事项')
+            doc(files,filled(r['证据'],k).split('#')[0])
+        return [rows,doc(files,TEST,DOCS[TEST])]
+    return [doc(files,p,h) for p,h in DOCS.items()]
+
+
+def token(files, n, prior, result):
+    return digest([n,prior,inspect_stage(files,n),filled(result,'阶段结论')])
+
+
+def progress(files):
+    state=read_json(files,STATE) if STATE in files else {'完成':[]}
+    records=state['完成']
+    require(isinstance(records,list) and len(records)<=7,'阶段记录格式错误')
+    prior=''
+    for n,item in enumerate(records,1):
+        expected=token(files,n,prior,item['结论'])
+        require(item['阶段']==n and item['摘要']==expected,f'第 {n} 阶段证据已变或顺序错误')
+        prior=expected
+    return records
+
+
+def transition(before,after):
+    old=progress(before)
+    new=progress(after)
+    require(len(new)<=len(old)+1 and new[:len(old)]==old[:len(new)],'每次只能通过当前阶段，重做须先退回')
+    level=min(len(old),len(new))
+    changed={p for p in set(before)|set(after) if before.get(p)!=after.get(p)}
+    if len(new)<len(old):
+        require(changed=={STATE},'退回时只截短阶段记录，另行处理旧产物')
+        return len(new)
+    for p in changed:
+        if p==STATE:
+            continue
+        if (p.startswith(CODE) and p!=CODE+'README.md') or (p.endswith('.json') and p not in (DATA,REVIEW)):
+            require(level>=4,'技术验证前不能提交源码或其他 JSON')
+        if p==REVIEW or p==PLAN and after.get(p,'').strip() and '待填写' not in after[p]:
+            require(level>=2,'请先完成产品理解')
+        if p==PROBE:
+            require(level>=3,'技术实验前须完成多厂商评审')
+        if p in sources(before) or p in sources(after) or p.startswith(('05 测试与验收/','03 功能开发/')) and not p.endswith('.md'):
+            require(level>=4,'禁止提前编码，须先通过技术验证')
+        if not p.endswith(('.md','.json')) and not p.startswith(CODE):
+            require(level>=4,'开发前只提交规划资料')
+    if level<4 and DATA in after and DATA in changed:
+        require(all(r['开发'] in ('待开始','阻塞') and r['验收']=='未验证' for r in parse(after[DATA]).values()),'开发或验收状态提前')
+    if level<5 and DATA in changed and DATA in after:
+        require(all(r['验收']!='通过' for r in parse(after[DATA]).values()),'进入独立验收后才可标记通过')
+    return len(new)
+
+
+def git(*args):
+    return subprocess.check_output(['git',*args])
+
+
+def snapshot(p,ref=None):
+    if ref:
+        names=git('ls-tree','-rz','--name-only',ref,'--',str(p)).decode().split('\0')
+        return {str(Path(f).relative_to(p)):git('show',ref+':'+f).decode() for f in names if f}
+    files={}
+    for f in p.rglob('*'):
+        if f.is_file() and f.name!='.DS_Store' and '__pycache__' not in f.parts:
+            safe(f)
+            files[str(f.relative_to(p))]=f.read_bytes().decode()
+    return files
+
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('action',choices=['status','hash','finish','compare'])
+    parser.add_argument('name')
+    parser.add_argument('args',nargs='*')
+    args=parser.parse_args()
+    p=folder(args.name)
+    if args.action=='compare':
+        base,head=args.args
+        print('完成阶段',transition(snapshot(p,base),snapshot(p,head)))
+        return
+    files=snapshot(p)
+    if args.action=='hash':
+        print(proposal(files,parse(files[DATA])))
+        return
+    records=progress(files)
+    if args.action=='finish':
+        step,result=args.args
+        n=int(step)
+        require(n==len(records)+1 and n<=7,'请按顺序执行')
+        stamp=token(files,n,records[-1]['摘要'] if records else '',result)
+        records.append({'阶段':n,'结论':result,'摘要':stamp})
+        data=json.dumps({'完成':records},ensure_ascii=False,indent=2)+'\n'
+        transition(snapshot(p,'HEAD'),{**files,STATE:data})
+        safe(p/STATE)
+        (p/STATE).write_text(data,encoding='utf8')
+        print('已写入本地阶段记录，待审阅同步')
+        return
+    print('已核对',len(records),'当前工作',STEPS[len(records)] if len(records)<7 else '已交付')
+    if len(records)<7:
+        inspect_stage(files,len(records)+1)
+        print('材料结构齐备，主控仍须核实事实和授权')
+
+if __name__=='__main__':
+    try:
+        main()
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError) as exc:
+        raise SystemExit(f'不推进。请核对 {exc}')
