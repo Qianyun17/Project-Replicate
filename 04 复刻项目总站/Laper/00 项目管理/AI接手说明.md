@@ -2,10 +2,10 @@
 ## 更新日期与负责人
 2026-12-17 · 项目主控
 ## 分支与最近可复现版本
-projects/Laper/01 来自 projects/development 0637b5e
+projects/Laper/05 从 6aba3b6 开始，本提交包含本方 0.1.0 实现。
 ## 已完成
-新建独立目录，核对范围与来源。
+八项功能已联调，详见联调记录和测试目录。
 ## 未完成及限制
-仅接手，未验证本方功能或原版等价性。
+等待干净副本复测，未证明原版等价。
 ## 下一步命令与预期
-在根目录执行 python3 -B .agents/skills/rae-app-build/scripts/stage.py status Laper 查看当前阶段。
+根目录运行 python3 -B start.py Laper --test，预期六项通过。再按阶段检查独立验收。
