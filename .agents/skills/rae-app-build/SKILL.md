@@ -41,3 +41,7 @@ description: 用户已确定应用并要求开始复刻、搭建自己的版本�
 主控先读 [复刻项目主控](../rae-project-orchestrator/SKILL.md) 和[任务分配](../rae-project-orchestrator/references/tools.md)。Codex 仅管理对话。Worktree 由用户在 Cursor 管理。
 
 遵循[模板化复刻开发与交接](https://app.notion.com/p/43969e23df9f8121a2b3ecdb7c67b08c)。在 Project Replicate 使用 references/tools.md 的 start、init、refresh、check 和阶段同步。先读 00 工作台，再展开 04 复刻项目总站中的本方目录。每次按清单批量拆分功能。把需要人工判断的事项列在一起，继续可独立工作。主动运行阶段同步并检查远端提交。
+
+## 首次真实复刻随项目完成清单
+
+从 projects/development 读取 02 应用复刻与开发/首次真实复刻随项目完成清单.md。确认授权并建档后运行 workflow.py first "项目目录名"，接手调用 cycle。依次核对授权、覆盖、选型、技术验证、主动修复、真实验收、交付迁移、换机换 AI、指标和下项目采用。证据变化退回对应阶段。仅维护体系时不得初始化项目。

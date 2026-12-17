@@ -80,6 +80,14 @@ def main():
     if (args.run or args.test or args.new is not None) and not args.project:
         parser.error('须指定项目编号与名称')
     data = doctor()
+    if args.online or args.upgrade:
+        ref='refs/heads/projects/development'
+        remote=tool('git','ls-remote','https://github.com/Qianyun17/Project-Replicate.git',ref)
+        tip=remote.split()[0] if remote else None
+        data['更新核对']={'远端':tip,'相同':tip==data['提交'] if tip else None,
+                      '本地修改':tool('git','status','--short'),
+                      '差异':tool('git','diff','--stat','HEAD',tip) if tip else None}
+        print(json.dumps(data['更新核对'],ensure_ascii=False),file=sys.stderr)
     if args.upgrade:
         import cycle
         result = cycle.upgrade(ROOT, data['方法摘要'])

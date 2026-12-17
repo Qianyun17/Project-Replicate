@@ -373,11 +373,13 @@ def inspect_project(db, root, p, files, package, workers=None, repairs=None):
     # Only read-only inventory work can be automatically reassigned.
     inventory = {}
     for path, body in files.items():
-        if not path.startswith(delivery.CODE) or not path.endswith(".py"):
+        if not path.startswith(delivery.CODE) or not path.endswith((".py",".js",".ts",".mjs",".tsx",".jsx")):
             continue
-        key = sha(encode(["inventory", package, path]))
+        key = sha(encode(["inventory-v2", package, path, body]))
 
-        def local(_, body=body):
+        def local(_, body=body, path=path):
+            if not path.endswith(".py"):
+                return js_inventory(body)
             try:
                 return {
                     "ok": True,
@@ -479,3 +481,7 @@ def sync_build(
     if "冲突" in result:
         return {"冲突": list(map(str, result["冲突"]))}
     return {"revision": revision, "checked": len(result)}
+
+def js_inventory(source):
+    names = re.findall(r"(?m)^export\s+(?:default\s+)?(?:async\s+)?(?:function|class|const)\s+([\w$]+)",source)
+    return {"ok":True,"names":names,"source":"js-ts-export-candidates"}
