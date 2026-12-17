@@ -15,6 +15,8 @@ S = ROOT/'.agents/skills/rae-app-build/scripts'
 sys.path.insert(0, str(S))
 import audit
 import replicate
+import checks
+import resources
 import stage
 from project import read, folder, DATA, BASE
 from coordination import metrics
@@ -44,7 +46,8 @@ def doctor():
     from continuity import catalog
     paths = sorted([*S.glob('*.py'), *ROOT.glob('.agents/skills/*/SKILL.md'),
                     *ROOT.glob('02 */*.md'), ROOT/'AGENTS.md', ROOT/'start.py', ROOT/'.agents/skills/rae-app-teardown/scripts/load.py',
-                    ROOT/'启动.command', ROOT/'Start.ps1'])
+                    ROOT/'启动.command', ROOT/'Start.ps1', *ROOT.glob('03 */可复用资产.json'),
+                    *ROOT.glob('03 */项目模板/*.json')])
     digest = hashlib.sha256()
     for path in paths:
         digest.update(path.relative_to(ROOT).as_posix().encode()+b'\0'+path.read_bytes()+b'\0')
@@ -53,7 +56,7 @@ def doctor():
         browser = webbrowser.get().name
     except webbrowser.Error:
         browser = '未识别，请使用系统浏览器打开启动时显示的地址'
-    return {'版本':'5.0-MVP', '系统':platform.system(),'Python':platform.python_version(),
+    return {'版本':'5.1-MVP', '系统':platform.system(),'Python':platform.python_version(),
             '本机命令（不代表登录）':tools,'浏览器':browser,'方法摘要':digest.hexdigest(),
             '提交':tool('git','rev-parse','HEAD'),'经验':list(catalog(ROOT)),
             '暂停':stage.paused_projects(Path(stage.BOARD_HOLDS).read_bytes()),
@@ -99,6 +102,10 @@ def main():
         if '状态' not in review:
             files = stage.snapshot(p)
             data['下一步'] = replicate.guidance(files)[1]
+            data['环境检查'] = checks.environment(files)
+            data['复测记录'] = checks.latest_checks(p,files)
+            if resources.INDEX.exists():
+                data['可用资产'] = resources.resources([])
             data['本机回归'] = replicate.latest(args.project,files)
             if (p/DATA).exists():
                 events = p/'00 项目管理/人工事件.json'

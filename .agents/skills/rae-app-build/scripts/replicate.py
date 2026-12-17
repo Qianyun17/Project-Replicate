@@ -103,4 +103,11 @@ def regression(name):
     item = {'时间':datetime.now(timezone.utc).isoformat(),'版本':version(files),'测试数':total,'结果':state}
     with path.open('a',encoding='utf8') as out:
         out.write(json.dumps(item,ensure_ascii=False)+'\n')
+    checks = LOG/(name+'.checks.jsonl')
+    safe(checks)
+    case_id = stage.digest({k:v for k,v in files.items()
+                            if k.startswith('05 测试与验收/') and Path(k).name.startswith('test_') and k.endswith('.py')})
+    event = {**item,'类型':'python','输入':case_id,'结果':'通过' if state=='测试通过' else '未通过'}
+    with checks.open('a',encoding='utf8') as out:
+        out.write(json.dumps(event,ensure_ascii=False)+'\n')
     return item

@@ -34,6 +34,9 @@ if task == "build":
     entry = repo / '02 应用复刻与开发/新手入口.md'
     if entry.is_file():
         print(entry.read_text(encoding='utf8'))
+    execution = repo / '02 应用复刻与开发/复刻执行与交付.md'
+    if execution.is_file():
+        print(execution.read_text(encoding='utf8'))
     audit_guide = repo / '02 应用复刻与开发/免费复测与接手.md'
     if audit_guide.is_file():
         print(audit_guide.read_text(encoding='utf8'))
