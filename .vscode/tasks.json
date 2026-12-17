@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "复刻 · 核对 GitHub 分支",
+      "type": "process",
+      "command": "git",
+      "args": [
+        "ls-remote",
+        "--exit-code",
+        "--heads",
+        "origin",
+        "main",
+        "methods/update",
+        "projects/development"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "GIT_TERMINAL_PROMPT": "0"
+        }
+      },
+      "problemMatcher": []
+    }
+  ]
+}

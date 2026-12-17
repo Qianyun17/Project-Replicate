@@ -17,3 +17,9 @@
 ## 开发 v2.0
 
 明确交办开发时，从 [工作台](00%20工作台/README.md) 进入。加载 build 后执行[阶段同步](.agents/skills/rae-app-build/references/tools.md)。本方开发的建档、功能、修复、阻塞、暂停及交付节点由 AI 主动提交并推送已审阅的本项目文件到开发分支。禁止自动合并 main。当前用户限制优先。单纯研究不推送。
+
+## GitHub 连接与接手
+
+- 目标私库为 `Qianyun17/Project-Replicate`。在本仓库根目录核对 `git remote -v`、`git status -sb` 和当前身份。本机仓库所有者使用 Qianyun17，协作者使用各自获授权的账号。
+- Codex 优先使用「AI 应用开发」GitHub 连接读取和复核。Grok Build 与 Cursor 使用项目 Git 配置。插件账号或目标不匹配时，停止该连接的写入，保留本地成果，说明原因。
+- 在 IDE 打开 Project Replicate.code-workspace。通过“运行任务”选择“复刻 · 核对 GitHub 分支”只读查询远端。开发前核对工作区无冲突并切换到 projects/development 或指定项目分支，按阶段同步，回读远端提交号。

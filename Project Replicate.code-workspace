@@ -3,6 +3,7 @@
   "settings": {
     "files.exclude": {
       ".agents": true,
+      ".grok": true,
       ".vscode": true,
       "tests": true,
       ".gitignore": true,
