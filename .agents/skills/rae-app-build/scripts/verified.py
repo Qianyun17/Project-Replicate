@@ -500,10 +500,16 @@ def proof(files, n, prior):
             and item.get("复测自") == (s.digest(previous) if previous else ""),
             "运行记录缺损或复测链中断",
         )
+        if n == 4 and target(files).get("顺序核验") and item["通过"]:
+            s.require(
+                item.get("过早源码") == [], "首次技术验证前已存在正式源码或顺序证据缺失"
+            )
         if previous and not previous["通过"]:
             strings(item, ["修复"])
         previous = item
     last = runs[-1]
+    if n == 4 and not last["通过"] and last.get("过早源码"):
+        raise ValueError("首次验证前出现正式源码，保存为技术原型后独立 run --fix 复测")
     s.require(last["版本"] == stamp, "版本变化，重跑第" + str(n) + "阶段")
     s.require(
         last["通过"] is True
