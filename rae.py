@@ -173,6 +173,20 @@ def client_report(client):
         )
 
 
+def ui_tools():
+    # PATH is a hint, never an instruction to run an unreviewed executable.
+    candidates = []
+    for name in ("cua-driver", "browser-use", "playwright-cli"):
+        location = shutil.which(name)
+        if location and not Path(location).resolve().is_relative_to(ROOT):
+            candidates.append(name)
+    return dict(
+        候选=candidates,
+        实操="未验证。查当前宿主原生浏览器和 Computer Use。只在用户允许的个人资料和测试页验证输入、提交与读回。",
+        限制="命令可见不代表有权限。核对来源、窗口归属和工具回执，保留原生拒绝，不复制会话或改用其他个人资料。",
+    )
+
+
 def record_install(snapshot, browser, passed, count, skipped, failed, client=None):
     project.safe(INSTALL)
     previous = json.loads(INSTALL.read_bytes()) if INSTALL.exists() else {}
@@ -185,13 +199,14 @@ def record_install(snapshot, browser, passed, count, skipped, failed, client=Non
             status = "未验证"
         report = {"通道": browser, "结论": status, "时间": time.time_ns()}
     data = dict(
-        版本="6.1.4",
+        版本="6.1.5",
         快照=snapshot,
         方法=snapshot if passed else None,
         本机自检通过=count,
         跳过=skipped,
         失败=failed,
         浏览器=report,
+        界面工具=ui_tools(),
         客户端检查=client_report(client),
         新会话="待实际触发验证",
         范围="只证明本机方法及夹具。浏览器沿用同一快照最近一次专项结果。新会话、真实业务及其他设备分别实测。",
@@ -329,6 +344,29 @@ def start(p, url, request):
         (p / name).mkdir(exist_ok=True)
 
 
+def negative_control(path, wanted, files):
+    with tempfile.TemporaryDirectory(prefix="rae-control-") as tmp:
+        base = Path(tmp)
+        for name, body in files.items():
+            dest = base / name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(body.encode())
+        try:
+            negative = subprocess.run(
+                [sys.executable, "-B", "-X", "utf8", path],
+                cwd=base, capture_output=True, timeout=30, stdin=subprocess.DEVNULL,
+            )
+            if negative.returncode == 0 and json.loads(
+                negative.stdout, object_pairs_hook=project.unique
+            ) == wanted:
+                return "仍通过，须检查是否真正运行本方产品"
+        except subprocess.TimeoutExpired:
+            return "对照运行超时"
+        except (UnicodeError, ValueError):
+            pass
+    return "不能通过"
+
+
 def checks(p, f, n, prior, repair):
     stamp = v.material(f, n, prior)
     path = v.SCRIPTS[n]
@@ -378,31 +416,18 @@ def checks(p, f, n, prior, repair):
             code, stdout, stderr = r.returncode, r.stdout, r.stderr
         except subprocess.TimeoutExpired as e:
             code, stdout, stderr = 124, e.stdout or b"", e.stderr or b""
+    entry_control = "不适用"
+    entry = v.interface_entry(f, n)
     if n >= 5 and code == 0:
-        with tempfile.TemporaryDirectory(prefix="rae-control-") as tmp:
-            base = Path(tmp)
-            dest = base / path
-            dest.parent.mkdir(parents=True)
-            dest.write_bytes(f[path].encode())
-            try:
-                negative = subprocess.run(
-                    [sys.executable, "-B", "-X", "utf8", path],
-                    cwd=base,
-                    capture_output=True,
-                    timeout=30,
-                    stdin=subprocess.DEVNULL,
-                )
-                control = "不能通过"
-                if (
-                    negative.returncode == 0
-                    and json.loads(negative.stdout, object_pairs_hook=project.unique)
-                    == wanted
-                ):
-                    control = "仍通过，须检查是否真正运行本方产品"
-            except subprocess.TimeoutExpired:
-                control = "撤除成品后超时"
-            except (UnicodeError, ValueError):
-                control = "不能通过"
+        control = negative_control(path, wanted, {path: f[path]})
+        if entry:
+            reduced = {
+                k: val for k, val in f.items()
+                if k == path or (k.startswith(s.CODE) and k != entry and not k.endswith("README.md"))
+            }
+            entry_control = negative_control(path, wanted, reduced)
+            if entry_control != "不能通过":
+                print("撤除界面入口", entry_control, "须验证真实交付入口，不可只运行另一套实现。", file=sys.stderr)
     current = s.snapshot(p)
     s.require(
         not s.held(current)
@@ -416,7 +441,11 @@ def checks(p, f, n, prior, repair):
         got = json.loads(stdout, object_pairs_hook=project.unique)
     except (UnicodeError, ValueError):
         got = None
-    ok = code == 0 and got == wanted and (n == 4 or control == "不能通过")
+    ok = (
+        code == 0 and got == wanted
+        and (n == 4 or control == "不能通过")
+        and (not entry or entry_control == "不能通过")
+    )
     record = dict(
         版本=stamp,
         退出码=code,
@@ -428,6 +457,8 @@ def checks(p, f, n, prior, repair):
         修复=repair,
         复测自=s.digest(runs[-1]) if runs else "",
     )
+    if entry:
+        record["撤除界面入口"] = entry_control
     if n == 4:
         record["过早源码"] = []
     write(p / v.history(n), runs + [record])
@@ -551,13 +582,15 @@ def advance(p, action, fix=""):
             ans["顺序要求"] = (
                 "将本轮过早写入的源码保留为 02 技术设计/原型，单独验证技术风险。不要删除已有工作或失败回执。"
             )
+    if n == 1 or (n in (2, 5, 6) and v.kind(f) in v.VISUAL):
+        ans["界面工具"] = ui_tools()
     if n == 2 and v.kind(f) in v.VISUAL:
         ans["范围要求"] = (
             "逐类填写依据、入口编号数组、受限数组。受限项逐项记录功能、原因、恢复条件。对照帮助目录和实操，若漏列入口回第1卡补齐。"
         )
     if n == 5 and v.kind(f) == "网页":
         ans["界面要求"] = (
-            "交付可本地打开的真实页面。页面文件填 04 程序源码 下的 HTML 相对路径，动态渲染可用 05 测试与验收/渲染页面.html 脱敏快照。逐功能核对用户入口、控件、事件、调用和实际结果。缺项就补齐。搜索控件文字、只测内部方法、两端都拒绝或只记录待办不能通过业务验收。"
+            "第5至7阶段实测实际交付入口。拿掉页面后仍通过须修复。不可只查页面存在或搜索文字。页面文件填 04 程序源码 下的 HTML 相对路径，动态渲染可用 05 测试与验收/渲染页面.html 脱敏快照。逐功能核对用户入口、控件、事件、调用和实际结果。缺项就补齐。搜索控件文字、只测内部方法、两端都拒绝或只记录待办不能通过业务验收。"
         )
     if n == 6 and v.kind(f) in v.VISUAL:
         ans["界面要求"] = (
