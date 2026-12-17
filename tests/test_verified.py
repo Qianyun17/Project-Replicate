@@ -43,6 +43,15 @@ import contextlib
 import io
 
 
+MEASURE = """from app import units
+import os
+def measure():
+    retry = dict(前置=units('0'), 触发后=units('x'))
+    retry['恢复后'] = retry['触发后'] if os.getenv('RAE_SKIP_RECOVERY') == '1' else units('2')
+    return dict(正常=units('2'), 异常恢复=retry, 保存重开=units('3'))
+"""
+
+
 class RealRun(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -102,6 +111,8 @@ class RealRun(unittest.TestCase):
         )
         features = {f"F{i:03}": dict(feature, 名称=f"换算 {i}", 优先级="P0" if i == 1 else "P2")
                     for i in range(1, count + 1)}
+        feature["样本"]["异常恢复"].update(前置="0", 触发后="error", 恢复操作="换算", 恢复输入="2",
+                                      预期="20", 共用=list(features) if count > 1 else [])
         areas = {k: dict(依据="核对菜单", 入口=[], 受限=[]) for k in v.AREAS}
         areas[v.AREAS[0]]["入口"] = ["R1"]
         if restricted:
@@ -141,7 +152,7 @@ class RealRun(unittest.TestCase):
         app.write_text("def units(x):return str(int(x)*11) if x.isdigit() else 'error'")
         self.script(
             5,
-            "from app import units\nprint({'F001':{k:units(i) for k,i in zip(('正常','异常恢复','保存重开'),['2','x','3'])}})",
+            MEASURE + "print({'F001':measure()})",
         )
         self.assertFalse(self.act("run")[1])
         self.assertEqual(self.act("status")[0]["有效阶段"], 4)
@@ -178,7 +189,7 @@ class RealRun(unittest.TestCase):
         (self.p / stage.CODE / "app.py").write_text(
             "from pathlib import Path\nassert Path(__file__).with_name('icon.png').read_bytes()==bytes([137])+b'PNG'\n"
             "def units(x):return str(int(x)*10) if x.isdigit() else 'error'")
-        self.script(5, "from app import units\nprint({'F001':{k:units(i) for k,i in zip(('正常','异常恢复','保存重开'),['2','x','3'])}})")
+        self.script(5, MEASURE + "print({'F001':measure()})")
         self.assertTrue(self.act("run")[1])
         self.check(5)
         (self.p / stage.CODE / "icon.png").write_bytes(b"\x89PNG2")
@@ -205,6 +216,65 @@ class RealRun(unittest.TestCase):
         with self.assertRaises(UnicodeDecodeError):
             stage.snapshot(self.p)
 
+    def test_recovery_binding(self):
+        self.prepare(count=2)
+        files = stage.snapshot(self.p)
+        one, two = [v.read(files, v.card(n)) for n in (1, 2)]
+        one["入口"]["R2"] = dict(路径="/units", 行为="复位", 输入="清空", 预期="空", 证据="操作记录")
+        files[v.card(1)] = json.dumps(one)
+        two["复查入口"].append("R2")
+        two["倒查"]["F002"].update(入口="R2", 结果="空")
+        second = two["功能"]["F002"]
+        second.update(入口="R2")
+        second["样本"]["正常"].update(输入="清空", 预期="空")
+        retry = second["样本"]["异常恢复"]
+        def review():
+            files[v.card(2)] = json.dumps(two)
+            v.contract(files, 2)
+        for trigger in ("x", "输入 x", "F002 随机 abc"):
+            retry.update(输入=trigger)
+            with self.assertRaisesRegex(ValueError, "异常恢复"):
+                review()
+        retry.update(输入="x", 恢复操作="复位", 恢复输入="清空", 预期="空")
+        review()
+        retry.update(共用=[])
+        with self.assertRaisesRegex(ValueError, "共用"):
+            review()
+        retry.update(输入="冲突", 触发后="已拒绝")
+        two["功能"]["F001"]["样本"]["异常恢复"]["共用"] = []
+        review()
+        self.assertEqual(v.expected(files, 5)["F002"]["异常恢复"]["恢复后"], "空")
+
+    def test_recovery_effect(self):
+        original = self.script
+        def ignore_switch(n, code):
+            original(n, "import os; os.environ.pop('RAE_SKIP_RECOVERY', None)\n" + code)
+        self.script = ignore_switch
+        self.finish()
+        state = v.verdict(stage.snapshot(self.p))
+        self.assertEqual(state["有效阶段"], 7)
+        self.assertFalse(v.complete(state))
+        self.assertEqual(state["异常恢复核对"]["省略恢复仍未区分"], ["F001"])
+
+    def test_pending_recovery(self):
+        original_put, script = self.put, self.script
+        def put(n, **changes):
+            if n == 2:
+                changes["功能"]["F001"]["样本"]["异常恢复"] = dict(
+                    输入="待核", 预期="待核", 依据等级="待核", 依据="无异常记录", 恢复条件="获准后补查")
+            original_put(n, **changes)
+        def driver(n, code):
+            if n == 5:
+                code = "from app import units\nprint({'F001':dict(正常=units('2'),保存重开=units('3'))})"
+            script(n, code)
+        self.put, self.script = put, driver
+        self.finish()
+        state = v.verdict(stage.snapshot(self.p))
+        self.assertEqual(state["有效阶段"], 7)
+        self.assertFalse(v.complete(state))
+        self.assertIn("F001", state["异常恢复核对"]["待核"])
+        self.assertEqual(state["异常恢复核对"]["三段读数相符"], [])
+
     def test_trace(self):
         self.prepare()
         files = stage.snapshot(self.p)
@@ -230,6 +300,7 @@ class RealRun(unittest.TestCase):
         self.prepare(count=2)
         files, two = self.two_entries()
         two["功能"]["F002"]["入口"] = "R2"
+        two["功能"]["F002"]["样本"]["异常恢复"]["恢复操作"] = "批处理"
         two["倒查"]["F002"]["入口"] = "R2"
         two["倒查"]["F001"]["入口"] = "R2"
         files[v.card(2)] = json.dumps(two)
@@ -278,7 +349,7 @@ class RealRun(unittest.TestCase):
         self.assertEqual(rae.subprocess.run([sys.executable, "-c", "pass"]).returncode, 0)
         self.assertEqual(self.act("status")[0]["有效阶段"], 4)
         self.script(5, "from pathlib import Path\nfactor=int(Path('04 程序源码/index.html').read_text().split(chr(34))[1])\n"
-                    "print({'F001':{k:str(int(i)*factor) if i.isdigit() else 'error' for k,i in zip(('正常','异常恢复','保存重开'),['2','x','3'])}})")
+                    "print({'F001':dict(正常=str(2*factor),异常恢复=dict(前置=str(0*factor),触发后='error',恢复后=str(2*factor)),保存重开=str(3*factor))})")
         self.assertTrue(self.act("run", "补齐入口驱动，按原三类样本全量回归")[1])
         f = stage.snapshot(self.p)
         runs = v.read(f, v.history(5))
@@ -292,7 +363,7 @@ class RealRun(unittest.TestCase):
         self.put(5, 入口文件=stage.CODE + "app.py", 页面文件=page)
         (self.p / page).write_text('<button value="10">units</button>')
         (self.p / stage.CODE / "app.py").write_text("factor=10")
-        cases = "print({'F001':{k:str(int(i)*factor) if i.isdigit() else 'error' for k,i in zip(('正常','异常恢复','保存重开'),['2','x','3'])}})"
+        cases = "print({'F001':dict(正常=str(2*factor),异常恢复=dict(前置=str(0*factor),触发后='error',恢复后=str(2*factor)),保存重开=str(3*factor))})"
         self.script(5, "from app import factor\n" + cases)
         result, ok = self.act("run")
         self.assertFalse(ok)
@@ -464,7 +535,7 @@ class RealRun(unittest.TestCase):
         self.put(5, 入口文件=stage.CODE + "app.py")
         (self.p / stage.CODE / "app.py").write_text("raise RuntimeError()")
         self.script(
-            5, "print({'F001':{'正常':'20','异常恢复':'error','保存重开':'30'}})"
+            5, "print({'F001':{'正常':'20','异常恢复':dict(前置='0',触发后='error',恢复后='20'),'保存重开':'30'}})"
         )
         self.assertFalse(self.act("run")[1])
         self.assertEqual(self.act("status")[0]["有效阶段"], 4)
@@ -551,7 +622,7 @@ class RealRun(unittest.TestCase):
         self.assertIn("F001/保存重开", result["差异"]["缺失"])
         with self.assertRaisesRegex(ValueError, "未变"):
             self.act("run", "仅改说明")
-        self.script(5, "from app import units\nprint({f'F{j:03}':{k:units(i) for k,i in zip(('正常','异常恢复','保存重开'),['2','x','3'])} for j in range(1,27)})")
+        self.script(5, MEASURE + "print({f'F{j:03}':measure() for j in range(1,27)})")
         self.assertTrue(self.act("run", "补齐实际调用，按原输入回归")[1])
         self.assertEqual(len(v.read(stage.snapshot(self.p), v.history(5))), 2)
 
