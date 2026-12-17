@@ -184,7 +184,7 @@ def record_install(snapshot, browser, passed, count, skipped, failed, client=Non
             status = "未验证"
         report = {"通道": browser, "结论": status, "时间": time.time_ns()}
     data = dict(
-        版本="6.1.0",
+        版本="6.1.1",
         快照=snapshot,
         方法=snapshot if passed else None,
         本机自检通过=count,
@@ -314,7 +314,14 @@ def start(p, url, request):
     p.mkdir()
     write(
         p / v.TARGET,
-        dict(版本=6, 界面核验=1, 名称=p.name, 链接=url, 请求=request or "复刻 " + url),
+        dict(
+            版本=6,
+            界面核验=1,
+            范围核验=1,
+            名称=p.name,
+            链接=url,
+            请求=request or "复刻 " + url,
+        ),
     )
     for name in (s.CODE, "05 测试与验收", "02 技术设计", "01 产品需求"):
         (p / name).mkdir(exist_ok=True)
@@ -461,6 +468,8 @@ def render(p, f, records):
     coverage_note = (" · 原版未覆盖 " + str(v.gaps(f))) if n >= 2 and v.gaps(f) else ""
     if n >= 2 and v.ui_gaps(f):
         coverage_note += " · 界面未覆盖 " + str(v.ui_gaps(f))
+    if n >= 2 and v.scope_gaps(f):
+        coverage_note += " · 范围待核 " + str([row["功能"] for row in v.scope_gaps(f)])
     project.render(p, rows, f"· 阶段 {n}/7" + coverage_note)
 
 
@@ -515,6 +524,10 @@ def advance(p, action, fix=""):
         if n in v.SCRIPTS:
             ans["脚本"] = v.SCRIPTS[n]
             ans["操作"] = "填写卡并审查脚本后执行 run；失败修复后追加 --fix 说明"
+    if n == 2 and v.kind(f) in v.VISUAL:
+        ans["范围要求"] = (
+            "逐类填写依据、入口编号数组、受限数组。受限项逐项记录功能、原因、恢复条件。对照帮助目录和实操，若漏列入口回第1卡补齐。"
+        )
     if n == 5 and v.kind(f) == "网页":
         ans["界面要求"] = (
             "交付可本地打开的真实页面。页面文件填 04 程序源码 下的 HTML 相对路径，动态渲染可用 05 测试与验收/渲染页面.html 脱敏快照。必须有可用控件及实际处理逻辑。"
@@ -570,7 +583,12 @@ def main():
     if (
         not ok
         or a.action == "status"
-        and (out["有效阶段"] != 7 or out["原版未覆盖"] or out["界面未覆盖"])
+        and (
+            out["有效阶段"] != 7
+            or out["原版未覆盖"]
+            or out["界面未覆盖"]
+            or out["范围待核"]
+        )
     ):
         sys.exit(1)
 
