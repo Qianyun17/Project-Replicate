@@ -187,7 +187,9 @@ def ui_gaps(files):
         return ["未核定产品形态，补齐阶段1"]
     if form not in VISUAL:
         return []
-    evidence = read(files, card(6)).get("界面对照", {}) if card(6) in files else {}
+    six = read(files, card(6)) if card(6) in files else {}
+    evidence = six.get("界面对照", {})
+    strict = TARGET in files and target(files).get("逐项核验")
     missing = []
     for k, item in read(files, card(2))["功能"].items():
         try:
@@ -197,7 +199,7 @@ def ui_gaps(files):
             fields = ["操作前", "操作后", "重开"]
             for side in ("原版", "本方"):
                 strings(row[side], fields)
-                if TARGET in files and target(files).get("逐项核验"):
+                if strict:
                     path = "05 测试与验收/" + k + "-" + side + ".json"
                     trace = objects(read(files, path), path)
                     strings(trace, ["工具", "控件", "事件", "读回依据"])
@@ -216,6 +218,12 @@ def ui_gaps(files):
                 all(row["原版"][f] == row["本方"][f] for f in fields[1:]),
                 "结果或重开状态不一致",
             )
+            if strict:
+                check = six["新样本实操"][k]
+                strings(check, ["工具", "操作", "读回依据"])
+                sample = six["新样本"][k]
+                s.require(check["输入"] == sample["输入"] and check["实得"] == sample["预期"],
+                          "缺新样本实操")
         except (ValueError, TypeError, KeyError, AttributeError):
             missing.append(k)
     return missing
@@ -311,6 +319,7 @@ def template(n, files):
                 样本={kind: dict(输入="", 预期="", 依据="") for kind in CASES},
             )
             a["功能"][f"F{i:03}"] = r
+        a["深拆依据"] = dict.fromkeys(DEPTH, "")
         a["倒查"] = {key: dict(结果="", 依据="", 入口="") for key in a["功能"]}
     if n == 3:
         a.update(
@@ -339,6 +348,9 @@ def template(n, files):
             }
         )
         if kind(files) in VISUAL:
+            a["新样本实操"] = {
+                k: dict(工具="", 输入="", 操作="", 实得="", 读回依据="") for k in a["新样本"]
+            }
             a["界面对照"] = {
                 k: dict(
                     输入=item["样本"]["正常"]["输入"],
@@ -350,7 +362,20 @@ def template(n, files):
             }
     if n == 7:
         a.update(重开预期="")
+        if kind(files) in VISUAL:
+            a["交付重开"] = dict(工具="", 入口文件="", 操作="", 实得="", 读回依据="")
     return a
+
+
+def requested_change(target, row, key):
+    strings(row, ["用户指令"])
+    # Only whole clauses outside the target URL can describe extra scope.
+    text = target["请求"].replace(target["链接"], "，")
+    text = re.sub(r"(?:https?|file)://[^\s，。；]+", "，", text)
+    clauses = {part.strip(" +：:。") for part in re.split(r"[，,。；;\n]", text)}
+    quote = row["用户指令"].strip()
+    s.require(quote in clauses and re.search(r"新增|增加|添加|加上|加.{1,}|修改|调整|移除|删除|去掉|不要|排除|仅保留|只做|支持|改为|改成|提供|\b(add|remove|change|include|exclude|support)\b", quote, re.I),
+              key + " 缺少链接外明确改变范围的用户指令，请核实独立原句")
 
 
 def contract(files, n):
@@ -374,16 +399,16 @@ def contract(files, n):
         strings(a.get("深拆"), DEPTH)
         coverage(read(files, card(1)), a)
         if t.get("逐项核验"):
+            strings(a.get("深拆依据"), DEPTH)
             review = objects(a.get("倒查"), "倒查")
             s.require(review.keys() == a["功能"].keys(), "倒查与功能差异 " + str(sorted(review.keys() ^ a["功能"].keys())))
             for key, row in review.items():
                 strings(row, ["结果", "依据", "入口"])
                 feature = a["功能"][key]
                 if feature["决策"] in ("修改", "新增") or feature["证据等级"] == "本方需求":
-                    strings(feature, ["用户指令"])
-                    quote = feature["用户指令"].strip()
-                    s.require(quote in t["请求"] and quote not in ("复刻 " + t["链接"]),
-                              key + " 缺少原请求中明确授权变化的用户指令")
+                    requested_change(t, feature, key)
+            for key, exclusion in a.get("排除", {}).items():
+                requested_change(t, exclusion, key)
                 s.require(row["入口"] == a["功能"][key]["入口"], key + " 倒查入口不符")
         if kind(files) in VISUAL and (t.get("范围核验") or "范围复核" in a):
             compare_scope(read(files, card(1)), a)
@@ -672,7 +697,17 @@ def gaps(files):
 def evidence(files, n):
     if n < 2:
         return {"原版未覆盖": [], "界面未覆盖": [], "范围待核": []}
-    return {"原版未覆盖": gaps(files), "界面未覆盖": ui_gaps(files), "范围待核": scope_gaps(files)}
+    missing = ui_gaps(files)
+    if n == 7 and kind(files) in VISUAL and target(files).get("逐项核验"):
+        seven = read(files, card(7))
+        try:
+            trace = seven["交付重开"]
+            strings(trace, ["工具", "操作", "读回依据"])
+            s.require(trace["入口文件"] == read(files, card(5))["入口文件"]
+                      and trace["实得"] == seven["重开预期"], "交付入口重开未核实")
+        except (ValueError, TypeError, KeyError):
+            missing.append("第7卡交付重开")
+    return {"原版未覆盖": gaps(files), "界面未覆盖": missing, "范围待核": scope_gaps(files)}
 
 
 def outstanding(report):

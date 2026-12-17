@@ -106,6 +106,7 @@ class RealRun(unittest.TestCase):
         self.put(
             2,
             深拆={k: "依据 " + k for k in v.DEPTH},
+            深拆依据={k: "夹具依据 " + k for k in v.DEPTH},
             复查入口=["R1"],
             倒查={k: dict(结果="换算读数", 依据="从读数倒查换算操作", 入口="R1") for k in features},
             范围复核=areas,
@@ -478,7 +479,18 @@ class RealRun(unittest.TestCase):
             trace = dict(编号="F001", 端=name, 工具="合成夹具", 控件="按钮", 事件="点击",
                          读回依据="夹具记录", 输入="2", 操作="换算", 成功=True, **side)
             f[path] = json.dumps(trace)
+        self.assertEqual(v.ui_gaps(f), ["F001"])
+        six = v.read(f, v.card(6))
+        six["新样本"] = {"F001": dict(输入="4", 预期="40")}
+        six["新样本实操"] = {"F001": dict(工具="夹具", 输入="4", 操作="换算", 实得="40", 读回依据="夹具记录")}
+        f[v.card(6)] = json.dumps(six)
         self.assertFalse(v.ui_gaps(f))
+        f[v.card(5)] = json.dumps(dict(入口文件="app"))
+        f[v.card(7)] = json.dumps(dict(重开预期="空"))
+        self.assertIn("第7卡交付重开", v.evidence(f, 7)["界面未覆盖"])
+        f[v.card(7)] = json.dumps(dict(重开预期="空", 交付重开=dict(
+            工具="夹具", 操作="重开", 入口文件="app", 实得="空", 读回依据="夹具记录")))
+        self.assertFalse(v.evidence(f, 7)["界面未覆盖"])
         f[path] = json.dumps({**trace, "成功": False})
         self.assertEqual(v.ui_gaps(f), ["F001"])
 
@@ -508,11 +520,25 @@ class RealRun(unittest.TestCase):
         f[v.card(2)] = json.dumps(two)
         with self.assertRaisesRegex(ValueError, "用户指令"):
             v.contract(f, 2)
-        two["功能"]["F001"]["用户指令"] = "方法要求保存"
+        two["功能"]["F001"]["用户指令"] = "另加手动保存"
         f[v.card(2)] = json.dumps(two)
         with self.assertRaisesRegex(ValueError, "用户指令"):
             v.contract(f, 2)
         target = v.target(f)
-        target["请求"] += "，方法要求保存"
+        target["请求"] += "，另加手动保存"
         f[v.TARGET] = json.dumps(target)
         v.contract(f, 2)
+
+    def test_instruction_must_be_separate_from_link(self):
+        self.prepare()
+        f = self.old
+        two = v.read(f, v.card(2))
+        t = v.target(f)
+        feature = two["功能"]["F001"]
+        feature["决策"] = "新增"
+        for request in (t["链接"], "复刻 + " + t["链接"], "复刻" + t["链接"], "复刻 " + t["链接"] + "，加导出"):
+            for quote in ("复刻", t["链接"], "example.invalid", "units", request):
+                with self.subTest(request=request, quote=quote), self.assertRaises(ValueError):
+                    feature["用户指令"] = quote
+                    v.contract({**f, v.TARGET: json.dumps(dict(t, 请求=request)),
+                                v.card(2): json.dumps(two)}, 2)
