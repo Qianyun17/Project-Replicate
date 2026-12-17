@@ -70,6 +70,23 @@ def check(t,tmp):
     click('分镜');assert '近景 · 指尖' in t.inner_text('#paper')
     assert export('当前剧本').read_bytes()==expected.encode()
     print('PASS 100 场，重复台词只改第 60 场，CRLF、空行、场记与分镜分离')
+    click('导入');t.fill('#source','第1集 海边\n陈谷：接下来叫我灰雀。\n第2集 小楼\n阿佑：灰雀到门口了。\n第3集 楼上\n窗帘后的人悄悄放下望远镜。')
+    click('打开项目')
+    for a,b in [(2,4),(4,6),(6,2)]:
+        t.locator('#scenes button').nth(a//2-1).click()
+        t.locator('.line').first.click()
+        click('管理下游引用')
+        t.fill('#dest',str(b))
+        click('绑定引用')
+    t.reload()
+    t.locator('.line').first.click()
+    t.fill('#term','陈谷')
+    assert '直接引用' in t.inner_text('#refs') and '间接引用' in t.inner_text('#refs')
+    assert t.locator('#refs [data-op=jump]').count()==2
+    edit('陈谷：接下来叫我竹叶。')
+    click('改动')
+    assert t.locator('[data-op=review]').count()==2
+    print('PASS 跨集别名、无共同词的间接引用、循环去重')
     click('导入');t.fill('#source','夜色很深。\n阿京：走吧。')
     assert '未识别场次' in t.inner_text('#info')
     click('打开项目')

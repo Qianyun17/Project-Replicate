@@ -31,7 +31,7 @@ function split(text){
  return {lines,ends}
 }
 function create(name,text){
- return {name,original:text,...split(text),notes:{},shots:[],history:[],drafts:[],outline:'',version:0}
+ return {name,original:text,...split(text),notes:{},links:[],shots:[],history:[],drafts:[],outline:'',version:0}
 }
 function example(){
  let x=create('雾港来信',demoText);
@@ -44,6 +44,8 @@ function validate(x){
  for(const group of [x.shots,x.drafts,x.history]) if(!Array.isArray(group)||group.some(v=>!v||typeof v!=='object'))throw Error('项目记录损坏');
  const valid=i=>Number.isInteger(i)&&i>=0&&i<x.lines.length;
  if(x.shots.some(s=>!valid(s.line))||x.history.some(h=>!valid(h.line)||!Array.isArray(h.refs)||h.refs.some(r=>!valid(r.line))||typeof h.old!=='string'||/[\r\n]/.test(h.old))||Object.keys(x.notes).some(k=>!valid(+k)||!x.notes[k]))throw Error('引用编号无效');
+ x.links??=[];
+ if(!Array.isArray(x.links)||x.links.some(v=>!v||!valid(v.from)||!valid(v.to)))throw Error('引用关系无效');
  return x
 }
 let db=example(), mode='剧本', scene=0, line=2, scenes=[], term='铜钥匙',timer, busy=false;
@@ -84,10 +86,25 @@ function infer(s){
 }
 function impact(query,at=line){
  let tokens=query.split(/[\s,，、]+/).filter(Boolean);
- return db.lines.flatMap((s,i)=>{
-  if(i===at||!tokens.some(t=>s.includes(t)))return [];
-  return [{line:i,source:s,kind:note(i)?.type||(speech(s)?'角色自述':'正文引用'),decision:''}]
- })
+ const found=new Map(), queue=[at];
+ const out=new Map();
+ for(const link of db.links){
+  if(!out.has(link.from))out.set(link.from,[]);
+  out.get(link.from).push(link.to);
+ }
+ for(let pos=0;pos<queue.length;pos++){
+  for(const to of out.get(queue[pos])||[]){
+   if(to===at||found.has(to))continue;
+   found.set(to,pos?'间接引用':'直接引用');
+   queue.push(to)
+  }
+ }
+ db.lines.forEach((s,i)=>{
+  if(i!==at&&!found.has(i)&&tokens.some(t=>s.includes(t)))found.set(i,'关键词')
+ });
+ return [...found].sort(([a],[b])=>a-b).map(([i,why])=>({
+  line:i,source:db.lines[i],kind:why+' · '+(note(i)?.type||(speech(db.lines[i])?'角色自述':'正文引用')),decision:''
+ }))
 }
 function list(){
  const q=$('search').value.trim();
@@ -138,11 +155,12 @@ function review(r,i,j){
 function side(){
  let n=db.notes[line],text=db.lines[line];
  $('tools').innerHTML=`<div class="head"><b>改稿检查</b><small>L${line+1}</small></div><div class="card excerpt">${esc(text)}</div><div class="row">${button('edit','定向改写','','primary')}${button('note','标注场记')}</div>${n?'<p class="badge">'+esc(note(line)?n.type:'来源已变')+' · '+esc(n.text)+'</p>':''}<hr><h2>连锁影响</h2><input id="term" aria-label="线索" placeholder="输入道具、口令或人名" value="${esc(term)}"><div id="refs"></div>`;
+ $('tools').insertAdjacentHTML('beforeend',button('bind','管理下游引用','','mini'));
  $('term').oninput=e=>{term=e.target.value;refs()};refs()
 }
 function refs(){
  let items=impact(term),shots=db.shots.filter(s=>s.line===line||items.some(r=>r.line===s.line));
- $('refs').innerHTML='<small>'+items.length+' 处关联 · '+shots.length+' 个镜头 · 按字面匹配</small>'+
+ $('refs').innerHTML='<small>'+items.length+' 处关联 · '+shots.length+' 个镜头 · 已绑引用与关键词</small>'+
  items.map(r=>`<button class="item" data-op="jump" data-arg="${r.line}"><small>${esc(label(r.line))} · ${esc(r.kind)}</small>${esc(r.source)}</button>`).join('')+
  shots.map(s=>button('mode','镜头 · '+s.text,'分镜','item')).join('')+'<p class="hint">对白只表示角色说过。别名、隐喻和未命中的因果关系需另核。</p>'
 }
@@ -177,6 +195,7 @@ function insert(at,text){
  if(at<db.lines.length&&!part.ends.at(-1))part.ends[offset-1]='\n';
  const shift=i=>i>=at?i+offset:i;
  db.notes=Object.fromEntries(Object.entries(db.notes).map(([i,v])=>[shift(+i),v]));
+ for(const link of db.links){link.from=shift(link.from);link.to=shift(link.to)}
  for(const v of [...db.shots,...db.history,...db.history.flatMap(h=>h.refs)])v.line=shift(v.line);
  db.lines=db.lines.slice(0,at).concat(part.lines,db.lines.slice(at));
  db.ends=db.ends.slice(0,at).concat(part.ends,db.ends.slice(at));
@@ -244,7 +263,19 @@ async function generate(){
  }catch(e){notify(location.protocol==='file:'?'请从启动场记.command 打开本机助手':e.message)}
  finally{busy=false;render()}
 }
+function bind(){
+ let links=db.links.filter(l=>l.from===line);
+ popup('绑定下游引用 · L'+(line+1),'<p>标记依赖这一行的后文。即使改名或没有共同关键词，仍会沿引用链追踪。</p><input id="dest" type="number" min="1" placeholder="输入下游原句行号，例如 9"><div id="target"></div>'+links.map(l=>button('unlink','解除 L'+(l.to+1)+' · '+db.lines[l.to],l.to,'item')).join(''),'绑定引用',()=>{
+  const to=Number($('dest').value)-1;
+  if(!db.lines[to]?.trim()||to===line||links.some(l=>l.to===to)){
+   $('target').textContent='请选择另一条未绑定的有效行';return
+  }
+  db.links.push({from:line,to});$('modal').close();save();render()
+ });
+ $('dest').oninput=()=>{$('target').textContent=db.lines[Number($('dest').value)-1]||'没有对应正文'}
+}
 const ops={
+ bind,unlink:i=>{db.links=db.links.filter(l=>l.from!==line||l.to!==+i);$('modal').close();save();render()},
  close:()=>$('modal').close(),mode:v=>{mode=v;render(true)},jump:i=>jump(+i,true),line:i=>{line=+i;term=infer(db.lines[line]);document.querySelectorAll('.line').forEach(b=>b.classList.toggle('selected',b.id==='l'+line));side();if(heading(db.lines[line]))edit()},
  person:n=>{term=n;side()},edit,
  note:()=>field('场记 · L'+(line+1),db.notes[line]?.text||'',v=>{db.notes[line]={type:$('type').value,text:v,source:db.lines[line]}},'<select id="type">'+['事实','角色自述','悬念','推测','伏笔','已回收'].map(t=>'<option '+(note(line)?.type===t?'selected':'')+'>'+t+'</option>').join('')+'</select>'+button('unmark','移除标注','','mini')),
