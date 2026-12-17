@@ -91,8 +91,8 @@ def summary(rows):
     return f"共 {n} 项 · 开发完成 {done} · 验收通过 {passed} · 待人工 {pending} · {metrics(rows)}"
 
 
-def render(p, rows):
-    head = f"# {p.name}\n\n{summary(rows)}\n\n"
+def render(p, rows, phase=""):
+    head = f"# {p.name}{(' '+phase) if phase else ''}\n\n{summary(rows)}\n\n"
     table = ["| 功能 | 方式 | 开发 | 验收 |","| --- | --- | --- | --- |"]
     cards, human, todo = [], [], []
     for key, r in sorted(rows.items()):
@@ -113,10 +113,10 @@ def render(p, rows):
     safe(index)
     prefix = f"- [{p.name}](../"
     previous = index.read_text(encoding="utf8").splitlines() if index.exists() else []
-    entries = [line for line in previous if line.startswith("- [") and not line.startswith(prefix)]
-    entries.append(f"{prefix}{quote(str(p/STATUS))}) · {summary(rows)}")
+    entries = [line for line in previous if not line.startswith(prefix)]
+    entries.append(f"{prefix}{quote((p/STATUS).as_posix())}) · {phase} {summary(rows)}")
     board = ["# Project Replicate · 当前分支", "", "[操作说明](../.agents/skills/rae-app-build/references/tools.md)", ""]
-    write(index, "\n".join(board+sorted(entries))+"\n", True)
+    write(index, "\n".join((entries if previous else board+entries))+"\n", True)
 
 
 def run(action, name):
@@ -149,6 +149,18 @@ def run(action, name):
             print("暂无可比基线")
         else:
             print(trend(history[1], history[0]))
+        return
+    if (p/"00 项目管理/执行/目标.json").exists():
+        import stage,verified
+        files=stage.snapshot(p)
+        result=verified.verdict(files)
+        if action=="check":
+            stage.require(result["有效阶段"]==7 and not result["原版未覆盖"],"尚未完整验收")
+        else:
+            verified.validate(files)
+            gaps=result["原版未覆盖"]
+            render(p,rows,"· 阶段 "+str(result["有效阶段"])+"/7"+(" · 原版未覆盖 "+str(gaps) if gaps else ""))
+        print(result)
         return
     if action == "check":
         issues = [] if rows else ["尚无功能"]

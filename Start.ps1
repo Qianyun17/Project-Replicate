@@ -3,9 +3,10 @@ $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 foreach ($python in @('py','python','python3')) {
     if (Get-Command $python -ErrorAction SilentlyContinue) {
-        & $python -c 'import sys; assert sys.version_info >= (3,9)' 2>$null
+        & $python -c 'import sys; assert sys.version_info >= (3,11)' 2>$null
         if ($LASTEXITCODE -eq 0) {
             $opts=@('-B','-X','utf8','start.py')
+            if (!$Project -and !$Run) { $opts=@('-B','-X','utf8','rae.py','setup') }
             if ($Project) { $opts+=$Project }
             if ($Run) { $opts+='--run' }
             & $python @opts
@@ -18,4 +19,4 @@ if ($Install -and (Get-Command winget -ErrorAction SilentlyContinue)) {
     Write-Host 'Reopen this window and retry.'
     exit $LASTEXITCODE
 }
-throw 'Install Python 3.9+ from https://www.python.org/downloads/ and retry.'
+throw 'Install Python 3.11+ from https://www.python.org/downloads/ and retry.'

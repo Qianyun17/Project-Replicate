@@ -114,9 +114,17 @@ def held(files):
 
 def paused_projects(raw):
     items = json.loads(raw, object_pairs_hook=unique)
-    require(isinstance(items, dict) and all(re.fullmatch('P[0-9]+', k) and v == '暂停'
+    require(isinstance(items, dict) and all(re.fullmatch(r'[A-Za-z0-9一-鿿][ A-Za-z0-9_一-鿿-]{0,70}', k) and k==k.strip() and v == '暂停'
             for k, v in items.items()), '暂停清单格式错误')
     return items
+
+
+def paused(name,holds):
+    keys={name.casefold()}
+    code=name.split()[0].casefold()
+    if re.fullmatch(r'p[0-9]+',code):
+        keys.add(code)
+    return bool(keys & {k.casefold() for k in holds})
 
 
 def inspect_stage(files,n,legacy=False):
@@ -210,13 +218,13 @@ def git(*args):
 def snapshot(p,ref=None):
     if ref:
         names=git('ls-tree','-rz','--name-only',ref,'--',str(p)).decode().split('\0')
-        return {str(Path(f).relative_to(p)):git('show',ref+':'+f).decode() for f in names if f}
+        return {Path(f).relative_to(p).as_posix():git('show',ref+':'+f).decode() for f in names if f}
     files={}
     for f in p.rglob('*'):
         require(not f.is_symlink(), "不跟随项目内符号链接")
         if f.is_file() and f.name!='.DS_Store' and '__pycache__' not in f.parts:
             safe(f)
-            files[str(f.relative_to(p))]=f.read_bytes().decode()
+            files[f.relative_to(p).as_posix()]=f.read_bytes().decode()
     return files
 
 
@@ -229,13 +237,13 @@ def main():
     p=folder(args.name)
     safe(Path(BOARD_HOLDS))
     holds = paused_projects(Path(BOARD_HOLDS).read_text(encoding='utf8'))
-    paused = p.name.split()[0] in holds
+    on_hold = paused(p.name,holds)
     if args.action=='compare':
         base,head=args.args
-        print('完成阶段',transition(snapshot(p,base),snapshot(p,head),paused))
+        print('完成阶段',transition(snapshot(p,base),snapshot(p,head),on_hold))
         return
     files=snapshot(p)
-    if paused or held(files):
+    if on_hold or held(files):
         print('已暂停，须明确恢复授权。只核对和保留交接记录。')
         if args.action == 'status':
             return

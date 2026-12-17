@@ -1,6 +1,7 @@
 """Local, host-driven replication. No remote writes or executable commands from JSON."""
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -40,7 +41,23 @@ def installation():
         ROOT / "AGENTS.md",
         *ROOT.glob(".agents/skills/**/SKILL.md"),
         *ROOT.glob(".agents/skills/**/*.py"),
-        *ROOT.glob(".agents/skills/**/tools.md"),
+        *ROOT.glob(".agents/skills/**/*.md"),
+        *ROOT.glob(".agents/skills/**/*.yaml"),
+        *ROOT.glob(".cursor/rules/*mdc"),
+        *ROOT.glob("03 */Notion/*.md"),
+        *[
+            ROOT / name
+            for name in (
+                "README.md",
+                "CLAUDE.md",
+                "GEMINI.md",
+                "Start.ps1",
+                "启动.command",
+                "03 共用资源/Notion/执行细则.md",
+                "02 应用复刻与开发/全流程执行.md",
+                "tests/test_verified.py",
+            )
+        ],
         *ROOT.glob("02 */*.md"),
         *ROOT.glob("tests/test*.py"),
     ]
@@ -52,15 +69,84 @@ def installation():
     )
 
 
+INSTALL = Path(".local/rae-setup.json")
+
+
+def record_install(snapshot, browser, passed, count, skipped, failed):
+    project.safe(INSTALL)
+    previous = json.loads(INSTALL.read_bytes()) if INSTALL.exists() else {}
+    report = {"结论": "未验证"}
+    if previous.get("快照") == snapshot:
+        report = previous.get("浏览器", report)
+    if browser:
+        report = {
+            "通道": browser,
+            "结论": "失败"
+            if any(
+                test.startswith(("test_browser_fixture.", "test_first."))
+                for test in failed
+            )
+            else "通过"
+            if passed and not skipped
+            else "未验证"
+            if failed
+            else "失败",
+            "时间": time.time_ns(),
+        }
+    data = dict(
+        版本="6.0.1",
+        快照=snapshot,
+        方法=snapshot if passed else None,
+        本机自检通过=count,
+        跳过=skipped,
+        失败=failed,
+        浏览器=report,
+        范围="只证明本机方法及夹具。浏览器沿用同一快照最近一次专项结果。新会话、真实业务及其他设备分别实测。",
+    )
+    write(INSTALL, data)
+    write(Path(".local/rae-history") / (str(time.time_ns()) + ".json"), data)
+    return data
+
+
+@contextlib.contextmanager
+def single_writer():
+    # Kernel releases the lock after a crash. Keep one persistent inode.
+    lock = Path(".local/rae-writer")
+    project.safe(lock)
+    lock.parent.mkdir(exist_ok=True)
+    with lock.open("a+b") as f:
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                if f.tell() == 0:
+                    f.write(b"0")
+                    f.flush()
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            raise ValueError("写锁不可用，核实并发工作") from exc
+        yield
+
+
 def setup():
     s.require(sys.version_info >= (3, 11), "需要 Python 3.11+")
     s.require(shutil.which("git"), "需要 Git")
     snapshot = installation()
+    project.safe(INSTALL)
+    previous = json.loads(INSTALL.read_bytes()) if INSTALL.exists() else {}
+    write(INSTALL, {**previous, "方法": None, "状态": "自检未完成"})
     for mode in ["product", "build"]:
         out = subprocess.check_output(
             [
                 sys.executable,
                 "-B",
+                "-X",
+                "utf8",
                 ".agents/skills/rae-app-teardown/scripts/load.py",
                 mode,
             ]
@@ -81,18 +167,19 @@ def setup():
 
     suite = unittest.defaultTestLoader.discover("tests")
     result = unittest.TextTestRunner(stream=sys.stderr).run(suite)
-    s.require(
-        result.wasSuccessful() and result.testsRun > len(result.skipped),
-        "体系自检失败，修复后重新 setup",
+    browser = os.environ.get("RAE_BROWSER", "")
+    failed = [test.id() for test, _ in result.errors + result.failures]
+    skipped = [test.id() for test, _ in result.skipped]
+    count = result.testsRun - len(skipped) - len(failed)
+    passed = (
+        result.wasSuccessful()
+        and count > 0
+        and snapshot == installation()
+        and (not browser or not skipped)
     )
-    s.require(snapshot == installation(), "测试期间方法改变")
-    return dict(
-        版本=6,
-        方法=snapshot,
-        本机自检通过=result.testsRun - len(result.skipped),
-        跳过=[t.id() for t, _ in result.skipped],
-        范围="只证明本机方法及夹具。新会话自动调用、原版业务与其他设备分别实测。",
-    )
+    data = record_install(snapshot, browser, passed, count, skipped, failed)
+    s.require(passed, "自检未通过，请查看 .local/rae-setup.json，修复后重试")
+    return data
 
 
 def start(p, url, request):
@@ -127,6 +214,8 @@ def checks(p, f, n, prior, repair):
     runs = v.read(f, v.history(n)) if v.history(n) in f else []
     if runs and not runs[-1]["通过"]:
         s.filled(repair, "请用 --fix 说明上次失败的原因、修改和重测")
+    wanted = v.expected(f, n)
+    control = "不适用"
     with tempfile.TemporaryDirectory(prefix="rae-verify-") as tmp:
         base = Path(tmp)
         for name, body in f.items():
@@ -139,7 +228,7 @@ def checks(p, f, n, prior, repair):
         # No expected results, private data, previous state or shell command from a card.
         try:
             r = subprocess.run(
-                [sys.executable, "-B", path],
+                [sys.executable, "-B", "-X", "utf8", path],
                 cwd=base,
                 capture_output=True,
                 timeout=180,
@@ -148,28 +237,58 @@ def checks(p, f, n, prior, repair):
             code, stdout, stderr = r.returncode, r.stdout, r.stderr
         except subprocess.TimeoutExpired as e:
             code, stdout, stderr = 124, e.stdout or b"", e.stderr or b""
+    if n >= 5 and code == 0:
+        with tempfile.TemporaryDirectory(prefix="rae-control-") as tmp:
+            base = Path(tmp)
+            dest = base / path
+            dest.parent.mkdir(parents=True)
+            dest.write_bytes(f[path].encode())
+            try:
+                negative = subprocess.run(
+                    [sys.executable, "-B", "-X", "utf8", path],
+                    cwd=base,
+                    capture_output=True,
+                    timeout=30,
+                    stdin=subprocess.DEVNULL,
+                )
+                control = "不能通过"
+                if (
+                    negative.returncode == 0
+                    and json.loads(negative.stdout, object_pairs_hook=project.unique)
+                    == wanted
+                ):
+                    control = "仍通过，须检查是否真正运行本方产品"
+            except subprocess.TimeoutExpired:
+                control = "撤除成品后超时"
+            except (UnicodeError, ValueError):
+                control = "不能通过"
+    current = s.snapshot(p)
     s.require(
-        v.material(s.snapshot(p), n, prior) == stamp,
+        not s.held(current)
+        and v.judge(current, n - 1)[0] == v.judge(f, n - 1)[0]
+        and current.get(v.history(n)) == f.get(v.history(n))
+        and v.material(current, n, prior) == stamp,
         "运行时内容改变，丢弃陈旧结果后复核",
     )
     try:
         got = json.loads(stdout, object_pairs_hook=project.unique)
     except (UnicodeError, ValueError):
         got = None
-    wanted = v.expected(f, n)
-    ok = code == 0 and got == wanted
+    ok = code == 0 and got == wanted and (n == 4 or control == "不能通过")
     record = dict(
         版本=stamp,
         退出码=code,
         日志摘要=hashlib.sha256(stdout + b"\x00" + stderr).hexdigest(),
         实得=got if isinstance(got, dict) else None,
         通过=ok,
+        撤除成品=control,
         时间=time.time_ns(),
         修复=repair,
         复测自=s.digest(runs[-1]) if runs else "",
     )
     write(p / v.history(n), runs + [record])
     if not ok:
+        print(control, file=sys.stderr)
         print("先修复再运行同一测试，禁止修改期望以迎合实现。", file=sys.stderr)
         print(
             "实际",
@@ -210,7 +329,7 @@ def render(p, f, records):
         groups = {}
         for k, r in rows.items():
             groups[k] = {}
-            for kind in audit.KINDS:
+            for kind in (*audit.KINDS, "保存重开"):
                 new = kind == "新样本"
                 sample = (
                     v.read(f, v.card(6))["新样本"][k]
@@ -227,7 +346,8 @@ def render(p, f, records):
                 )
         write(p / audit.CASES, groups)
     write(p / s.DATA, rows)
-    project.render(p, rows)
+    coverage_note = (" · 原版未覆盖 " + str(v.gaps(f))) if n >= 2 and v.gaps(f) else ""
+    project.render(p, rows, f"· 阶段 {n}/7" + coverage_note)
 
 
 def prepare(p, f, records):
@@ -254,6 +374,15 @@ def advance(p, action, fix=""):
     records, reason = v.judge(f)
     n = len(records) + 1
     ok = True
+    if action == "next" and n <= 3:
+        try:
+            stamp = v.material(f, n, records[-1]["摘要"] if records else "")
+        except (TypeError, ValueError, KeyError, IndexError, AttributeError):
+            pass  # judge returns the exact missing requirement below
+        else:
+            write(p / v.review(n), {"摘要": stamp})
+            f = s.snapshot(p)
+            records, reason = v.judge(f)
     if action == "run":
         s.require(n in v.SCRIPTS, "当前无需执行，先用 next")
         ok = checks(p, f, n, records[-1]["摘要"], fix)
@@ -272,9 +401,11 @@ def advance(p, action, fix=""):
         if n in v.SCRIPTS:
             ans["脚本"] = v.SCRIPTS[n]
             ans["操作"] = "填写卡并审查脚本后执行 run；失败修复后追加 --fix 说明"
-    if n == 8:
+    if n == 8 and ans["有效阶段"] == 7:
         v.validate(f)
         ans["启动"] = v.read(f, v.card(5))["入口文件"]
+    if n == 8 and ans["有效阶段"] < 7:
+        ans["操作"] = "核查汇总后用 next 重新生成"
     return ans, ok
 
 
@@ -288,37 +419,28 @@ def main():
     parser.add_argument("--fix", default="")
     a = parser.parse_args()
     if a.action == "setup":
-        data = setup()
-        write(Path(".local/rae-setup.json"), data)
+        with single_writer():
+            data = setup()
         print(dump(data).decode())
         return
     s.require(a.name, "缺项目名称")
     p = project.folder(a.name)
     s.require(
-        p.name.split()[0] not in s.paused_projects(Path(s.BOARD_HOLDS).read_bytes()),
+        not s.paused(p.name, s.paused_projects(Path(s.BOARD_HOLDS).read_bytes())),
         "暂停中",
     )
-    if a.action == "status":
-        out, ok = advance(p, a.action)
-    else:
-        install = Path(".local/rae-setup.json")
+    with single_writer():
+        install = INSTALL
+        project.safe(install)
         s.require(
             install.exists()
             and json.loads(install.read_bytes()).get("方法") == installation(),
             "先执行 python3 -B rae.py setup",
         )
-        lock = Path(".local/rae-write.lock")
-        try:
-            lock.mkdir()
-        except FileExistsError:
-            raise ValueError("有写入者，先核实进程与状态")
-        try:
-            if a.action == "begin":
-                s.require(a.url, "缺链接")
-                start(p, a.url, a.request)
-            out, ok = advance(p, a.action, a.fix)
-        finally:
-            lock.rmdir()
+        if a.action == "begin":
+            s.require(a.url, "缺链接")
+            start(p, a.url, a.request)
+        out, ok = advance(p, a.action, a.fix)
     print(dump(out).decode())
     if not ok or a.action == "status" and (out["有效阶段"] != 7 or out["原版未覆盖"]):
         sys.exit(1)

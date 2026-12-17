@@ -31,7 +31,7 @@ def create(name, goal):
     stage.require(re.fullmatch(r'P[0-9]{3,} .+', name), '使用 project.py next 返回的编号，加空格和本方名称')
     stage.require(goal.strip() and '\n' not in goal and '\r' not in goal, '请给一行可共享的目标摘要')
     holds = stage.paused_projects(Path(stage.BOARD_HOLDS).read_bytes())
-    stage.require(code not in holds, '项目已暂停')
+    stage.require(not stage.paused(name,holds), '项目已暂停')
     for other in Path(BASE).glob('P*'):
         parts = other.name.split(maxsplit=1)
         if parts[0] == code or parts[1:] == [name.split(maxsplit=1)[1]]:
@@ -83,7 +83,7 @@ def version(files):
 
 def regression(name):
     p = folder(name)
-    stage.require(name.split()[0] not in stage.paused_projects(Path(stage.BOARD_HOLDS).read_bytes()), '暂停中')
+    stage.require(not stage.paused(name,stage.paused_projects(Path(stage.BOARD_HOLDS).read_bytes())), '暂停中')
     files = stage.snapshot(p)
     stage.require(not stage.held(files) and guidance(files)[0]>=4,'暂停或尚未通过技术验证')
     tests = p/'05 测试与验收'

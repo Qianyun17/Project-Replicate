@@ -45,7 +45,7 @@ def review_cases(files, rows):
         stamp = stamps[key] = stage.digest([key, spec, source, [stamps[k] for k in graph[key]]])
         group = cases.get(key, {})
         stage.require(isinstance(group, dict), key+' 样本须为对象')
-        for kind in KINDS:
+        for kind in KINDS + (("保存重开",) if "00 项目管理/执行/目标.json" in files else ()):
             case = group.get(kind)
             label = f'{key} {kind}'
             if not isinstance(case, dict):
@@ -79,7 +79,7 @@ def audit(name, base, terms):
     p = stage.folder(name)
     board = Path(stage.BOARD_HOLDS)
     stage.safe(board)
-    if p.name.split()[0] in stage.paused_projects(board.read_bytes()):
+    if stage.paused(p.name,stage.paused_projects(board.read_bytes())):
         return {'状态': '暂停，仅核对交接'}
     stage.require(p.is_dir(), '未找到项目')
     files = stage.snapshot(p)

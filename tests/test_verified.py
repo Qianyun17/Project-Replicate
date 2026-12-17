@@ -90,7 +90,12 @@ class RealRun(unittest.TestCase):
                 for k, i, o in zip(v.CASES, ["2", "x", "3"], ["20", "error", "30"])
             },
         )
-        self.put(2, 复查入口=["R1"], 功能={"F001": feature})
+        self.put(
+            2,
+            深拆={k: "依据 " + k for k in v.DEPTH},
+            复查入口=["R1"],
+            功能={"F001": feature},
+        )
         self.act()
         self.check(2)
         self.put(3, 方案={"F001": {k: "test " + k for k in v.spec.DESIGN}}, 裁决="通过")
@@ -177,3 +182,54 @@ class RealRun(unittest.TestCase):
         old = v.read(f, v.history(5))
         old[-1]["实得"]["F001"]["正常"] = "999"
         self.assertEqual(v.verdict({**f, v.history(5): json.dumps(old)})["有效阶段"], 4)
+
+    def test_review_chain_and_holds(self):
+        self.prepare()
+        self.put(1, 任务="新版本改变范围")
+        self.assertEqual(self.act("status")[0]["有效阶段"], 0)
+        self.assertEqual(self.act()[0]["有效阶段"], 1)
+        self.assertEqual(self.act()[0]["有效阶段"], 2)
+        self.assertEqual(self.act()[0]["有效阶段"], 3)
+        self.assertTrue(
+            stage.paused("My Units", stage.paused_projects('{"My Units":"暂停"}'))
+        )
+        self.assertTrue(stage.paused("p001 场记", {"P001"}))
+        self.assertFalse(stage.paused("My Units", {"My"}))
+
+    def test_empty_product_control(self):
+        self.prepare()
+        self.put(5, 入口文件=stage.CODE + "app.py")
+        (self.p / stage.CODE / "app.py").write_text("raise RuntimeError()")
+        self.script(
+            5, "print({'F001':{'正常':'20','异常恢复':'error','保存重开':'30'}})"
+        )
+        self.assertFalse(self.act("run")[1])
+        self.assertEqual(self.act("status")[0]["有效阶段"], 4)
+
+    def test_history_board_and_stale_output(self):
+        board = Path(rae.project.BOARD)
+        board.write_text("# 历史\n- 保留行\n")
+        self.finish()
+        self.assertIn("保留行", board.read_text())
+        self.assertIn("7/7", board.read_text())
+        f = self.old
+        self.assertLess(v.verdict({**f, audit.CASES: "{}"})["有效阶段"], 7)
+        for key, val in [("通过", False), ("复测自", "")]:
+            rows = v.read(f, v.history(5))
+            rows[-1][key] = val
+            self.assertEqual(
+                v.verdict({**f, v.history(5): json.dumps(rows)})["有效阶段"], 4
+            )
+        two = v.read(f, v.card(2))
+        two["深拆"].pop("09 功能全表")
+        with self.assertRaises(ValueError):
+            v.contract({**f, v.card(2): json.dumps(two)}, 2)
+
+    def test_browser_failure_not_erased(self):
+        for browser, ok in [("chrome", False), ("", True)]:
+            data = rae.record_install("one", browser, ok, 10, [], [])
+        self.assertEqual(data["浏览器"]["结论"], "失败")
+        self.assertEqual(data["方法"], "one")
+        self.assertEqual(
+            rae.record_install("two", "", True, 1, [], [])["浏览器"]["结论"], "未验证"
+        )
