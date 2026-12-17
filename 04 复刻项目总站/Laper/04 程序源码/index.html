@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="coast.svg">
+<title>Laper · 编剧工作台</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="core.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <button data-act="nav" class="mobile" aria-label="场景导航"><i data-icon="menu"></i></button>
+  <button class="brand" data-act="projects"><span class="logo"></span>Laper</button>
+  <button class="title" data-act="projects"><b id="title"></b><i data-icon="down"></i></button>
+  <nav id="modes"></nav>
+  <span id="state" role="status"></span>
+  <button data-act="export" class="primary"><i data-icon="out"></i>导出</button>
+  <button data-act="side" class="mobile" aria-label="创作面板"><i data-icon="star"></i></button>
+</header>
+<main>
+  <aside id="left"></aside>
+  <section id="desk">
+    <div id="tools"></div>
+    <div id="viewport"><article id="paper"></article></div>
+    <footer id="stats"></footer>
+  </section>
+  <aside id="right"><nav id="tabs"></nav><div id="panel"></div></aside>
+</main>
+<div id="shade" data-act="closeSide"></div>
+<dialog id="dialog"></dialog>
+<div id="toast" role="status"></div>
+<input type="file" id="importer" accept=".json,.txt,.fountain,.fdx" hidden>
+</body>
+</html>
