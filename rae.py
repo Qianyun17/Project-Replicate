@@ -89,7 +89,90 @@ BROWSER_TESTS = {"test_browser_fixture.Browser.test_local", "test_first.First.te
 INSTALL = Path(".local/rae-setup.json")
 
 
-def record_install(snapshot, browser, passed, count, skipped, failed):
+def grok_diagnostics(info):
+    def here(path, expected):
+        return (
+            bool(path)
+            and Path(path).is_absolute()
+            and expected.exists()
+            and expected.resolve().is_relative_to(ROOT)
+            and Path(path).exists()
+            and Path(path).samefile(expected)
+        )
+
+    trusted = info.get("projectTrusted") is True
+    correct = all(here(info.get(k), ROOT) for k in ("cwd", "projectRoot"))
+    instructions = any(
+        row.get("scope") == "project"
+        and row.get("fileType") == "agents_md"
+        and here(row.get("path"), ROOT / "AGENTS.md")
+        for row in info.get("projectInstructions", [])
+    )
+    names = {
+        "rae-app-build",
+        "rae-app-teardown",
+        "rae-business-analysis",
+        "rae-project-discovery",
+        "rae-project-orchestrator",
+    }
+    found = set()
+    for skill in info.get("skills", []):
+        source = skill.get("source") or {}
+        name = skill.get("name")
+        if (
+            name in names
+            and source.get("type") == "project"
+            and here(source.get("path"), ROOT / ".agents/skills" / name / "SKILL.md")
+        ):
+            found.add(name)
+    ready = trusted and correct and instructions and found == names
+    return dict(
+        客户端="Grok Build",
+        就绪=ready,
+        目录一致=correct,
+        原生信任=trusted,
+        项目指令=instructions,
+        项目技能=sorted(found),
+        缺失=sorted(names - found),
+        下一步="在本目录新开会话发目标链接并验证实际调用"
+        if ready
+        else "核对目录、来源、技能路径和原生信任提示。只有用户同意才在原生界面信任该目录。重跑 setup --client grok。",
+    )
+
+
+def client_report(client):
+    if not client:
+        return dict(
+            就绪=False,
+            结论="未验证。Grok Build 使用 setup --client grok。其他客户端另验项目指令、技能和新会话。",
+        )
+    binary = Path.home() / ".grok/bin" / ("grok.exe" if os.name == "nt" else "grok")
+    if not binary.is_file() or binary.resolve().is_relative_to(ROOT):
+        return dict(就绪=False, 结论="未找到本机官方 Grok Build，未验证客户端")
+    try:
+        raw = subprocess.run(
+            [str(binary), "inspect", "--json"],
+            cwd=ROOT,
+            timeout=30,
+            capture_output=True,
+            check=True,
+            stdin=subprocess.DEVNULL,
+        )
+        return grok_diagnostics(json.loads(raw.stdout))
+    except (
+        subprocess.SubprocessError,
+        OSError,
+        ValueError,
+        KeyError,
+        AttributeError,
+        TypeError,
+    ):
+        return dict(
+            就绪=False, 结论="客户端检查失败，核对 Grok Build 版本与 inspect 支持后重试"
+        )
+
+
+def record_install(snapshot, browser, passed, count, skipped, failed, client=None):
     project.safe(INSTALL)
     previous = json.loads(INSTALL.read_bytes()) if INSTALL.exists() else {}
     report = {"结论": "未验证"}
@@ -101,13 +184,15 @@ def record_install(snapshot, browser, passed, count, skipped, failed):
             status = "未验证"
         report = {"通道": browser, "结论": status, "时间": time.time_ns()}
     data = dict(
-        版本="6.0.1",
+        版本="6.1.0",
         快照=snapshot,
         方法=snapshot if passed else None,
         本机自检通过=count,
         跳过=skipped,
         失败=failed,
         浏览器=report,
+        客户端检查=client_report(client),
+        新会话="待实际触发验证",
         范围="只证明本机方法及夹具。浏览器沿用同一快照最近一次专项结果。新会话、真实业务及其他设备分别实测。",
     )
     write(INSTALL, data)
@@ -140,7 +225,7 @@ def single_writer():
         yield
 
 
-def setup():
+def setup(client=None):
     s.require(sys.version_info >= (3, 11), "需要 Python 3.11+")
     s.require(shutil.which("git"), "需要 Git")
     snapshot = installation()
@@ -186,7 +271,7 @@ def setup():
         and snapshot == installation()
         and set(skipped) == (set() if browser else BROWSER_TESTS)
     )
-    data = record_install(snapshot, browser, passed, count, skipped, failed)
+    data = record_install(snapshot, browser, passed, count, skipped, failed, client)
     s.require(passed, "自检未通过，请查看 .local/rae-setup.json，修复后重试")
     return data
 
@@ -228,7 +313,8 @@ def start(p, url, request):
             raise ValueError("已有项目，请核对 " + other.name)
     p.mkdir()
     write(
-        p / v.TARGET, dict(版本=6, 名称=p.name, 链接=url, 请求=request or "复刻 " + url)
+        p / v.TARGET,
+        dict(版本=6, 界面核验=1, 名称=p.name, 链接=url, 请求=request or "复刻 " + url),
     )
     for name in (s.CODE, "05 测试与验收", "02 技术设计", "01 产品需求"):
         (p / name).mkdir(exist_ok=True)
@@ -373,6 +459,8 @@ def render(p, f, records):
         write(p / audit.CASES, groups)
     write(p / s.DATA, rows)
     coverage_note = (" · 原版未覆盖 " + str(v.gaps(f))) if n >= 2 and v.gaps(f) else ""
+    if n >= 2 and v.ui_gaps(f):
+        coverage_note += " · 界面未覆盖 " + str(v.ui_gaps(f))
     project.render(p, rows, f"· 阶段 {n}/7" + coverage_note)
 
 
@@ -427,6 +515,14 @@ def advance(p, action, fix=""):
         if n in v.SCRIPTS:
             ans["脚本"] = v.SCRIPTS[n]
             ans["操作"] = "填写卡并审查脚本后执行 run；失败修复后追加 --fix 说明"
+    if n == 5 and v.kind(f) == "网页":
+        ans["界面要求"] = (
+            "交付可本地打开的真实页面。页面文件填 04 程序源码 下的 HTML 相对路径，动态渲染可用 05 测试与验收/渲染页面.html 脱敏快照。必须有可用控件及实际处理逻辑。"
+        )
+    if n == 6 and v.kind(f) in v.VISUAL:
+        ans["界面要求"] = (
+            "逐个 P0 在两端使用正常样本。记录操作前、操作后、重开结果；不能操作留空，严禁代填实测。继续其他独立验证。"
+        )
     if n == 8 and ans["有效阶段"] == 7:
         v.validate(f)
         ans["启动"] = v.read(f, v.card(5))["入口文件"]
@@ -441,13 +537,16 @@ def main():
     parser.add_argument("action", choices=["setup", "begin", "status", "next", "run"])
     parser.add_argument("name", nargs="?")
     parser.add_argument("url", nargs="?")
+    parser.add_argument("--client", choices=["grok"])
     parser.add_argument("--request")
     parser.add_argument("--fix", default="")
     a = parser.parse_args()
     if a.action == "setup":
         with single_writer():
-            data = setup()
+            data = setup(a.client)
         print(dump(data).decode())
+        if a.client and not data["客户端检查"]["就绪"]:
+            sys.exit(2)
         return
     s.require(a.name, "缺项目名称")
     p = project.folder(a.name)
@@ -468,7 +567,11 @@ def main():
             start(p, a.url, a.request)
         out, ok = advance(p, a.action, a.fix)
     print(dump(out).decode())
-    if not ok or a.action == "status" and (out["有效阶段"] != 7 or out["原版未覆盖"]):
+    if (
+        not ok
+        or a.action == "status"
+        and (out["有效阶段"] != 7 or out["原版未覆盖"] or out["界面未覆盖"])
+    ):
         sys.exit(1)
 
 

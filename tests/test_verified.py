@@ -70,7 +70,12 @@ class RealRun(unittest.TestCase):
         self.old = now
 
     def prepare(self):
-        self.put(1, 入口={"R1": dict(路径="/units", 行为="换算", 证据="手动操作")})
+        self.put(
+            1,
+            产品形态="命令行",
+            形态依据="命令行单位换算夹具",
+            入口={"R1": dict(路径="/units", 行为="换算", 证据="手动操作")},
+        )
         self.act()
         self.check(1)
         feature = {k: "fixture " + k for k in v.spec.FIELDS}

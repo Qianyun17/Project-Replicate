@@ -1,6 +1,7 @@
 """Deterministic evidence checks. No subprocesses, network, filesystem or model calls."""
 
 import json
+from html.parser import HTMLParser
 import re
 from pathlib import PurePosixPath
 from project import unique, DATA, HAND
@@ -139,10 +140,82 @@ def coverage(one, two):
     return base
 
 
+VISUAL = ("网页", "桌面", "移动")
+DOM = "05 测试与验收/渲染页面.html"
+
+
+def kind(files):
+    return read(files, card(1)).get("产品形态", "未核定")
+
+
+class Controls(HTMLParser):
+    interactive = False
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if (
+            "hidden" in a
+            or "disabled" in a
+            or a.get("aria-disabled") == "true"
+            or str(a.get("type", "")).lower() == "hidden"
+        ):
+            return
+        if (
+            tag in ("button", "input", "textarea", "select", "canvas")
+            or a.get("contenteditable") in ("", "true", "plaintext-only")
+            or a.get("role") in ("button", "textbox", "combobox", "slider")
+            or (tag == "a" and a.get("href"))
+        ):
+            self.interactive = True
+
+
+def check_page(html):
+    parser = Controls()
+    parser.feed(html)
+    parser.close()
+    s.require(
+        parser.interactive, "网页缺可操作控件。纯文字、接口和标题不能代替应用界面"
+    )
+
+
+def ui_gaps(files):
+    form = kind(files)
+    if form == "未核定":
+        return ["未核定产品形态，补齐阶段1"]
+    if form not in VISUAL:
+        return []
+    evidence = read(files, card(6)).get("界面对照", {}) if card(6) in files else {}
+    missing = []
+    for k, item in read(files, card(2))["功能"].items():
+        if item["优先级"] != "P0":
+            continue
+        try:
+            row = evidence[k]
+            strings(row, ["操作", "输入"])
+            s.require(row["输入"] == item["样本"]["正常"]["输入"], "对照输入不一致")
+            fields = ["操作前", "操作后", "重开"]
+            for side in ("原版", "本方"):
+                strings(row[side], fields)
+                s.require(row[side]["操作前"] != row[side]["操作后"], "未证明操作效果")
+            s.require(
+                all(row["原版"][f] == row["本方"][f] for f in fields[1:]),
+                "结果或重开状态不一致",
+            )
+        except (ValueError, TypeError, KeyError, AttributeError):
+            missing.append(k)
+    return missing
+
+
 def template(n, files):
     a = dict.fromkeys(FIELDS[n].split(), "")
     if n == 1:
-        a.update(入口={"R001": dict.fromkeys(["路径", "行为", "证据"], "")})
+        a.update(
+            产品形态="网页"
+            if target(files)["链接"].startswith(("https://", "http://"))
+            else "未核定",
+            形态依据="",
+            入口={"R001": dict.fromkeys(["路径", "行为", "证据"], "")},
+        )
     if n == 2:
         one = read(files, card(1))
         a.update(深拆=dict.fromkeys(DEPTH, ""), 复查入口=[], 排除={}, 功能={})
@@ -186,12 +259,25 @@ def template(n, files):
         )
     if n == 5:
         a.update(入口文件="")
+        if kind(files) == "网页":
+            a.update(页面文件="")
     if n == 6:
         a.update(
             新样本={
                 k: dict(输入="", 预期="", 依据="") for k in read(files, card(2))["功能"]
             }
         )
+        if kind(files) in VISUAL:
+            a["界面对照"] = {
+                k: dict(
+                    输入=item["样本"]["正常"]["输入"],
+                    操作="",
+                    原版=dict(操作前="", 操作后="", 重开=""),
+                    本方=dict(操作前="", 操作后="", 重开=""),
+                )
+                for k, item in read(files, card(2))["功能"].items()
+                if item["优先级"] == "P0"
+            }
     if n == 7:
         a.update(重开预期="")
     return a
@@ -202,6 +288,12 @@ def contract(files, n):
     a = objects(read(files, card(n)), card(n))
     strings(a, FIELDS[n].split())
     if n == 1:
+        if t.get("界面核验") or "产品形态" in a:
+            s.require(
+                a.get("产品形态") in (*VISUAL, "命令行", "接口", "库"),
+                "产品形态须按原版填网页、桌面、移动、命令行、接口或库",
+            )
+            strings(a, ["形态依据"])
         for v in objects(a.get("入口"), "入口").values():
             strings(v, ["路径", "行为", "证据"])
         s.require(
@@ -233,6 +325,17 @@ def contract(files, n):
             for r in p.values():
                 strings(r, ["输入", "预期"])
         if n == 5:
+            if kind(files) == "网页":
+                strings(a, ["页面文件"])
+                page = a["页面文件"]
+                s.require(
+                    (page.startswith(s.CODE) or page == DOM)
+                    and page.endswith((".html", ".htm"))
+                    and ".." not in PurePosixPath(page).parts
+                    and page in files,
+                    "缺少实际网页或渲染页面",
+                )
+                check_page(files[page])
             strings(a, ["入口文件"])
             path = a["入口文件"]
             s.require(
@@ -307,6 +410,8 @@ def material(files, n, prior):
         pins[path] = files[path]
         if n >= 5:
             pins.update(s.sources(files))
+        if n == 5 and a.get("页面文件") == DOM:
+            pins[DOM] = files[DOM]
         if n == 6:
             pins.update(
                 {
@@ -383,16 +488,29 @@ def verdict(files):
         except (KeyError, ValueError, IndexError, TypeError, AttributeError) as error:
             n, why = 5, "证据汇总不符，核查后 next · " + str(error)
     missing = gaps(files) if n >= 2 else []
+    ui = ui_gaps(files) if n >= 2 else []
     status = (
         "执行中"
         if n < 7
-        else ("本方通过，原版仅部分核实" if missing else "约定样本对照与交付通过")
+        else (
+            "部分通过，界面对照未完成"
+            if ui
+            else "部分通过，原版未完整实测"
+            if missing
+            else "约定样本对照与交付通过"
+        )
     )
     return {
         "有效阶段": n,
         "状态": status,
-        "下一步": why or "报告实测范围、排除及未验项",
+        "下一步": why
+        or (
+            "补做原版与成品实操，将失败项修复后回到最早变动阶段重测，未实测禁止交付为成功"
+            if ui or missing
+            else "报告实测范围、排除及未验项"
+        ),
         "原版未覆盖": missing,
+        "界面未覆盖": ui,
     }
 
 
