@@ -3,6 +3,10 @@ name: rae-app-teardown
 description: RAE 父目录和四个方向共用的 Notion 读取入口。应用选题、研究、拆解、复刻判断与已授权验收时使用。普通问答和无关代码工作无需启动。
 ---
 
+## 6.0 当前入口
+
+仅在具有 rae.py 的 Project Replicate 专用工作区，“复刻 + 名称或链接”或单独的目标应用链接直接进入开发模式；配置本仓库、局部问答、仅拆解及停止项目除外。先读根目录 AGENTS.md 和 02 应用复刻与开发/全流程执行.md，以 rae.py 的实际证据推进。安装和改版先 setup；查重后 begin，接手 next，逐次填当前卡并 next 或审查驱动后 run，失败修复用 run --fix，再用 status 重核。主控在当前轮持续推进，不让用户逐步发令。旧的路径、手填 finish 和数字进度不能认定成功。明文权限、暂停、审阅和内容质量要求持续适用。
+
 # RAE 统一入口
 
 ## 先选模块，再执行
@@ -11,7 +15,7 @@ description: RAE 父目录和四个方向共用的 Notion 读取入口。应用�
 
 实际业务先核停止标记，再按下方入口读取实时规则。纯方法演练或用户限定材料时只分析给定信息，注明未进行实时业务核验。记录任务、所读页面和时间、实际工具结果、跳过原因、限制及下一步，简短任务留在聊天。入口或工具缺失只影响依赖步骤。技能索引见 [05 Skills 与自动执行规则](https://app.notion.com/p/43969e23df9f81a988f5fedb3d98a4b0)。
 
-明确要求开发、继续搭建或交付自己的复刻版时，先读[项目主控](../rae-project-orchestrator/SKILL.md)，再转入 [应用复刻开发](../rae-app-build/SKILL.md) 及其交接规则。单纯判断不启动构建。
+明确开发后，先完整执行适用的原版深拆，锁定所有入口、已有方案、P0、原样本和无法实测项，并独立复查遗漏，再读[项目主控](../rae-project-orchestrator/SKILL.md)，再转入 [应用复刻开发](../rae-app-build/SKILL.md) 及其交接规则。单纯判断不启动构建。
 
 ## 产品到决策
 
@@ -41,5 +45,5 @@ description: RAE 父目录和四个方向共用的 Notion 读取入口。应用�
 
 ## 本机核对
 
-解析本文件真实路径，技能目录向上三级为 RAE 根目录。用根目录的 规则中控/工作流.py sources --workspace "$PWD" --stage deep_dive 查询入口，方案、实施和验收阶段分别用 plan、implementation、verification。已有产品可加 --product 真实路径。脚本只定位，不联网。没有 Shell 时按真实目录和上面的 Notion 链接直接查阅。
+独立仓库没有规则中控目录时，直接读随仓库方法与适用 Notion，按全流程执行页检查。仅在 RAE 主目录解析本文件真实路径，技能目录向上三级为 RAE 根目录。用根目录的 规则中控/工作流.py sources --workspace "$PWD" --stage deep_dive 查询入口，方案、实施和验收阶段分别用 plan、implementation、verification。已有产品可加 --product 真实路径。脚本只定位，不联网。没有 Shell 时按真实目录和上面的 Notion 链接直接查阅。
 交付前按范围运行根目录 规则中控/检查.py，核对真实来源、产物和限制。只读任务在聊天中留证。结构通过不等于业务通过。技术程序与最新 Notion 不一致时报告差异，规则以 Notion 为准，不能自行降低门槛。

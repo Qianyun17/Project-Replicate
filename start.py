@@ -48,6 +48,8 @@ def doctor():
                     *ROOT.glob('02 */*.md'), ROOT/'AGENTS.md', ROOT/'start.py', ROOT/'.agents/skills/rae-app-teardown/scripts/load.py',
                     ROOT/'启动.command', ROOT/'Start.ps1', *ROOT.glob('03 */可复用资产.json'),
                     *ROOT.glob('03 */项目模板/*.json')])
+    if (ROOT/'rae.py').is_file():
+        paths += [ROOT/'rae.py']
     digest = hashlib.sha256()
     for path in paths:
         digest.update(path.relative_to(ROOT).as_posix().encode()+b'\0'+path.read_bytes()+b'\0')
@@ -56,11 +58,11 @@ def doctor():
         browser = webbrowser.get().name
     except webbrowser.Error:
         browser = '未识别，请使用系统浏览器打开启动时显示的地址'
-    return {'版本':'5.1-MVP', '系统':platform.system(),'Python':platform.python_version(),
+    return {'版本':'6.0', '系统':platform.system(),'Python':platform.python_version(),
             '本机命令（不代表登录）':tools,'浏览器':browser,'方法摘要':digest.hexdigest(),
             '提交':tool('git','rev-parse','HEAD'),'经验':list(catalog(ROOT)),
             '暂停':stage.paused_projects(Path(stage.BOARD_HOLDS).read_bytes()),
-            '应用':sorted(p.name for p in Path(BASE).glob('P*') if p.is_dir()),
+            '应用':sorted(p.name for p in Path(BASE).glob('*') if p.is_dir() and (p/DATA).is_file()),
             '提示':'模型、Notion、GitHub 授权由当前 AI 核实，缺 Git 时用官网下载的 ZIP。按目标项目选择依赖。'}
 
 

@@ -1,0 +1,179 @@
+"""Black-box checks with a local, deterministic product and independent oracles."""
+
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / ".agents/skills/rae-app-build/scripts"))
+import stage
+import audit
+import replicate
+
+
+class Regressions(unittest.TestCase):
+    def test_negative_verdict(self):
+        import test_workflow as w
+
+        f = w.through_four()
+        prior = stage.progress(f)[2]["摘要"]
+        with self.assertRaises(ValueError):
+            stage.token(f, 4, prior, "技术验证失败")
+
+    def test_input_drift(self):
+        a = json.loads((ROOT / "02 应用复刻与开发/功能模板.json").read_text())
+        for key in "来源 输入 输出 异常 恢复".split():
+            b = {**a, "F001": {**a["F001"], key: "changed"}}
+            self.assertIn("F002", audit.changes(a, b)[1])
+
+    def test_legacy_not_certified(self):
+        import test_workflow as w
+
+        self.assertIn("未认证", replicate.guidance(w.through_seven())[1])
+
+
+sys.path.insert(0, str(ROOT))
+import rae
+import verified as v
+import os
+import contextlib
+import io
+
+
+class RealRun(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.addCleanup(os.chdir, Path.cwd())
+        os.chdir(temp.name)
+        self.p = stage.folder("Units")
+        rae.start(self.p, "https://example.invalid/units", None)
+        self.old = {}
+        self.act()
+
+    def act(self, action="next", fix=""):
+        with contextlib.redirect_stderr(io.StringIO()):
+            return rae.advance(self.p, action, fix)
+
+    def put(self, n, **updates):
+        path = self.p / v.card(n)
+        a = json.loads(path.read_bytes())
+        a.update({k: "fixture " + k for k in v.FIELDS[n].split()})
+        a.update(updates)
+        rae.write(path, a)
+
+    def check(self, n):
+        now = stage.snapshot(self.p)
+        self.assertEqual(stage.transition(self.old, now), n)
+        self.old = now
+
+    def prepare(self):
+        self.put(1, 入口={"R1": dict(路径="/units", 行为="换算", 证据="手动操作")})
+        self.act()
+        self.check(1)
+        feature = {k: "fixture " + k for k in v.spec.FIELDS}
+        feature.update(
+            来源="原始工具",
+            原版版本="1",
+            原版依据="演算记录",
+            入口="R1",
+            优先级="P0",
+            证据等级="实测",
+            方式="自研",
+            决策="保留",
+            质量标准="单位准确",
+            模型=False,
+            样本={
+                k: dict(输入=i, 预期=o, 依据="原工具对照")
+                for k, i, o in zip(v.CASES, ["2", "x", "3"], ["20", "error", "30"])
+            },
+        )
+        self.put(2, 复查入口=["R1"], 功能={"F001": feature})
+        self.act()
+        self.check(2)
+        self.put(3, 方案={"F001": {k: "test " + k for k in v.spec.DESIGN}}, 裁决="通过")
+        self.act()
+        self.check(3)
+        self.put(4, 探针={"F001": dict(输入="7", 预期="70")})
+        self.script(4, "print({'F001':str(7*10)})")
+        self.act("run")
+        self.check(4)
+
+    def script(self, n, code):
+        (self.p / v.SCRIPTS[n]).write_text(
+            "import json,sys\nsys.path.insert(0,'04 程序源码')\nsay=lambda x:print(json.dumps(x,ensure_ascii=False))\n"
+            + code.replace("print(", "say("),
+            encoding="utf8",
+        )
+
+    def finish(self):
+        self.prepare()
+        self.put(5, 入口文件=stage.CODE + "app.py")
+        app = self.p / stage.CODE / "app.py"
+        app.write_text("def units(x):return str(int(x)*11) if x.isdigit() else 'error'")
+        self.script(
+            5,
+            "from app import units\nprint({'F001':{k:units(i) for k,i in zip(('正常','异常恢复','保存重开'),['2','x','3'])}})",
+        )
+        self.assertFalse(self.act("run")[1])
+        self.assertEqual(self.act("status")[0]["有效阶段"], 4)
+        app.write_text(app.read_text().replace("*11", "*10"))
+        with self.assertRaises(ValueError):
+            self.act("run")
+        self.assertTrue(self.act("run", "修正换算倍率，重跑原输入")[1])
+        self.check(5)
+        self.put(6, 新样本={"F001": dict(输入="5", 预期="50", 依据="新例")})
+        self.script(6, "from app import units\nprint({'F001':units('5')})")
+        self.act("run")
+        self.check(6)
+        for path in v.DOCS:
+            p = self.p / path
+            p.write_text(
+                p.read_text(encoding="utf8").replace(
+                    "待填写", "fixture 使用说明与依据"
+                ),
+                encoding="utf8",
+            )
+        self.put(7, 重开预期="90")
+        self.script(7, "from app import units\nprint({'重开':units('9')})")
+        self.act("run")
+        self.check(7)
+
+    def test_repair_resume_and_drift(self):
+        self.finish()
+        self.assertEqual(self.act("status")[0]["有效阶段"], 7)
+        f = self.old
+        for path, n in [(stage.CODE + "app.py", 4), (v.SCRIPTS[6], 5), (v.DOCS[0], 6)]:
+            self.assertEqual(v.verdict({**f, path: f[path] + " "})["有效阶段"], n)
+        with self.assertRaises(ValueError):
+            stage.progress({**f, audit.CASES: "{}"})
+        r = v.read(f, v.history(5))
+        self.assertEqual([a["通过"] for a in r], [False, True])
+        with self.assertRaises(ValueError):
+            stage.progress({**f, v.history(5): json.dumps(r[:1])})
+        self.assertFalse(audit.review_cases(f, stage.parse(f[stage.DATA]))[1])
+
+    def test_hidden_feature_and_rejected_plan(self):
+        self.prepare()
+        f = self.old
+        a = v.read(f, v.card(1))
+        a["入口"]["R2"] = dict(路径="/hidden", 行为="历史", 证据="帮助说明")
+        b = v.read(f, v.card(2))
+        b["复查入口"].append("R2")
+        with self.assertRaisesRegex(ValueError, "遗漏"):
+            v.coverage(a, b)
+        self.put(3, 裁决="拒绝")
+        self.assertEqual(self.act("status")[0]["有效阶段"], 2)
+
+    def test_repeated_sample_and_forged_receipt(self):
+        self.finish()
+        f = self.old
+        new = v.read(f, v.card(6))
+        new["新样本"]["F001"]["输入"] = "2"
+        with self.assertRaisesRegex(ValueError, "重复样本"):
+            v.contract({**f, v.card(6): json.dumps(new)}, 6)
+        old = v.read(f, v.history(5))
+        old[-1]["实得"]["F001"]["正常"] = "999"
+        self.assertEqual(v.verdict({**f, v.history(5): json.dumps(old)})["有效阶段"], 4)

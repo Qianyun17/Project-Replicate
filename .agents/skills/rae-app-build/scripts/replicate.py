@@ -20,7 +20,7 @@ NEXT = (
     '按依赖实现本方功能，补失败复现测试和联调，复修后重跑',
     '独立复测新样本、异常恢复、重开和导出，核实逐项证据',
     '核对启动、备份和维护，独立复核后填写复盘与交接',
-    '已记录交付，维护前对照基线检查需求、版本和失效证据',
+    '旧版记录未认证，先核对原版差异、回归样本并按 6.0 复验',
 )
 LOG = Path('.local/replication')
 
@@ -47,6 +47,10 @@ def create(name, goal):
 
 
 def guidance(files):
+    import verified
+    if verified.is_current(files):
+        result=verified.verdict(files)
+        return result['有效阶段'], result['状态']+' · '+result['下一步']
     records = stage.read_json(files, stage.STATE)['完成'] if stage.STATE in files else []
     stage.require(isinstance(records, list) and len(records)<=7, '阶段记录无效')
     for n in range(1,len(records)+1):

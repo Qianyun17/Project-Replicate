@@ -146,10 +146,14 @@ def inspect_stage(files,n,legacy=False):
 
 
 def token(files, n, prior, result, legacy=False):
+    if not legacy:
+        require(not re.search(r'失败|未通过|未达标|未验证|不通过|阻塞|部分通过|未完成|^fail',result,re.I),'失败或未验证不得登记完成')
     return digest([n,prior,inspect_stage(files,n,legacy),filled(result,'阶段结论')])
 
 
 def progress(files):
+    import verified
+    if verified.is_current(files):return verified.validate(files)
     state=read_json(files,STATE) if STATE in files else {'完成':[]}
     records=state['完成']
     require(isinstance(records,list) and len(records)<=7,'阶段记录格式错误')
@@ -166,6 +170,9 @@ def transition(before,after,paused=False):
         require(all(before.get(k) == after.get(k) for k in set(before)|set(after)
                     if k == STATE or not k.startswith('00 项目管理/')),
                 '已暂停，仅可同步管理记录，恢复须先单独核实授权')
+    import verified
+    if verified.is_current(before) or verified.is_current(after):
+        return verified.transition(before,after)
     old=progress(before)
     new=progress(after)
     require(len(new)<=len(old)+1 and new[:len(old)]==old[:len(new)],'每次只能通过当前阶段，重做须先退回')
@@ -206,6 +213,7 @@ def snapshot(p,ref=None):
         return {str(Path(f).relative_to(p)):git('show',ref+':'+f).decode() for f in names if f}
     files={}
     for f in p.rglob('*'):
+        require(not f.is_symlink(), "不跟随项目内符号链接")
         if f.is_file() and f.name!='.DS_Store' and '__pycache__' not in f.parts:
             safe(f)
             files[str(f.relative_to(p))]=f.read_bytes().decode()
@@ -232,6 +240,14 @@ def main():
         if args.action == 'status':
             return
         raise ValueError('暂停中')
+    import verified
+    if verified.is_current(files):
+        require(args.action=='status','6.0 项目用 rae.py next / run')
+        print(json.dumps(verified.verdict(files),ensure_ascii=False))
+        progress(files)
+        return
+    if args.action=='finish':
+        raise ValueError('旧记录仅保留历史，按 6.0 迁移指引复验，不能凭文字 finish')
     if args.action=='review':
         review_status()
         stamp=proposal(files,parse(files[DATA]))
@@ -261,7 +277,7 @@ def main():
         (p/STATE).write_text(data,encoding='utf8')
         print('已写入本地阶段记录，待审阅同步')
         return
-    print('已核对',len(records),'当前工作',STEPS[len(records)] if len(records)<7 else '已交付')
+    print('已核对',len(records),'当前工作',STEPS[len(records)] if len(records)<7 else '旧版阶段记录，未认证')
     if len(records)<7:
         inspect_stage(files,len(records)+1)
         print('材料结构齐备，主控仍须核实事实和授权')
