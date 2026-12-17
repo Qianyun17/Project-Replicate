@@ -66,3 +66,13 @@ class Flow(unittest.TestCase):
         k=complete({**{p:document(v) for p,v in s.DOCS.items()},**j},7)
         self.assertEqual(s.transition(j,k),7)
         with self.assertRaises(ValueError):s.progress({**k,s.CODE+'app.py':'print(2)'})
+
+    def test_pull_request_regression(self):
+        # Same shape as the rejected public PR, plus a valid first-stage change.
+        path=s.CODE+'probe.py'
+        with self.assertRaisesRegex(ValueError,'技术验证前'):
+            s.transition({}, {path:'# synthetic probe'})
+        with self.assertRaisesRegex(ValueError,'技术验证前'):
+            s.transition(self.f,{**complete(self.f,3),path:'print(1)'})
+        first={'00 项目管理/接手核对.md':self.f['00 项目管理/接手核对.md']}
+        self.assertEqual(s.transition({},complete(first,1)),1)
