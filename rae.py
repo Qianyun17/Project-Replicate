@@ -187,9 +187,26 @@ def ui_tools():
     )
 
 
+def environment():
+    def git(*args):
+        if not shutil.which("git"):
+            return ""
+        result = subprocess.run(["git", *args], cwd=ROOT, capture_output=True)
+        return result.stdout.decode(errors="replace").strip() if not result.returncode else ""
+
+    local = git("rev-parse", "--show-toplevel")
+    here = bool(local) and Path(local).resolve() == ROOT
+    official = here and git("remote", "get-url", "origin") == "https://github.com/Qianyun17/Project-Replicate.git"
+    return dict(Python=sys.version.split()[0], Git=git("--version"),
+                提交=git("rev-parse", "HEAD") if here else "",
+                来源="官方地址，远端提交另核" if official else "待核",
+                宿主自动加载="待新会话实测")
+
+
 def record_install(snapshot, browser, passed, count, skipped, failed, client=None):
     project.safe(INSTALL)
     previous = json.loads(INSTALL.read_bytes()) if INSTALL.exists() else {}
+    previous = previous.get("上次浏览器记录", previous)
     report = {"结论": "未验证"}
     if previous.get("快照") == snapshot:
         report = previous.get("浏览器", report)
@@ -199,7 +216,9 @@ def record_install(snapshot, browser, passed, count, skipped, failed, client=Non
             status = "未验证"
         report = {"通道": browser, "结论": status, "时间": time.time_ns()}
     data = dict(
-        版本="6.2.0",
+        版本="6.3.0",
+        状态="方法自检通过" if passed else "自检失败",
+        环境=environment(),
         快照=snapshot,
         方法=snapshot if passed else None,
         本机自检通过=count,
@@ -245,14 +264,34 @@ def single_writer():
 
 
 def setup(client=None):
-    s.require(sys.version_info >= (3, 11), "需要 Python 3.11+")
-    s.require(shutil.which("git"), "需要 Git")
-    snapshot = installation()
     project.safe(INSTALL)
     previous = json.loads(INSTALL.read_bytes()) if INSTALL.exists() else {}
-    write(INSTALL, {**previous, "方法": None, "状态": "自检未完成"})
+    pending = {"版本": "6.3.0", "方法": None, "状态": "自检未完成"}
+    previous = previous.get("上次浏览器记录", previous)
+    if previous.get("快照") and previous.get("浏览器"):
+        pending["上次浏览器记录"] = {"快照": previous["快照"], "浏览器": previous["浏览器"]}
+    write(INSTALL, pending)
+    try:
+        return run_setup(client)
+    except Exception as error:
+        # Retain detailed test failures if the suite already wrote its report.
+        if json.loads(INSTALL.read_bytes()) == pending:
+            failed = {**pending, "状态": "自检失败", "原因": str(error)}
+            write(INSTALL, failed)
+            write(INSTALL.parent / "rae-history" / (str(time.time_ns()) + ".json"), failed)
+        raise
+
+
+def run_setup(client):
+    s.require(sys.version_info >= (3, 11), "需要 Python 3.11+")
+    s.require(shutil.which("git"), "需要 Git")
+    with tempfile.TemporaryFile(dir=ROOT) as probe:
+        probe.write(b"rae")
+        probe.seek(0)
+        s.require(probe.read() == b"rae", "目录读写失败")
+    snapshot = installation()
     release(snapshot)
-    for mode in ["product", "build"]:
+    for mode in ["product", "both", "build"]:
         out = subprocess.check_output(
             [
                 sys.executable,
@@ -264,7 +303,8 @@ def setup(client=None):
             ]
         )
         names = ["rae-app-teardown"] + (
-            ["rae-project-orchestrator", "rae-app-build"] if mode == "build" else []
+            ["rae-project-orchestrator", "rae-app-build"] if mode == "build" else
+            ["rae-project-discovery", "rae-business-analysis"] if mode == "both" else []
         )
         s.require(
             out.decode().rstrip().endswith("RAE loaded: " + " ".join(names)),
