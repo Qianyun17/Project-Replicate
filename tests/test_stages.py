@@ -34,6 +34,16 @@ class Flow(unittest.TestCase):
             dict(厂商=i,模型='测试',回执='fixture-'+i,方案摘要=stamp,发现='样例',依据='样例',建议='样例',主控处理='采纳',理由='测试') for i in 'AB'])
         self.f[s.REVIEW]=json.dumps(self.r)
 
+    def test_pause(self):
+        note='00 项目管理/接手核对.md'
+        start={note:self.f[note]}
+        for files in ({**start,s.HOLD:'暂停'},{note:start[note]+'用户明确暂停，禁止继续开发'}):
+            with self.assertRaisesRegex(ValueError,'已暂停'):
+                s.transition(files,complete(files,1))
+        self.assertEqual(s.transition(start,{**start,s.HOLD:'暂停'}),0)
+        with self.assertRaisesRegex(ValueError,'已暂停'):
+            s.transition(start,complete(start,1),True)
+
     def test_skip(self):
         with self.assertRaises(ValueError):s.transition({},self.f)
         with self.assertRaises(ValueError):s.transition(self.f,{**self.f,s.CODE+'app.py':'print(1)'})
@@ -66,6 +76,15 @@ class Flow(unittest.TestCase):
         docs = {**{p:document(v) for p,v in s.DOCS.items()},**j}
         with self.assertRaisesRegex(ValueError,'流程复盘'):
             s.transition(j,complete(docs,7))
+        with self.assertRaisesRegex(ValueError,'流程复盘'):
+            s.inspect_stage(docs,7)
+        old=json.loads(j[s.STATE])['完成']
+        stamp=s.token(docs,7,old[-1]['摘要'],'旧版',legacy=True)
+        old.append(dict(阶段=7,结论='旧版',摘要=stamp))
+        legacy={**docs,s.STATE:json.dumps(dict(完成=old))}
+        self.assertEqual(len(s.progress(legacy)),7)
+        with self.assertRaisesRegex(ValueError,'流程复盘'):
+            s.transition(j,legacy)
         k=complete({**docs,s.REPORT:document(s.FIELDS)},7)
         with self.assertRaises(ValueError):
             s.progress({**k,s.REPORT:document(s.FIELDS)+'改动'})
