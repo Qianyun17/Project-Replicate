@@ -20,7 +20,20 @@ class SetupRecovery(unittest.TestCase):
             self.assertNotIn("本机自检通过", pending)
             self.assertNotIn("失败", pending)
             self.assertEqual(pending["状态"], "自检失败")
-            self.assertIn("需要 Git", pending["原因"])
+            for term in ("需要 Git", "git-scm.com/downloads", "原文件夹", "继续安装", "复查"):
+                self.assertIn(term, pending["原因"])
+
+    def test_write_denied_before_receipt(self):
+        import contextlib
+        import io
+        error = io.StringIO()
+        with patch("sys.argv", ["rae.py", "setup"]), patch.object(
+            rae, "single_writer", side_effect=PermissionError("fixture")
+        ), contextlib.redirect_stderr(error):
+            with self.assertRaises(PermissionError):
+                rae.main()
+        for term in ("打开文件夹", "仅允许该目录", "继续安装", "自检"):
+            self.assertIn(term, error.getvalue())
 
     def test_drift_separates_previous_browser_and_results(self):
         with tempfile.TemporaryDirectory() as directory:
