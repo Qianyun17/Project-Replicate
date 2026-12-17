@@ -723,7 +723,7 @@ def guide(f, records, ans, name):
 def main():
     os.chdir(ROOT)
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["setup", "begin", "status", "next", "run"])
+    parser.add_argument("action", choices=["update-check", "setup", "begin", "status", "next", "run"])
     parser.add_argument("name", nargs="?")
     parser.add_argument("url", nargs="?")
     parser.add_argument("--client", choices=["grok"])
@@ -738,6 +738,17 @@ def main():
     s.require(
         a.action == "status" or a.grok_events is None, "只有 status 可以核对外部会话"
     )
+    if a.action == "update-check":
+        import update_check
+        s.require(a.name in ("before", "ready", "trial", "final", "rollback"), "指定更新检查步骤")
+        try:
+            result = update_check.check(sys.modules[__name__], a.name, a.url)
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            raise ValueError(f"更新检查不确定，保留原目录，仅独立验证。{exc}") from exc
+        print(dump(result).decode())
+        if result["问题"]:
+            sys.exit(1)
+        return
     if a.action == "setup":
         try:
             with single_writer():

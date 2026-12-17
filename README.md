@@ -37,9 +37,9 @@ https://github.com/Qianyun17/Project-Replicate/tree/portable
 
 ### 已安装时安全更新
 
-仅在用户要求更新时操作。先核对来源、暂停状态、并发写入及本地改动。记录旧提交、摘要、原分支和自检回执副本到 .local 独立记录目录。抓取 portable 后锁定并审阅新提交，确认旧提交是其祖先。在独立干净目录先检出该提交并完整自检。逐项比对复盘、通用模块、经验索引与暂停记录。存在个人改动、分叉、文件碰撞或任务运行时保留原目录，在独立目录验证并报告差异，不覆盖、清理或自动合并。
+仅在用户要求更新时先运行 `python3 -B rae.py update-check before`，留存记录号、原分支、提交、摘要、回执及分类清单。下列各次检查用 `python3 -B rae.py update-check 步骤 记录号`。清单仅存本机，写锁仅证明检查当时可用。检查异常、不确定或有问题时不继续升级，已试切换则按下方恢复。抓取 portable 后锁定并审阅新提交，确认旧提交是其祖先。在独立普通副本先检出该提交并运行 setup 和 build。逐项比对复盘、通用模块、经验索引与暂停记录。存在个人改动、分叉、文件碰撞或任务运行时保留原目录，在独立目录验证并报告差异，不覆盖、清理或自动合并。
 
-仅对干净 portable 分支，确认无其他写入后用 git checkout --no-overwrite-ignore --detach 新提交号 试切换，立即在原目录重跑 setup 和 build 并核对原有资产。失败或中断时先记录错误和当前 HEAD，确认仍是本次试切换且无新增修改，再用 git checkout --no-overwrite-ignore portable 返回原分支，核对旧提交、重跑旧版自检并读回资产。有冲突就保留两份现场。成功时先返回原分支，再用 git merge --ff-only --no-overwrite-ignore 新提交号 快进，回读 HEAD、摘要和工作树。禁止强制重置。新版本的新会话和业务结果重新实测。
+仅对干净 portable 分支，确认无其他写入并立即检查 `ready`，核对目标与审阅提交一致后用 git checkout --no-overwrite-ignore --detach 新提交号 试切换，立即在原目录重跑 setup 和 build 并检查 `trial`。失败或中断时先记录错误和当前 HEAD，确认仍是本次试切换且无新增修改，再用 git checkout --no-overwrite-ignore portable 返回原分支，核对旧提交、重跑旧版自检并检查 `rollback`。有冲突就保留两份现场。成功时先返回原分支，再用 git merge --ff-only --no-overwrite-ignore 新提交号 快进，检查 `final` 并回读 HEAD、摘要和工作树。禁止强制重置。新版本的新会话和业务结果重新实测。
 
 ### 安装核对
 
