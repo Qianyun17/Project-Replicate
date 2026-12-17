@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / ".agents/skills/rae-app-build/scripts"))
@@ -69,10 +70,10 @@ class RealRun(unittest.TestCase):
         self.assertEqual(stage.transition(self.old, now), n)
         self.old = now
 
-    def prepare(self, evidence="实测", visual=False, restricted=False):
+    def prepare(self, evidence="实测", visual=False, restricted=False, web=False):
         self.put(
             1,
-            产品形态="桌面" if visual else "命令行",
+            产品形态="网页" if web else ("桌面" if visual else "命令行"),
             形态依据="命令行单位换算夹具",
             入口={"R1": dict(路径="/units", 行为="换算", 证据="手动操作")},
         )
@@ -160,6 +161,41 @@ class RealRun(unittest.TestCase):
         self.script(7, "from app import units\nprint({'重开':units('9')})")
         self.act("run")
         self.check(7)
+
+    def test_detached_web_implementation_and_retest(self):
+        self.prepare(web=True)
+        page = stage.CODE + "index.html"
+        self.put(5, 入口文件=stage.CODE + "app.py", 页面文件=page)
+        (self.p / page).write_text('<button value="10">units</button>')
+        (self.p / stage.CODE / "app.py").write_text("factor=10")
+        cases = "print({'F001':{k:str(int(i)*factor) if i.isdigit() else 'error' for k,i in zip(('正常','异常恢复','保存重开'),['2','x','3'])}})"
+        self.script(5, "from app import factor\n" + cases)
+        result, ok = self.act("run")
+        self.assertFalse(ok)
+        self.assertEqual(result["有效阶段"], 4)
+        record = v.read(stage.snapshot(self.p), v.history(5))[-1]
+        self.assertIn("仍通过", record["撤除界面入口"])
+        self.assertTrue((self.p / page).is_file())
+        self.script(5, "from pathlib import Path\nfactor=int(Path('04 程序源码/index.html').read_text().split(chr(34))[1])\n" + cases)
+        self.assertTrue(self.act("run", "从实际交付的页面取得换算值")[1])
+        files = stage.snapshot(self.p)
+        runs = v.read(files, v.history(5))
+        self.assertEqual([r["通过"] for r in runs], [False, True])
+        self.assertEqual(runs[-1]["撤除界面入口"], "不能通过")
+        self.assertTrue(v.verdict(files)["界面未覆盖"])
+        runs[-1].pop("撤除界面入口")
+        files[v.history(5)] = json.dumps(runs)
+        self.assertEqual(v.verdict(files)["有效阶段"], 4)
+
+    def test_operator_discovery_does_not_claim_control(self):
+        with tempfile.TemporaryDirectory() as t, unittest.mock.patch.dict(os.environ, {"PATH":t}):
+            self.assertFalse(rae.record_install("a", "", True, 1, [], [])["界面工具"]["候选"])
+            tool = Path(t) / ("cua-driver.exe" if os.name == "nt" else "cua-driver")
+            tool.write_text("this must never run")
+            tool.chmod(0o700)
+            result = rae.record_install("b", "", True, 1, [], [])["界面工具"]
+            self.assertEqual(result["候选"], ["cua-driver"])
+            self.assertIn("未验证", result["实操"])
 
     def test_documentation_is_not_acceptance(self):
         self.finish(evidence="文档")
