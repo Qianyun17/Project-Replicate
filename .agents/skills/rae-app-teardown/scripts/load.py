@@ -23,4 +23,18 @@ for name in names:
         data = path.read_bytes()
         print(f"--- {path.relative_to(root)} {sha256(data).hexdigest()} ---")
         print(data.decode("utf-8"))
+if task == "build":
+    import sys
+    sys.path.insert(0, str(root / 'rae-app-build/scripts'))
+    from continuity import brief, GUIDE
+    repo = root.parents[1]
+    if not (repo / GUIDE).is_file() and (repo / 'Project Replicate' / GUIDE).is_file():
+        repo = repo / 'Project Replicate'
+    print((repo / GUIDE).read_text(encoding='utf8'))
+    holds = repo / '00 工作台/暂停项目.json'
+    if holds.is_file():
+        print('暂停项目，缺少明确恢复授权不得继续', holds.read_text(encoding='utf8'))
+    else:
+        print('暂停清单缺失，须核实授权与暂停记录')
+    brief(repo)
 print("RAE loaded:", *names)
