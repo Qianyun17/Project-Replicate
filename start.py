@@ -71,6 +71,7 @@ def main():
     parser.add_argument('--base')
     parser.add_argument('--online', action='store_true')
     action = parser.add_mutually_exclusive_group()
+    action.add_argument('--upgrade', action='store_true', help='在审阅后的新版本配置本地环境并运行体系回归')
     action.add_argument('--run', action='store_true')
     action.add_argument('--new', metavar='目标', help='在明确复刻授权后新建项目，不覆盖现有项目')
     action.add_argument('--test', action='store_true', help='执行已审阅的本方 Python 回归测试')
@@ -79,6 +80,11 @@ def main():
     if (args.run or args.test or args.new is not None) and not args.project:
         parser.error('须指定项目编号与名称')
     data = doctor()
+    if args.upgrade:
+        import cycle
+        result = cycle.upgrade(ROOT, data['方法摘要'])
+        print(result)
+        sys.exit(0 if result['ok'] else 1)
     if args.new is not None:
         if args.base:
             parser.error('新建项目不能同时指定历史基线')

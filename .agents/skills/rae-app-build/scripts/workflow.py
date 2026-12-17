@@ -38,12 +38,34 @@ def execute(args):
     if action in ('node','sql','ui'):
         return checks.execute(action,p,files,args.input)
     config=spec.read_object(args.input) if args.input else {}
-    if action=='handoff':
+    if action in ('handoff','bundle','cycle'):
         from start import doctor
         info=doctor()
         stage.require(info['提交'],'无法核实提交')
+        if action!='handoff':
+            import cycle
+            package=cycle.bundle(p,files,info['提交'],info['方法摘要'])
+            if args.input:
+                return {'差异':sorted(k for k in set(config)|set(package) if config.get(k)!=package.get(k))}
+            dest=Path('.local')/'handoff'/(cycle.sha(cycle.encode(package))+'.json')
+            cycle.save(dest,cycle.encode(package))
+            if action=='bundle':
+                return {'交接包':str(dest)}
+            db=cycle.Controller(Path('.local'))
+            try:
+                return {'交接包':str(dest),**cycle.inspect_project(db,Path.cwd(),p,files,package)}
+            finally:
+                db.db.close()
         current=delivery.handoff(p,files,info['提交'],info['方法摘要'],args.client)
         return delivery.compare_handoff(config,current) if args.input else current
+    if action in ('release','rollback'):
+        import cycle
+        stage.require(len(stage.progress(files))==7,'仅处理已交付项目')
+        if action=='release':
+            return cycle.release(p,files,config,cycle.installed)
+        pointer=delivery.OUT/(cycle.sha(p.name.encode())+'.json')
+        cycle.rollback(pointer,cycle.installed)
+        return {'当前版本':json.loads(pointer.read_bytes())['version']}
     if action=='pack':
         return delivery.pack(p,files,config)
     if action=='lesson':
@@ -64,7 +86,7 @@ def execute(args):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action',choices='env spec plan compare search node sql ui lesson assets tasks review pack verify install handoff'.split())
+    parser.add_argument('action',choices='env spec plan compare search node sql ui lesson assets tasks review pack verify install handoff cycle bundle release rollback'.split())
     parser.add_argument('project',nargs='?')
     parser.add_argument('--input',type=Path)
     parser.add_argument('--term',action='append',default=[])
