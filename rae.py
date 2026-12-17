@@ -132,6 +132,7 @@ def grok_diagnostics(info):
         目录一致=correct,
         原生信任=trusted,
         项目指令=instructions,
+        浏览器操作="未验证。必须在当前客户端用指定配置实际操作，已加载技能不等于具有浏览器连接。",
         项目技能=sorted(found),
         缺失=sorted(names - found),
         下一步="在本目录新开会话发目标链接并验证实际调用"
@@ -184,7 +185,7 @@ def record_install(snapshot, browser, passed, count, skipped, failed, client=Non
             status = "未验证"
         report = {"通道": browser, "结论": status, "时间": time.time_ns()}
     data = dict(
-        版本="6.1.2",
+        版本="6.1.3",
         快照=snapshot,
         方法=snapshot if passed else None,
         本机自检通过=count,
@@ -550,7 +551,7 @@ def advance(p, action, fix=""):
             ans["操作"] = "填写卡并审查脚本后执行 run；失败修复后追加 --fix 说明"
     if n <= 4 and v.target(f).get("顺序核验"):
         ans["顺序要求"] = (
-            "首次第4阶段探针通过之前，04 程序源码 必须留空。技术实验只能在 02 技术设计 内进行。"
+            "前三阶段只做核实、拆解与设计，不写任何产品实现，含项目外、临时文件、脚本内嵌代码。第3阶段通过后，只在 02 技术设计 内独立验证核心风险。第4阶段通过后才开始正式实现。"
         )
         prior = v.read(f, v.history(4)) if v.history(4) in f else []
         if not any(item.get("通过") is True for item in prior) and s.sources(f):
@@ -568,7 +569,7 @@ def advance(p, action, fix=""):
         )
     if n == 6 and v.kind(f) in v.VISUAL:
         ans["界面要求"] = (
-            "逐个 P0 在两端使用正常样本。记录操作前、操作后、重开结果；不能操作留空，严禁代填实测。继续其他独立验证。"
+            "逐个 P0 在两端使用正常样本。实测导出文件并解析，验证切换不同对象时撤销和重开互不串用。记录操作前、操作后、重开结果；不能操作留空，严禁代填实测。继续其他独立验证。"
         )
     if n == 8 and ans["有效阶段"] == 7:
         v.validate(f)
@@ -586,8 +587,16 @@ def main():
     parser.add_argument("url", nargs="?")
     parser.add_argument("--client", choices=["grok"])
     parser.add_argument("--request")
+    parser.add_argument(
+        "--grok-events",
+        type=Path,
+        help="仅 status 使用。独立审阅者提供的本轮本地 stream-json 记录",
+    )
     parser.add_argument("--fix", default="")
     a = parser.parse_args()
+    s.require(
+        a.action == "status" or a.grok_events is None, "只有 status 可以核对外部会话"
+    )
     if a.action == "setup":
         with single_writer():
             data = setup(a.client)
@@ -613,6 +622,35 @@ def main():
             s.require(a.url, "缺链接")
             start(p, a.url, a.request)
         out, ok = advance(p, a.action, a.fix)
+        if a.action == "status":
+            out["会话顺序"] = "未独立核实。阶段回执不能排除项目外提前实现。"
+            if a.grok_events is not None:
+                import order_check
+
+                try:
+                    report = order_check.report(p, s.snapshot(p), a.grok_events)
+                except (
+                    OSError,
+                    ValueError,
+                    TypeError,
+                    KeyError,
+                    AttributeError,
+                    StopIteration,
+                    OverflowError,
+                    RecursionError,
+                    RuntimeError,
+                ):
+                    out["会话顺序"] = "记录不完整或与本次运行不匹配，顺序未验证"
+                    out["状态"] = "独立复核未通过"
+                    ok = False
+                else:
+                    out["会话顺序"] = report
+                    if report["需复核"]:
+                        out["状态"] = "独立复核未通过"
+                        out["下一步"] = (
+                            "核对原始事件与文件内容。查明提前实现时，本轮严格顺序失败。保留原件，修复体系后另做全新盲测。"
+                        )
+                        ok = False
     print(dump(out).decode())
     if (
         not ok
