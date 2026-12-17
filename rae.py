@@ -367,7 +367,7 @@ def start(p, url, request):
         ),
         "需可信产品链接，不接受内嵌凭据",
     )
-    target = dict(版本=6, 界面核验=1, 范围核验=1, 逐项核验=1, 顺序核验=1,
+    target = dict(版本=6, 逐例依据=1, 界面核验=1, 范围核验=1, 逐项核验=1, 顺序核验=1,
                   名称=p.name, 链接=url, 请求=request or "复刻 " + url)
     v.target({v.TARGET: dump(target)})
     p.parent.mkdir(exist_ok=True)
@@ -518,6 +518,7 @@ def checks(p, f, n, prior, repair):
         record["过早源码"] = []
     write(p / v.history(n), runs + [record])
     if not ok:
+        print(f"第 {n} 阶段未通过。修复 {path} 或实现后必须单独 run --fix 全量复测，其他命令成功不能替代。", file=sys.stderr)
         print(control, file=sys.stderr)
         print("先修复再运行同一测试，禁止修改期望以迎合实现。", file=sys.stderr)
         if code or not isinstance(got, dict):
@@ -648,7 +649,7 @@ def advance(p, action, fix=""):
         ans["查漏要求"] = "深拆依据逐项写可追溯来源，按帮助和下游结果独立倒查，逐功能填写倒查的结果、依据、入口。新增发现返回第1卡，受限项记录恢复条件。"
     if n == 2 and v.kind(f) in v.VISUAL:
         ans["范围要求"] = (
-            "逐类填写依据、入口编号数组、受限数组。受限项逐项记录功能、原因、恢复条件。对照帮助目录和实操，若漏列入口回第1卡补齐。"
+            "逐类填写依据、入口编号数组、受限数组。受限项逐项记录功能、原因、恢复条件。已知入口但结果无据的，受限项加入口编号（字段入口），同范围保留该编号，先做有据项，不得删改已锁样本。对照帮助目录和实操，若漏列入口回第1卡补齐。"
         )
     if n in (2, 5, 6) and v.kind(f) == "网页":
         ans["导航要求"] = (
@@ -685,6 +686,13 @@ def guide(f, records, ans, name):
     action = "next"
     details = {}
     step = ans["下一步"]
+    if n in (1, 2, 6, 7) and v.target(f).get("逐例依据"):
+        details["依据核对"] = ("每项行为及各样本按实际来源填依据等级：实测、源码、文档；记录具体依据。"
+                            "第7卡填重开依据和依据等级。无据标待核，保留假设，获准后重核，不凭惯例定预期。")
+    if n in (5, 6, 7):
+        details["继续执行"] = (f"本步 {v.SCRIPTS[n]}，{ans['输出格式']} "
+                             "浏览器受限仍从真实交付入口运行可测逻辑，依次做原样本、新样本、重开和复盘。"
+                             "界面实操缺项单列，模拟不能填实操。回读各次回执，未通过不得称完成。")
     if n in v.SCRIPTS:
         runs = v.read(f, v.history(n)) if v.history(n) in f else []
         failed = runs and not runs[-1]["通过"]
@@ -702,10 +710,12 @@ def guide(f, records, ans, name):
                 details["差异"] = diff
                 step = ("上次结果对当前预期，缺失 %d，不符 %d，多余 %d。"
                         % tuple(map(len, diff.values()))) + "修复实现或脚本，保留原样本全量回归。继续不受限项。"
+            step = (f"第 {n} 阶段未通过，修复 {v.SCRIPTS[n]} 或实现后单独运行下方复核命令。"
+                    "保留失败记录和全部样本，普通命令成功不算恢复。" + step)
     elif n == 8 and ans["有效阶段"] == 7:
         action = "status"
         if v.outstanding(ans):
-            step = "先补可操作的原版和界面对照，受限项保留原因与恢复条件。材料更新后用 next 定位回退阶段。"
+            step = "继续补可核实项，材料更新后用 next 定位回退阶段。仍受限时答复首句照录状态，列出缺口与恢复条件，不能宣称已复刻或完成。"
             action = "next"
     if n >= 3:
         tasks = v.checklist(f, n - 1, ans)
