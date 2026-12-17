@@ -91,6 +91,15 @@ class Flow(unittest.TestCase):
         self.assertEqual(s.transition(j,k),7)
         with self.assertRaises(ValueError):s.progress({**k,s.CODE+'app.py':'print(2)'})
 
+    def test_pull_request_regression(self):
+        # Same shape as the rejected public PR, plus a valid first-stage change.
+        path=s.CODE+'probe.py'
+        with self.assertRaisesRegex(ValueError,'技术验证前'):
+            s.transition({}, {path:'# synthetic probe'})
+        with self.assertRaisesRegex(ValueError,'技术验证前'):
+            s.transition(self.f,{**complete(self.f,3),path:'print(1)'})
+        first={'00 项目管理/接手核对.md':self.f['00 项目管理/接手核对.md']}
+        self.assertEqual(s.transition({},complete(first,1)),1)
     def test_current_ai_review(self):
         solo=dict(审核方式='当前AI',方案摘要=self.r['方案摘要'],环境检查='本地无其他授权连接',
                   当前AI='当前会话',发现='需要补充失败恢复',依据='示例风险表',
