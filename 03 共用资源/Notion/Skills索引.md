@@ -2,7 +2,7 @@
 
 [Notion 原页](https://app.notion.com/p/43969e23df9f81a988f5fedb3d98a4b0) · 2026-12-17 方法快照。项目案例、重复历史附录和设备路径按范围省略。当前可执行技能见仓库根目录 `.agents/skills`。
 
-本页管理 RAE 的四个共享技能。开发阶段使用 [rae-app-build｜模板化复刻开发与交接 v2.0](https://app.notion.com/p/43969e23df9f8121a2b3ecdb7c67b08c)，负责本方应用建档、批量功能拆解、进度同步与验收。历史 v1.1 记录仅覆盖原有研究技能。业务标准以[逆向程序](https://app.notion.com/p/42569e23df9f80c8bde1f996e92d9660)当前正文及对应 AI 说明为准。这里记录调用方法、版本和实测范围。
+本页管理 RAE 的五个共享技能。开发阶段先由 rae-project-orchestrator 管理对话分工、依赖、独立复验和人工介入记录，再使用 [rae-app-build｜模板化复刻开发与交接 v3.0](https://app.notion.com/p/43969e23df9f8121a2b3ecdb7c67b08c)，负责本方应用建档、批量功能拆解、进度同步与验收。历史 v1.1 记录仅覆盖原有研究技能。业务标准以[逆向程序](https://app.notion.com/p/42569e23df9f80c8bde1f996e92d9660)当前正文及对应 AI 说明为准。这里记录调用方法、版本和实测范围。
 
 ## 怎样使用
 

@@ -1,5 +1,7 @@
 """Create app folders and render Markdown from a single feature register."""
 import argparse
+import subprocess
+from coordination import dependencies, metrics, views, trend
 import json
 import re
 from pathlib import Path
@@ -57,7 +59,11 @@ def unique(items):
 
 def read(path):
     safe(path)
-    rows = json.loads(path.read_text(encoding="utf8"), object_pairs_hook=unique)
+    return parse(path.read_text(encoding="utf8"))
+
+
+def parse(text):
+    rows = json.loads(text, object_pairs_hook=unique)
     if not isinstance(rows, dict):
         raise ValueError("清单须为编号到功能的映射")
     for key, row in rows.items():
@@ -71,6 +77,7 @@ def read(path):
                 raise ValueError(f"{key} 请检查 {field}")
         if row["验收"] == "通过" and (not row["证据"].strip() or row["开发"] != "完成"):
             raise ValueError(f"{key} 通过须已完成开发并附证据")
+    dependencies(rows)
     return rows
 
 
@@ -79,7 +86,7 @@ def summary(rows):
     done = sum(r["开发"] == "完成" for r in rows.values())
     passed = sum(r["验收"] == "通过" for r in rows.values())
     pending = sum(bool(r["人工"].strip()) for r in rows.values())
-    return f"共 {n} 项 · 开发完成 {done} · 验收通过 {passed} · 待人工 {pending}"
+    return f"共 {n} 项 · 开发完成 {done} · 验收通过 {passed} · 待人工 {pending} · {metrics(rows)}"
 
 
 def render(p, rows):
@@ -98,6 +105,8 @@ def render(p, rows):
     write(p/"03 功能开发/功能卡.md", head+"\n\n".join(cards)+"\n", True)
     for name, lines in [("待办事项",todo),("人工介入事项",human)]:
         write(p/f"00 项目管理/{name}.md", f"# {name}\n\n"+"\n".join(lines or ["暂无"])+"\n", True)
+    for file, body in views(rows).items():
+        write(p/file, body, True)
     index = Path(BOARD)
     safe(index)
     prefix = f"- [{p.name}](../"
@@ -109,12 +118,36 @@ def render(p, rows):
 
 
 def run(action, name):
+    if action == "next":
+        ids = [int(m[1]) for x in Path(BASE).glob("*") if (m := re.match(r"^P(\d+)\b", x.name))]
+        print(f"P{max(ids, default=0)+1:03d}")
+        return
+    if not name:
+        raise ValueError("请指定项目名")
     p = folder(name)
+    if action == "init" and re.fullmatch(r"P[0-9]+", name.split()[0]):
+        for other in p.parent.glob("P*"):
+            if other != p and other.name.split()[0] == name.split()[0]:
+                raise ValueError(f"项目编号已使用 {other.name}")
     if action == "init":
         for file, sections in DOCS.items():
             write(p/file, f"# {name} · {Path(file).stem}\n"+"".join(f"\n## {s}\n\n待填写\n" for s in sections))
         write(p/DATA, "{}\n")
     rows = read(p/DATA)
+    if action == "trend":
+        # Read immutable committed snapshots, never change the checkout.
+        output = subprocess.check_output(["git", "log", "-2", "--format=%H", "--", str(p/DATA)], text=True)
+        history = []
+        for sha in output.splitlines():
+            snapshot = subprocess.check_output(["git", "show", f"{sha}:{p/DATA}"])
+            history.append(parse(snapshot.decode("utf8")))
+        if history and history[0] != rows:
+            history.insert(0, rows)
+        if len(history) < 2:
+            print("暂无可比基线")
+        else:
+            print(trend(history[1], history[0]))
+        return
     if action == "check":
         issues = [] if rows else ["尚无功能"]
         for file, sections in DOCS.items():
@@ -134,10 +167,10 @@ def run(action, name):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["init","refresh","check"])
-    parser.add_argument("name")
+    parser.add_argument("action", choices=["trend","next","init","refresh","check"])
+    parser.add_argument("name", nargs="?")
     args = parser.parse_args()
     try:
         run(args.action, args.name)
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         raise SystemExit(str(exc))

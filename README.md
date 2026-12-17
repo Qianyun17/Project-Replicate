@@ -1,6 +1,6 @@
 # Project Replicate
 
-[打开工作台](00%20工作台/README.md) · [批量开发与自动推送](.agents/skills/rae-app-build/references/tools.md) · [正式流程](https://app.notion.com/p/43969e23df9f8121a2b3ecdb7c67b08c)
+[复刻主控](.agents/skills/rae-project-orchestrator/SKILL.md) · [打开工作台](00%20工作台/README.md) · [批量开发与自动推送](.agents/skills/rae-app-build/references/tools.md) · [正式流程](https://app.notion.com/p/43969e23df9f8121a2b3ecdb7c67b08c)
 
 先看懂原产品，再开发自己的版本。这里同时存放工作方法和本方应用。原产品研究正文留在 [Notion 项目案例拆解](https://app.notion.com/p/43169e23df9f80b7a1c9cf1b89ce3ca2)。
 

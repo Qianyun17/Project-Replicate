@@ -1,6 +1,6 @@
 # 02 应用复刻与开发
 
-收到明确开发任务后，使用 [rae-app-build 的 12 个开发步骤](../.agents/skills/rae-app-build/SKILL.md) 和 [GitHub 交接规则](../.agents/skills/rae-app-build/references/tools.md)。使用的工具按运行环境选取。
+收到明确开发任务后，先读[项目主控](../.agents/skills/rae-project-orchestrator/SKILL.md)，使用 [rae-app-build 的 12 个开发步骤](../.agents/skills/rae-app-build/SKILL.md) 和 [GitHub 交接规则](../.agents/skills/rae-app-build/references/tools.md)。使用的工具按运行环境选取。
 
 | 顺序 | 交付 | 参考 |
 | --- | --- | --- |

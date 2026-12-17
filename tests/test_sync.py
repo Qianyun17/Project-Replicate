@@ -80,3 +80,24 @@ class Stage(unittest.TestCase):
         data.write_text(data.read_text().replace('"未验证"','"通过"'))
         with self.assertRaises(ValueError):
             project.run("refresh",self.name)
+
+    def test_iteration(self):
+        import json
+        path = self.p/project.DATA
+        rows = json.loads(path.read_text())
+        def save(n):
+            rows["F001"]["人工次数"] = n
+            rows["F002"]["人工次数"] = 0
+            path.write_text(json.dumps(rows, ensure_ascii=False))
+        def compare():
+            return subprocess.check_output([sys.executable, "-B", str(Path(project.__file__).resolve()),
+                                            "trend", self.name], text=True)
+        save(0)
+        sync.sync("建档", self.name, self.files)
+        self.assertIn("暂无可比基线", compare())
+        save(1)
+        self.assertIn("F001 +1", compare())
+        sync.sync("功能", self.name, self.files)
+        self.assertIn("F001 +1", compare())
+        self.assertTrue(git("ls-files","--",str(self.p/sync.TASKS)))
+        self.assertTrue(git("ls-files","--",str(self.p/sync.IMPROVE)))

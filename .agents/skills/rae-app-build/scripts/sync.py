@@ -3,6 +3,7 @@ import argparse
 from pathlib import Path
 import re
 import subprocess
+from coordination import TASKS, IMPROVE
 from project import BASE, BOARD, DATA, HAND, STATUS, folder, run, safe
 
 ORIGINS = {"https://github.com/Qianyun17/Project-Replicate.git",
@@ -56,7 +57,7 @@ def sync(action, name, files):
     for path in paths:
         verify(path,p)
     run("refresh",name)
-    paths.update([Path(BOARD),p/DATA,p/STATUS,p/"03 功能开发/功能卡.md",
+    paths.update([Path(BOARD),p/TASKS,p/IMPROVE,p/DATA,p/STATUS,p/"03 功能开发/功能卡.md",
                   p/"00 项目管理/人工介入事项.md",p/"00 项目管理/待办事项.md"])
     if git("status","--porcelain","--",str(p/HAND)) and p/HAND not in paths:
         raise ValueError("请审核并包含接手说明")

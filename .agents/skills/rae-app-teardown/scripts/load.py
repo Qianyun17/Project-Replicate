@@ -13,7 +13,7 @@ if task in {"find", "both"}:
 if task in {"business", "both"}:
     names.append("rae-business-analysis")
 if task == "build":
-    names.append("rae-app-build")
+    names.extend(["rae-project-orchestrator", "rae-app-build"])
 for name in names:
     folder = root / name
     files = [folder / "SKILL.md"]

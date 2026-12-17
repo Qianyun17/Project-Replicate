@@ -1,0 +1,4 @@
+interface:
+  display_name: "应用复刻主控"
+  short_description: "按功能依赖分配项目对话，核对模板复用，组织验收、返工和交接"
+  default_prompt: "用 $rae-project-orchestrator 继续已确认的本方复刻项目，按阶段验收并同步。"

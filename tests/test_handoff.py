@@ -27,7 +27,7 @@ class Handoff(unittest.TestCase):
         self.assertEqual(self.invoke("check"), 1)
         project = self.base / "demo"
         docs = list(project.rglob("*.md"))
-        self.assertEqual(len(docs), 12)
+        self.assertEqual(len(docs), 14)
         for path in docs:
             path.write_text(path.read_text().replace("待填写", "独立样例"), encoding="utf8")
         self.assertEqual(self.invoke("init"), 0)
@@ -55,7 +55,7 @@ class Handoff(unittest.TestCase):
 
     def test_routes(self):
         loader = ROOT / ".agents/skills/rae-app-teardown/scripts/load.py"
-        for mode, expected in {"build":["app-build"], "product":[], "business":["business-analysis"],
+        for mode, expected in {"build":["project-orchestrator","app-build"], "product":[], "business":["business-analysis"],
                                "find":["project-discovery"], "both":["project-discovery","business-analysis"]}.items():
             text = subprocess.check_output([sys.executable, str(loader), mode], text=True)
             self.assertEqual(text.splitlines()[-1].split()[2:], ["rae-app-teardown"] + ["rae-"+s for s in expected])
