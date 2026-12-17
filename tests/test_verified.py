@@ -91,6 +91,8 @@ class RealRun(unittest.TestCase):
 
     def prepare(self, evidence="实测", visual=False, restricted=False, web=False, count=1):
         entries = {"R1": dict(路径="/units", 行为="换算", 输入="2", 预期="20", 证据="手动操作")}
+        if visual or web:
+            entries["R1"].update(触发="点换算按钮", 触发依据="夹具交互说明")
         if restricted:
             entries["R2"] = dict(路径="/batch", 行为="批处理", 输入="待核", 预期="待核", 证据="菜单可见，结果待核")
         self.put(
@@ -124,6 +126,8 @@ class RealRun(unittest.TestCase):
         feature["样本"]["异常恢复"].update(观察对象="换算读数", 判据="数值等于20", 动作事件="units",
                                       前置="0", 触发后="error", 原版读回=[{"换算读数":x} for x in ("0","error","20")], 恢复操作="换算", 恢复输入="2",
                                       预期="20", 共用=list(features) if count > 1 else [])
+        if visual or web:
+            feature["样本"]["正常"]["触发"] = "点换算按钮"
         areas = {k: dict(依据="核对菜单", 入口=[], 受限=[]) for k in v.AREAS}
         areas[v.AREAS[0]]["入口"] = ["R1"]
         if restricted:
@@ -134,7 +138,7 @@ class RealRun(unittest.TestCase):
             深拆={k: "依据 " + k for k in v.DEPTH},
             深拆依据={k: "夹具依据 " + k for k in v.DEPTH},
             复查入口=list(entries),
-            倒查={k: dict(结果="换算读数", 依据="从读数倒查换算操作", 入口="R1") for k in features},
+            倒查={k: dict(结果="换算读数", 依据="从读数倒查换算操作", 入口="R1", 触发="点换算按钮") for k in features},
             范围复核=areas,
             导航核对=dict(依据="单页换算不切换视图", 功能=[]),
             功能=features,
@@ -161,10 +165,10 @@ class RealRun(unittest.TestCase):
         self.put(5, 入口文件=stage.CODE + "app.py")
         app = self.p / stage.CODE / "app.py"
         app.write_text("def units(x):return str(int(x)*11) if x.isdigit() else 'error'")
-        self.script(
-            5,
-            MEASURE + "print({'F001':measure()})",
-        )
+        driver = MEASURE + "r=measure()\n"
+        if visual:
+            driver += "r['正常']={'点换算按钮':r['正常']}\n"
+        self.script(5, driver + "print({'F001':r})")
         self.assertFalse(self.act("run")[1])
         self.assertEqual(self.act("status")[0]["有效阶段"], 4)
         app.write_text(app.read_text().replace("*11", "*10"))
@@ -176,8 +180,9 @@ class RealRun(unittest.TestCase):
         if visual and restricted:
             side = dict(操作前="空", 操作后="20", 重开="20")
             ui["F001"] = dict(输入="2", 操作="换算并重开", 原版=side, 本方=side)
-        self.put(6, 新样本={"F001": dict(输入="5", 预期="50", 依据="新例", 依据等级=evidence)}, 界面对照=ui)
-        self.script(6, "from app import units\nprint({'F001':units('5')})")
+        self.put(6, 新样本={"F001": dict(输入="5", 预期="50", 依据="新例", 依据等级=evidence, 触发="点换算按钮")}, 界面对照=ui)
+        self.script(6, "from app import units\nprint({'F001':{'点换算按钮':units('5')}})" if visual else
+                    "from app import units\nprint({'F001':units('5')})")
         self.act("run")
         self.check(6)
         for path in v.DOCS:
@@ -433,7 +438,7 @@ class RealRun(unittest.TestCase):
         self.assertEqual(rae.subprocess.run([sys.executable, "-c", "pass"]).returncode, 0)
         self.assertEqual(self.act("status")[0]["有效阶段"], 4)
         self.script(5, "from pathlib import Path\nfactor=int(Path('04 程序源码/index.html').read_text().split(chr(34))[1])\n"
-                    "print({'F001':dict(正常=str(2*factor),异常恢复=dict(前置={'换算读数':'0'},触发后={'换算读数':'error'},恢复后={'换算读数':str(2*factor)},事件=['units']),保存重开=str(3*factor))})")
+                    "print({'F001':dict(正常={'点换算按钮':str(2*factor)},异常恢复=dict(前置={'换算读数':'0'},触发后={'换算读数':'error'},恢复后={'换算读数':str(2*factor)},事件=['units']),保存重开=str(3*factor))})")
         self.assertTrue(self.act("run", "补齐入口驱动，按原三类样本全量回归")[1])
         f = stage.snapshot(self.p)
         runs = v.read(f, v.history(5))
@@ -441,13 +446,36 @@ class RealRun(unittest.TestCase):
         self.assertEqual(runs[0]["样本锁"], runs[1]["样本锁"])
         self.assertTrue(v.verdict(f)["界面未覆盖"])
 
+    def test_distinct_triggers_same_result(self):
+        self.prepare(web=True)
+        files = stage.snapshot(self.p)
+        one, two = (v.read(files, v.card(n)) for n in (1, 2))
+        one["入口"]["R2"] = dict(one["入口"]["R1"], 触发="按快捷键")
+        files[v.card(1)] = json.dumps(one)
+        v.contract(files, 1)
+        with self.assertRaises(ValueError):
+            v.contract(files, 2)
+        del one["入口"]["R2"]
+        files[v.card(1)] = json.dumps(one)
+        two["倒查"]["F001"]["触发"] = "按快捷键"
+        files[v.card(2)] = json.dumps(two)
+        with self.assertRaisesRegex(ValueError, "触发"):
+            v.contract(files, 2)
+        expected = v.expected(files, 5)["F001"]["正常"]
+        self.assertEqual(expected, {"点换算按钮": "20"})
+        self.assertNotEqual(expected, {"按快捷键": "20"})
+        del one["入口"]["R1"]["触发"]
+        files[v.card(1)] = json.dumps(one)
+        with self.assertRaisesRegex(ValueError, "触发"):
+            v.contract(files, 1)
+
     def test_detached_web_implementation_and_retest(self):
         self.prepare(web=True)
         page = stage.CODE + "index.html"
         self.put(5, 入口文件=stage.CODE + "app.py", 页面文件=page)
         (self.p / page).write_text('<button value="10">units</button>')
         (self.p / stage.CODE / "app.py").write_text("factor=10")
-        cases = "print({'F001':dict(正常=str(2*factor),异常恢复=dict(前置={'换算读数':'0'},触发后={'换算读数':'error'},恢复后={'换算读数':str(2*factor)},事件=['units']),保存重开=str(3*factor))})"
+        cases = "print({'F001':dict(正常={'点换算按钮':str(2*factor)},异常恢复=dict(前置={'换算读数':'0'},触发后={'换算读数':'error'},恢复后={'换算读数':str(2*factor)},事件=['units']),保存重开=str(3*factor))})"
         self.script(5, "from app import factor\n" + cases)
         result, ok = self.act("run")
         self.assertFalse(ok)
@@ -762,18 +790,18 @@ class RealRun(unittest.TestCase):
         self.prepare(web=True)
         f = stage.snapshot(self.p)
         side = dict(操作前="空", 操作后="20", 重开="空")
-        row = dict(输入="2", 操作="换算", 原版=side, 本方=side)
+        row = dict(输入="2", 操作="点换算按钮", 原版=side, 本方=side)
         f[v.card(6)] = json.dumps({"界面对照": {"F001": row}})
         self.assertEqual(v.ui_gaps(f), ["F001"])
         for name in ("原版", "本方"):
             path = f"05 测试与验收/F001-{name}.json"
             trace = dict(编号="F001", 端=name, 工具="合成夹具", 控件="按钮", 事件="点击",
-                         读回依据="夹具记录", 输入="2", 操作="换算", 成功=True, **side)
+                         读回依据="夹具记录", 输入="2", 操作="点换算按钮", 成功=True, **side)
             f[path] = json.dumps(trace)
         self.assertEqual(v.ui_gaps(f), ["F001"])
         six = v.read(f, v.card(6))
         six["新样本"] = {"F001": dict(输入="4", 预期="40")}
-        six["新样本实操"] = {"F001": dict(工具="夹具", 输入="4", 操作="换算", 实得="40", 读回依据="夹具记录")}
+        six["新样本实操"] = {"F001": dict(工具="夹具", 输入="4", 操作="点换算按钮", 实得="40", 读回依据="夹具记录")}
         f[v.card(6)] = json.dumps(six)
         self.assertFalse(v.ui_gaps(f))
         f[v.card(5)] = json.dumps(dict(入口文件="app"))
@@ -841,13 +869,13 @@ class RealRun(unittest.TestCase):
         two["导航核对"] = dict(依据="页面有可返回视图", 功能=["F001"])
         f[v.card(2)] = json.dumps(two)
         view = dict(操作前="表单", 操作后="20", 重开="表单")
-        row = dict(输入="2", 操作="换算", 原版=view, 本方=view)
+        row = dict(输入="2", 操作="点换算按钮", 原版=view, 本方=view)
         for side in ("原版", "本方"):
             trace = dict(编号="F001", 端=side, 工具="合成夹具", 控件="结果链接", 事件="点击",
-                         读回依据="夹具记录", 输入="2", 操作="换算", 成功=True, **view)
+                         读回依据="夹具记录", 输入="2", 操作="点换算按钮", 成功=True, **view)
             f[f"05 测试与验收/F001-{side}.json"] = json.dumps(trace)
         six = dict(界面对照={"F001": row}, 新样本={"F001": dict(输入="4", 预期="40")},
-                   新样本实操={"F001": dict(工具="夹具", 输入="4", 操作="换算", 实得="40", 读回依据="夹具记录")})
+                   新样本实操={"F001": dict(工具="夹具", 输入="4", 操作="点换算按钮", 实得="40", 读回依据="夹具记录")})
         def missing():
             return v.ui_gaps({**f, v.card(6): json.dumps(six)})
         self.assertEqual(missing(), ["F001"])

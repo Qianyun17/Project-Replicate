@@ -157,6 +157,10 @@ def kind(files):
     return read(files, card(1)).get("产品形态", "未核定")
 
 
+def triggers(files):
+    return TARGET in files and target(files).get("逐触发") and kind(files) in VISUAL
+
+
 class Controls(HTMLParser):
     interactive = False
 
@@ -215,6 +219,9 @@ def ui_gaps(files):
         try:
             row = evidence[k]
             strings(row, ["操作", "输入"])
+            if triggers(files):
+                trigger = item["样本"]["正常"]["触发"]
+                s.require(row["操作"] == six["新样本实操"][k]["操作"] == trigger, "实际触发方式不符")
             s.require(row["输入"] == item["样本"]["正常"]["输入"], "对照输入不一致")
             fields = ["操作前", "操作后", "重开"]
             for side in ("原版", "本方"):
@@ -323,6 +330,8 @@ def template(n, files):
         )
         if target(files).get("逐操作"):
             a["入口"]["R001"].update(输入="", 预期="")
+            if target(files).get("逐触发"):
+                a["入口"]["R001"].update(触发="", 触发依据="")
     if n == 2:
         one = read(files, card(1))
         if kind(files) in VISUAL:
@@ -354,6 +363,8 @@ def template(n, files):
             if target(files).get("逐操作"):
                 entry = one["入口"][k]
                 r["样本"]["正常"].update(输入=entry["输入"], 预期=entry["预期"])
+                if triggers(files):
+                    r["样本"]["正常"]["触发"] = entry.get("触发", "")
                 if target(files).get("恢复核验"):
                     if target(files)["恢复核验"] in (2, 3):
                         r["样本"]["异常恢复"].update(观察对象="", 判据="", 动作事件="")
@@ -362,6 +373,9 @@ def template(n, files):
             a["功能"][f"F{i:03}"] = r
         a["深拆依据"] = dict.fromkeys(DEPTH, "")
         a["倒查"] = {key: dict(结果="", 依据="", 入口="") for key in a["功能"]}
+        if triggers(files):
+            for row in a["倒查"].values():
+                row["触发"] = ""
     if n == 3:
         a.update(
             方案={
@@ -407,6 +421,9 @@ def template(n, files):
                 )
                 for k, item in read(files, card(2))["功能"].items()
             }
+            if triggers(files):
+                for k, item in read(files, card(2))["功能"].items():
+                    a["新样本"][k]["触发"] = item["样本"]["正常"]["触发"]
     if n == 7:
         a.update(重开预期="", 重开依据="", 依据等级="待核")
         if kind(files) in VISUAL:
@@ -495,8 +512,12 @@ def contract(files, n):
                           "按独立用户操作分入口，每项填输入和预期，受限填待核")
                 if (v["输入"], v["预期"]) != ("待核", "待核"):
                     strings(v, ["输入", "预期"])
+                    if triggers(files):
+                        strings(v, ["触发", "触发依据"])
+                        s.require(v["触发"] != "待核" and v["触发依据"] != "待核",
+                                  "触发须说明用户如何使操作生效。无依据按受限入口处理")
         s.require(
-            len({(v["路径"], v["行为"]) for v in a["入口"].values()}) == len(a["入口"]),
+            len({(v["路径"], v["行为"], v.get("触发") if triggers(files) else None) for v in a["入口"].values()}) == len(a["入口"]),
             "重复入口行为",
         )
     if n == 2:
@@ -507,6 +528,9 @@ def contract(files, n):
             for key, feature in a["功能"].items():
                 entry = entries[feature["入口"]]
                 normal = feature["样本"]["正常"]
+                if triggers(files):
+                    s.require(entry.get("触发") and entry["触发"] == normal.get("触发") == a.get("倒查", {}).get(key, {}).get("触发"),
+                              key + " 正常样本和独立倒查须对应第1卡触发。漏列其他方式时回第1卡补入口")
                 s.require(all(entry[k] != "待核" and entry[k] == normal[k] for k in ("输入", "预期")),
                           key + " 正常样本须对应第1卡独立操作的输入和预期，受限项单列，核对原版后再补")
         pending = {}
@@ -580,6 +604,8 @@ def contract(files, n):
             s.require(set(new) == set(req), "新样本不全")
             for k, v in new.items():
                 strings(v, ["输入", "预期", "依据"])
+                if triggers(files):
+                    s.require(v.get("触发") == req[k]["样本"]["正常"]["触发"], k + " 新样本改变了触发方式")
                 if t.get("逐例依据"):
                     verify_basis(v, k + "/新样本", req[k])
                 s.require(
@@ -639,6 +665,8 @@ def expected(files, n):
         outputs = {}
         for key, row in read(files, card(2))["功能"].items():
             outputs[key] = {kind: row["样本"][kind]["预期"] for kind in CASES}
+            if triggers(files):
+                outputs[key]["正常"] = {row["样本"]["正常"]["触发"]: outputs[key]["正常"]}
             if target(files).get("恢复核验"):
                 case = row["样本"]["异常恢复"]
                 if case["依据等级"] == "待核":
@@ -654,6 +682,8 @@ def expected(files, n):
                     outputs[key]["异常恢复"] = dict(前置=case["前置"], 触发后=case["触发后"], 恢复后=case["预期"])
         return outputs
     if n == 6:
+        if triggers(files):
+            return {k: {v["触发"]: v["预期"]} for k, v in a["新样本"].items()}
         return {k: v["预期"] for k, v in a["新样本"].items()}
     return {"重开": a["重开预期"]}
 
@@ -689,7 +719,8 @@ def sample_lock(files, n):
             for k, row in read(files, card(2))["功能"].items()
         }
     if n == 6:
-        return {k: s.digest([row["输入"], row["预期"]]) for k, row in read(files, card(6))["新样本"].items()}
+        fields = ("输入", "预期", "触发") if triggers(files) else ("输入", "预期")
+        return {k: s.digest([row[field] for field in fields]) for k, row in read(files, card(6))["新样本"].items()}
     return {}
 
 
