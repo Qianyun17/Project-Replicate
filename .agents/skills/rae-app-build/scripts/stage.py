@@ -1,5 +1,6 @@
 """Check a project working copy or two Git trees. Never run project code."""
 import argparse
+import shutil
 from continuity import REPORT, FIELDS, brief
 import hashlib
 import json
@@ -59,10 +60,26 @@ def proposal(files,rows):
     return digest([scope(files,rows),doc(files,PLAN,DOCS[PLAN]+['界面方案','模板匹配','任务依赖与分工','验收标准'])])
 
 
+def review_status():
+    """Discover local entry points without reading credentials or invoking a model."""
+    found=[cmd for cmd in ('claude','agy','gemini','grok','codex') if shutil.which(cmd)]
+    print('本机可见命令（未验证登录、授权或额度）', '、'.join(found) or '无')
+    print('先核对当前会话的授权连接与真实调用结果。多厂商可选，未打通直接用当前 AI。')
+
+
 def reviews(files,rows):
     stamp=proposal(files,rows)
     r=read_json(files,REVIEW)
     require(r.get('方案摘要')==stamp,'方案已变或摘要错误，重新送审')
+    mode=r.get('审核方式','多厂商')
+    require(mode in ('当前AI','多厂商'),'未知审核方式')
+    filled(r['主控依据'],'主控依据')
+    require(r['阻塞项']==[] and r['主控裁决']=='通过','主控未放行')
+    if mode=='当前AI':
+        require(r.get('独立评审',[])==[],'当前 AI 自审请勿混入独立评审')
+        for field in ('环境检查','当前AI','发现','依据','处理'):
+            filled(r.get(field),field)
+        return
     companies=set()
     receipts=set()
     for item in r['独立评审']:
@@ -76,9 +93,7 @@ def reviews(files,rows):
         company=item['厂商'].strip().casefold().replace(' ','')
         aliases={'gemini':'google','谷歌':'google','claude':'anthropic','grok':'xai','codex':'openai','chatgpt':'openai'}
         companies.add(aliases.get(company,company))
-    require(len(companies)>=2,'需两家不同厂商的独立评审')
-    filled(r['主控依据'],'主控依据')
-    require(r['阻塞项']==[] and r['主控裁决']=='通过','主控未放行')
+    require(len(companies)>=2,'多厂商模式须有两家独立回执，未打通请按当前AI模式实际自审')
 
 
 def sources(files):
@@ -169,7 +184,7 @@ def transition(before,after,paused=False):
         if p==REVIEW or p==PLAN and after.get(p,'').strip() and '待填写' not in after[p]:
             require(level>=2,'请先完成产品理解')
         if p==PROBE:
-            require(level>=3,'技术实验前须完成多厂商评审')
+            require(level>=3,'技术实验前须完成方案审核')
         if p in sources(before) or p in sources(after) or p.startswith(('05 测试与验收/','03 功能开发/')) and not p.endswith('.md'):
             require(level>=4,'禁止提前编码，须先通过技术验证')
         if not p.endswith(('.md','.json')) and not p.startswith(CODE):
@@ -199,7 +214,7 @@ def snapshot(p,ref=None):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('action',choices=['status','hash','finish','compare'])
+    parser.add_argument('action',choices=['status','review','hash','finish','compare'])
     parser.add_argument('name')
     parser.add_argument('args',nargs='*')
     args=parser.parse_args()
@@ -217,10 +232,20 @@ def main():
         if args.action == 'status':
             return
         raise ValueError('暂停中')
+    if args.action=='review':
+        review_status()
+        stamp=proposal(files,parse(files[DATA]))
+        print(json.dumps({'审核方式':'当前AI','方案摘要':stamp,'环境检查':'待填写',
+            '当前AI':'待填写','发现':'待填写','依据':'待填写','处理':'待填写',
+            '独立评审':[],'主控依据':'待填写','阻塞项':['待审核'],'主控裁决':'待审核'},
+            ensure_ascii=False,indent=2))
+        return
     if args.action=='hash':
         print(proposal(files,parse(files[DATA])))
         return
     records=progress(files)
+    if len(records)==2:
+        review_status()
     if args.action in ('status','finish'):
         brief(Path('.'))
         print('流程审核 · 核对改进适用性、人工原因与复测证据。交付前运行 continuity.py 项目名 --prepare')

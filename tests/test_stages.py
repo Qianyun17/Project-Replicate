@@ -90,3 +90,22 @@ class Flow(unittest.TestCase):
             s.progress({**k,s.REPORT:document(s.FIELDS)+'改动'})
         self.assertEqual(s.transition(j,k),7)
         with self.assertRaises(ValueError):s.progress({**k,s.CODE+'app.py':'print(2)'})
+
+    def test_current_ai_review(self):
+        solo=dict(审核方式='当前AI',方案摘要=self.r['方案摘要'],环境检查='本地无其他授权连接',
+                  当前AI='当前会话',发现='需要补充失败恢复',依据='示例风险表',
+                  处理='已核实重试路径',主控依据='风险已处理',阻塞项=[],主控裁决='通过',独立评审=[])
+        def checked(record):
+            return complete({**self.f,s.REVIEW:json.dumps(record)},3)
+        self.assertEqual(s.transition(self.f,checked(solo)),3)
+        for field,bad in [('方案摘要','旧摘要'),('主控裁决','拒绝'),('环境检查','待填写'),
+                          ('发现',''),('依据',''),('处理',''),('阻塞项',['未完成']),
+                          ('审核方式','跳过'),('独立评审',self.r['独立评审'])]:
+            with self.subTest(field=field),self.assertRaises(ValueError):
+                checked({**solo,field:bad})
+
+    def test_no_local_clients(self):
+        from unittest.mock import patch
+        with patch.object(s.shutil,'which',return_value=None),patch('builtins.print') as output:
+            s.review_status()
+        self.assertIn('无',str(output.call_args_list))
