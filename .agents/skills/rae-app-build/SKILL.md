@@ -27,3 +27,7 @@ description: 用户已确定应用并要求开始复刻、搭建自己的版本�
 ## 技能与工具
 
 按实际环境选择。原版缺证据用 rae-app-teardown，新增付费判断用 rae-business-analysis，只有另找候选才用 rae-project-discovery。重大设计用 architect，编码用 lean-code，TypeScript 用 typescript-best-practices。具体回归问题用 tdd。已有浏览器或 Playwright 做交互检查，Craft Anything 可辅助观察和比较。需要时再用前端生成器、PocketBase、FFmpeg 或对应文件工具。缺少某技能时直接按同一验收条件使用现有工具，注明覆盖范围。不得自动转用付费服务。
+
+## 开发工作区 v2.0
+
+遵循[模板化复刻开发与交接](https://app.notion.com/p/43969e23df9f8121a2b3ecdb7c67b08c)。在 Project Replicate 使用 references/tools.md 的 start、init、refresh、check 和阶段同步。先读 00 工作台，再展开 04 复刻项目总站中的本方目录。每次按清单批量拆分功能。把需要人工判断的事项列在一起，继续可独立工作。主动运行阶段同步并检查远端提交。

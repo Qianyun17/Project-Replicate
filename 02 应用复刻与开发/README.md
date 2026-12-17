@@ -1,6 +1,6 @@
 # 02 应用复刻与开发
 
-收到明确开发任务后，使用 [rae-app-build 的 12 个开发步骤](../../.agents/skills/rae-app-build/SKILL.md) 和 [GitHub 交接规则](../../.agents/skills/rae-app-build/references/tools.md)。使用的工具按运行环境选取。
+收到明确开发任务后，使用 [rae-app-build 的 12 个开发步骤](../.agents/skills/rae-app-build/SKILL.md) 和 [GitHub 交接规则](../.agents/skills/rae-app-build/references/tools.md)。使用的工具按运行环境选取。
 
 | 顺序 | 交付 | 参考 |
 | --- | --- | --- |
@@ -9,4 +9,6 @@
 | 07–09 框架、主流程、补齐功能 | 可运行的本方程序 | [AI 分工](../03%20共用资源/Notion/AI辅助复刻.md) |
 | 10–12 对照、独立复验、交付 | 测试证据、源码与接手记录 | [验收](../03%20共用资源/Notion/验收标准.md) |
 
-[本方项目目录](../../02%20复刻项目总站/) 只登记自主实现。已选入但未交办开发的原产品留在 Notion。
+[本方项目目录](../04%20复刻项目总站/) 只登记自主实现。已选入但未交办开发的原产品留在 Notion。
+
+[模板化流程 v2.0](模板化复刻开发与交接.md) · [批量填写示例](功能模板.json) · [可复用模块](../03%20共用资源/通用模块/README.md)

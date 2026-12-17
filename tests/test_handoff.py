@@ -15,7 +15,7 @@ class Handoff(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        self.base = self.root / "02 复刻项目总站"
+        self.base = self.root / "04 复刻项目总站"
         self.base.mkdir()
 
     def invoke(self, action, name="demo"):
@@ -26,15 +26,19 @@ class Handoff(unittest.TestCase):
         self.assertEqual(self.invoke("init"), 0)
         self.assertEqual(self.invoke("check"), 1)
         project = self.base / "demo"
-        docs = list(project.glob("*.md"))
-        self.assertEqual(len(docs), 4)
+        docs = list(project.rglob("*.md"))
+        self.assertEqual(len(docs), 12)
         for path in docs:
             path.write_text(path.read_text().replace("待填写", "独立样例"), encoding="utf8")
         self.assertEqual(self.invoke("init"), 0)
+        data = project / "01 产品需求/功能清单.json"
+        data.write_bytes((ROOT/"02 应用复刻与开发/功能模板.json").read_bytes())
+        self.assertEqual(self.invoke("refresh"), 0)
+        self.assertIn("待人工 1", (project/"00 项目管理/当前进度.md").read_text())
         self.assertEqual(self.invoke("check"), 0)
-        (project / "ACCEPTANCE.md").unlink()
+        (project / "05 测试与验收/验收记录.md").unlink()
         self.assertEqual(self.invoke("check"), 1)
-        self.assertFalse((project / "ACCEPTANCE.md").exists())
+        self.assertFalse((project / "05 测试与验收/验收记录.md").exists())
 
     def test_boundary(self):
         self.assertNotEqual(self.invoke("init", "../escape"), 0)

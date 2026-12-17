@@ -1,0 +1,13 @@
+{
+  "explorer.compactFolders": false,
+  "explorer.sortOrder": "default",
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.venv": true,
+    "**/node_modules": true,
+    "**/.cache": true,
+    "**/.pytest_cache": true,
+    "**/.DS_Store": true
+  },
+  "[markdown]": { "editor.wordWrap": "on", "editor.lineNumbers": "off" }
+}
