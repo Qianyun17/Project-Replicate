@@ -14,8 +14,9 @@ ROOT = Path(__file__).resolve().parent
 S = ROOT/'.agents/skills/rae-app-build/scripts'
 sys.path.insert(0, str(S))
 import audit
+import replicate
 import stage
-from project import read, folder, DATA, run, BASE
+from project import read, folder, DATA, BASE
 from coordination import metrics
 
 SCENARIOS = '读取入口 无聊天接手 单模型自审 多模型回执 禁止跳阶段 需求变化 尊重暂停 查找模块 排除撤回 过期证据 环境修复 缺权限 换设备 复盘 新对话维护'.split()
@@ -42,7 +43,8 @@ def report(rows, events):
 def doctor():
     from continuity import catalog
     paths = sorted([*S.glob('*.py'), *ROOT.glob('.agents/skills/*/SKILL.md'),
-                    *ROOT.glob('02 */*.md'), ROOT/'AGENTS.md', ROOT/'start.py'])
+                    *ROOT.glob('02 */*.md'), ROOT/'AGENTS.md', ROOT/'start.py', ROOT/'.agents/skills/rae-app-teardown/scripts/load.py',
+                    ROOT/'启动.command', ROOT/'Start.ps1'])
     digest = hashlib.sha256()
     for path in paths:
         digest.update(path.relative_to(ROOT).as_posix().encode()+b'\0'+path.read_bytes()+b'\0')
@@ -51,12 +53,12 @@ def doctor():
         browser = webbrowser.get().name
     except webbrowser.Error:
         browser = '未识别，请使用系统浏览器打开启动时显示的地址'
-    return {'版本':'5.0-rc', '系统':platform.system(),'Python':platform.python_version(),
+    return {'版本':'5.0-MVP', '系统':platform.system(),'Python':platform.python_version(),
             '本机命令（不代表登录）':tools,'浏览器':browser,'方法摘要':digest.hexdigest(),
             '提交':tool('git','rev-parse','HEAD'),'经验':list(catalog(ROOT)),
             '暂停':stage.paused_projects(Path(stage.BOARD_HOLDS).read_bytes()),
             '应用':sorted(p.name for p in Path(BASE).glob('P*') if p.is_dir()),
-            '提示':'模型、Notion、GitHub 授权由当前 AI 核实，缺 Git 时用官网下载的 ZIP。示例应用无需 Node。'}
+            '提示':'模型、Notion、GitHub 授权由当前 AI 核实，缺 Git 时用官网下载的 ZIP。按目标项目选择依赖。'}
 
 
 def main():
@@ -65,10 +67,23 @@ def main():
     parser.add_argument('project', nargs='?')
     parser.add_argument('--base')
     parser.add_argument('--online', action='store_true')
-    parser.add_argument('--run', action='store_true')
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument('--run', action='store_true')
+    action.add_argument('--new', metavar='目标', help='在明确复刻授权后新建项目，不覆盖现有项目')
+    action.add_argument('--test', action='store_true', help='执行已审阅的本方 Python 回归测试')
     parser.add_argument('--eval', action='store_true')
     args = parser.parse_args()
+    if (args.run or args.test or args.new is not None) and not args.project:
+        parser.error('须指定项目编号与名称')
     data = doctor()
+    if args.new is not None:
+        if args.base:
+            parser.error('新建项目不能同时指定历史基线')
+        replicate.create(args.project,args.new)
+    if args.test:
+        result = replicate.regression(args.project)
+        print(json.dumps(result,ensure_ascii=False))
+        sys.exit(0 if result['结果']=='测试通过' else 1)
     if args.online:
         data['开发基线'] = tool('git','ls-remote','https://github.com/Qianyun17/Project-Replicate.git',
                                'refs/heads/projects/development')
@@ -82,6 +97,9 @@ def main():
         review = audit.audit(args.project,args.base,[])
         data['接手'] = review
         if '状态' not in review:
+            files = stage.snapshot(p)
+            data['下一步'] = replicate.guidance(files)[1]
+            data['本机回归'] = replicate.latest(args.project,files)
             if (p/DATA).exists():
                 events = p/'00 项目管理/人工事件.json'
                 stage.safe(events)

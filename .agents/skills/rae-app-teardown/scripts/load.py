@@ -31,6 +31,9 @@ if task == "build":
     if not (repo / GUIDE).is_file() and (repo / 'Project Replicate' / GUIDE).is_file():
         repo = repo / 'Project Replicate'
     print((repo / GUIDE).read_text(encoding='utf8'))
+    entry = repo / '02 应用复刻与开发/新手入口.md'
+    if entry.is_file():
+        print(entry.read_text(encoding='utf8'))
     audit_guide = repo / '02 应用复刻与开发/免费复测与接手.md'
     if audit_guide.is_file():
         print(audit_guide.read_text(encoding='utf8'))
