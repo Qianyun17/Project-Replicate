@@ -42,3 +42,7 @@
 - 目标公开仓库为 `Qianyun17/Project-Replicate`。在本仓库根目录核对 `git remote -v`、`git status -sb` 和当前身份。本机仓库所有者使用 Qianyun17，协作者使用各自获授权的账号。
 - Codex 优先使用「AI 应用开发」GitHub 连接读取和复核。Grok Build 与 Cursor 使用项目 Git 配置。插件账号或目标不匹配时，停止该连接的写入，保留本地成果，说明原因。
 - 在 IDE 打开 Project Replicate.code-workspace。通过“运行任务”选择“复刻 · 核对 GitHub 分支”只读查询远端。开发前核对工作区无冲突并核对 projects/development 基线与指定任务分支，按阶段同步，回读远端提交号。
+
+
+<!-- RAE issue workflow v1 -->
+任务开始与续作先读 02 应用复刻与开发/问题记录与续作.md，执行 python3 -B issue_workflow.py list --project "实际项目名"。发现问题、修复和重验时主动更新记录；不得把配置或CI通过当业务验收。
