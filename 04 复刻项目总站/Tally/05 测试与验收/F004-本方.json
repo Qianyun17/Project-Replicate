@@ -1,0 +1,14 @@
+{
+  "编号": "F004",
+  "端": "本方",
+  "工具": "Google Chrome (headless CDP, 127.0.0.1 loopback)",
+  "控件": "04 程序源码/index.html (F004 对应 DOM 控件)",
+  "事件": "在编辑器聚焦状态下按下键盘快捷键「Cmd + Z」（macOS）或「Ctrl + Z」（Windows）",
+  "读回依据": "check.py / independent.py 真实 Chrome CDP Runtime.evaluate DOM 读回",
+  "输入": "删除「测试字段」或改写标题文字后立即执行一次撤销",
+  "操作": "在编辑器聚焦状态下按下键盘快捷键「Cmd + Z」（macOS）或「Ctrl + Z」（Windows）",
+  "操作前": "本方初始空白工作区加载 04 程序源码/index.html（F004 准备前状态）",
+  "操作后": "被删除的块或修改前的标题文字恢复为变更前内容",
+  "重开": "重开后保留撤销恢复后的内容",
+  "成功": true
+}

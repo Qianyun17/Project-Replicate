@@ -1,0 +1,231 @@
+{
+  "版本": "Tally Web SaaS（https://tally.so/，2026-12-18 公开官方文档核查版；套餐含 Free / Pro / Business，无公开语义版本号）",
+  "用户": "表单创建者与工作区维护者（售后客服、采购、运营、市场及独立创作者，负责设计表单、配置逻辑、管理答卷与集成）与表单填写者（通过公开链接、带参链接或嵌入页提交文字、选项与附件的外部受访者）",
+  "任务": "在浏览器中使用文档式编辑器创建含输入题、分页、条件分流、隐藏字段、答案引用、计算字段与文件上传的表单；自定义样式、预览、发布并分享或嵌入；收集受访者答卷、校验必填与防重规则、查看/删除/导出 CSV 答卷，并通过设置与集成控制表单访问与下游流转",
+  "交付物": "可访问的已发布在线表单（分享链接 https://tally.so/r/... 及 Standard/Popup/Full Page 嵌入代码）、受访者提交后的结构化答卷记录、可下载的 CSV 文件与附件、以及（受限于授权配置）Webhook/第三方集成事件载荷",
+  "不可接受错误": "必填项为空仍被放行提交；条件分流或页跳转失效导致隐藏字段错误阻断提交或展示无关问题；隐藏字段 URL 参数被直接当作身份凭证引发串单或越权归属；防重开关启用后仍允许相同唯一标识重复提交；关闭表单、到期或达到提交上限后仍接受新答卷；单文件超 10 MB 免费上限时未拦截或丢失错误提示；删除答卷后原记录仍留存在活跃列表中；重开页面时状态与原版持久化规则不一致",
+  "授权": "用户于 2026-12-18 在当前对话明确选定 Notion Top List 中的 Tally（https://tally.so/）并指示按本地完整流程第 1 阶段当前节点验收程度推进；授权范围仅限只读公开文档核查、Notion 既有拆解读取及本地第 1 阶段建档核验，不包含注册/登录外部账号、付费订阅 Pro/Business、连接第三方 OAuth、外发邮件/Webhook 或进入第 2 阶段之后的实现",
+  "停止记录": "已核对 00 工作台/暂停项目.json（内容为 {}，无暂停记录）、00 工作台/README.md（仅含 FlowScope、Laper、OpenRefine）及 rae.py status https://tally.so/ --handoff 与 rae.py status Tally --handoff（均未命中），确认 Tally 无暂停、归档、删除或并发写入者",
+  "既有资料": "Notion 02 项目案例拆解（https://app.notion.com/p/43169e23df9f80b7a1c9cf1b89ce3ca2，Top List 第 3 项，难度 5.5/10）与项目详情页 Tally｜条件表单与售后补件（https://app.notion.com/p/43169e23df9f8130b7cce87dc6c1b415，最后编辑 2026-12-16）；本地 04 复刻项目总站下无历史 Tally 目录",
+  "采集条件": "2026-12-18 基于 Tally 官网与帮助中心公开文档（https://tally.so/help/features、pricing、conditional-logic、hidden-fields、answer-piping、calculated-fields、partial-submissions、webhooks、form-submissions、settings、embed、api）及 Notion 既有拆解核对；当前环境未登录 Tally 个人/付费账号且 .local/rae-setup.json 中浏览器与界面实操为未验证，所有依赖账号登录、Pro/Business 套餐、Stripe/第三方 OAuth 或实时外部回调的入口均按受限入口登记待核，不以公开文档冒充登录后实测",
+  "产品形态": "网页",
+  "形态依据": "Tally 主产品为浏览器端 Web 应用（编辑入口 https://tally.so/create 与工作台，填写入口 https://tally.so/r/...），在网页内完成文档式表单构建、样式定制、预览、发布、嵌入、答卷查看导出与访问设置；另提供面向开发者的 REST API（https://api.tally.so）与 Webhook，无独立桌面端或移动端主程序，不得降级为命令行",
+  "入口": {
+    "R001": {
+      "路径": "表单编辑器 / 标题与文本编辑区",
+      "行为": "输入表单标题与正文说明文字，建立基础表单文档结构（文档依据）",
+      "证据": "文档：https://tally.so/help/features（Notion 风格文档式表单编辑器，直接输入标题与文本块）",
+      "输入": "在空白表单标题栏输入「售后补件表单」，正文行输入「请填写订单号并上传清晰照片」",
+      "预期": "页面渲染表单标题「售后补件表单」与正文说明「请填写订单号并上传清晰照片」",
+      "触发": "在表单标题与正文编辑区域键入文本并按 Enter 换行",
+      "触发依据": "文档：https://tally.so/help/features（在画布直接键入文字并回车创建新行）"
+    },
+    "R002": {
+      "路径": "表单编辑器 / 斜杠命令菜单（/）",
+      "行为": "通过斜杠命令搜索并插入输入题、布局块或媒体块（含 /short、/long、/multiple、/check、/drop、/email、/number、/date、/file 等）（文档依据）",
+      "证据": "文档：https://tally.so/help/features（输入 / 打开块菜单并支持 /short、/multiple、/file 等快捷过滤插入）",
+      "输入": "在新行输入 /short 并选择 Short answer，设置题干为「订单号」",
+      "预期": "编辑器插入题干为「订单号」的单行文本输入块",
+      "触发": "在新行键入「/」打开斜杠命令菜单，输入块关键词后按 Enter 或点击对应块项",
+      "触发依据": "文档：https://tally.so/help/features（键入 / 呼出斜杠命令菜单并选择对应块）"
+    },
+    "R003": {
+      "路径": "表单编辑器 / 行侧块菜单（⋮⋮ 句柄）",
+      "行为": "悬停块左侧六点句柄打开块操作菜单，执行复制、删除、转列或拖拽重排块顺序（文档依据）",
+      "证据": "文档：https://tally.so/help/features（悬停块显示左侧句柄，可进行 Delete、Duplicate、拖拽重排与分栏操作）",
+      "输入": "在已创建的「测试字段」块左侧点击六点句柄并选择 Delete",
+      "预期": "「测试字段」块从当前表单画布中移除，其余块顺序保持完整",
+      "触发": "悬停目标块左侧显示六点句柄（⋮⋮），点击句柄打开块菜单并点击「Delete」（或拖拽句柄调整位置）",
+      "触发依据": "文档：https://tally.so/help/features（块左侧六点句柄菜单操作）"
+    },
+    "R004": {
+      "路径": "表单编辑器 / 键盘撤销（Undo）",
+      "行为": "撤销最近一次文本或块编辑变更，恢复上一编辑状态（文档依据）",
+      "证据": "文档：https://tally.so/help/features（编辑器支持标准文本与块级 Ctrl+Z / Cmd+Z 撤销）",
+      "输入": "删除「测试字段」或改写标题文字后立即执行一次撤销",
+      "预期": "被删除的块或修改前的标题文字恢复为变更前内容",
+      "触发": "在编辑器聚焦状态下按下键盘快捷键「Cmd + Z」（macOS）或「Ctrl + Z」（Windows）",
+      "触发依据": "文档：https://tally.so/help/features（标准撤销快捷键 Cmd/Ctrl + Z）"
+    },
+    "R005": {
+      "路径": "表单编辑器 / 分页与感谢页（/page、/thank）",
+      "行为": "插入分页符拆分多页表单，并添加自定义提交完成后的 Thank You 页面（文档依据）",
+      "证据": "文档：https://tally.so/help/features（/page 创建分页，/thank 创建自定义感谢页）",
+      "输入": "在第 1 题后输入 /page 添加第 2 页并在末尾输入 /thank 设置感谢文案「补件已收到」",
+      "预期": "表单分为两页并附带展示「补件已收到」的独立感谢页结构",
+      "触发": "在编辑区键入「/page」或「/thank」并按 Enter 确认插入",
+      "触发依据": "文档：https://tally.so/help/features（布局块 /page 与 /thank 命令）"
+    },
+    "R006": {
+      "路径": "表单编辑器 / 条件逻辑（/logic 命令）",
+      "行为": "通过 /logic 添加条件规则，根据前序回答动态显示/隐藏块、跳转页面、动态设必填、计算值或完成重定向（文档依据）",
+      "证据": "文档：https://tally.so/help/conditional-logic（输入 /logic 添加 When...Then... 条件规则）",
+      "输入": "插入单选「问题类型（不适配/破损）」，输入 /logic 配置「当问题类型等于不适配时，显示车型与接口照片题」",
+      "预期": "选择「不适配」时展示车型与接口照片题；改选「破损」时隐藏该两题且不阻断提交",
+      "触发": "在题目下方键入「/logic」并按 Enter 插入条件逻辑块，随后在规则行选择条件字段、运算符与动作",
+      "触发依据": "文档：https://tally.so/help/conditional-logic（键入 /logic 添加条件逻辑块）"
+    },
+    "R007": {
+      "路径": "表单编辑器 / 条件逻辑快捷键（Cmd/Ctrl + Shift + L）",
+      "行为": "使用键盘快捷键在当前输入块下方直接插入条件逻辑块，实现与 /logic 独立的快速触发（文档依据）",
+      "证据": "文档：https://tally.so/help/conditional-logic（明确列出快捷键 Cmd/Ctrl + Shift + L 作为独立添加入口）",
+      "输入": "聚焦单选题块后按下快捷键并配置「当选项等于是时跳转至第 2 页」",
+      "预期": "当前块下方新增条件逻辑规则，填写时命中条件即跳转第 2 页",
+      "触发": "在输入块下方按下快捷键「Cmd + Shift + L」（macOS）或「Ctrl + Shift + L」（Windows）",
+      "触发依据": "文档：https://tally.so/help/conditional-logic（独立快捷键 Cmd/Ctrl + Shift + L）"
+    },
+    "R008": {
+      "路径": "表单编辑器 / 隐藏字段与 URL 参数透传（/hidden）",
+      "行为": "添加隐藏字段并在分享链接附带查询参数，使表单静默采集上下文并随答卷保存（文档依据）",
+      "证据": "文档：https://tally.so/help/hidden-fields（输入 /hidden 定义参数名，访问 ?param=value 自动采集）",
+      "输入": "通过 /hidden 添加参数名 ticket_id，访问表单链接附带 ?ticket_id=TK-2026-01 并提交",
+      "预期": "受访者界面不显示 ticket_id 输入框，提交后的答卷记录中包含 ticket_id=TK-2026-01",
+      "触发": "在编辑器键入「/hidden」并命名参数，发布后由受访者打开带「?参数名=值」查询串的表单链接并提交",
+      "触发依据": "文档：https://tally.so/help/hidden-fields（/hidden 块定义与 URL 查询参数传入）"
+    },
+    "R009": {
+      "路径": "表单编辑器 / 答案引用（Answer Piping，@）",
+      "行为": "在后续题目文案或感谢页中动态插入受访者前序回答或隐藏字段值（文档依据）",
+      "证据": "文档：https://tally.so/help/answer-piping（输入 @ 选择已有输入块或隐藏字段进行动态引用）",
+      "输入": "在感谢页正文输入「已收到工单 @ticket_id 的补充材料」，填写时带入 ticket_id=TK-2026-01",
+      "预期": "感谢页动态渲染为「已收到工单 TK-2026-01 的补充材料」",
+      "触发": "在文本块、题干或感谢页中键入「@」并在弹出列表中选择目标输入块或隐藏字段",
+      "触发依据": "文档：https://tally.so/help/answer-piping（键入 @ 呼出可引用字段列表）"
+    },
+    "R010": {
+      "路径": "表单编辑器 / 计算字段（/calc）",
+      "行为": "根据数值输入、选项分值或隐藏字段执行算术/计分公式，结果可用于展示或驱动后续条件分支（文档依据）",
+      "证据": "文档：https://tally.so/help/calculated-fields（/calc 块配合条件逻辑计算累计分值或价格）",
+      "输入": "添加数量数字题与 /calc 字段 total，配置 total = 数量 * 10，填写数量为 3",
+      "预期": "计算字段 total 输出结果 30 并可在后续条件或文案中引用",
+      "触发": "在编辑区键入「/calc」创建计算变量并在条件逻辑中选择「Calculate」动作更新该变量",
+      "触发依据": "文档：https://tally.so/help/calculated-fields 与 /help/conditional-logic"
+    },
+    "R011": {
+      "路径": "表单编辑器与填写端 / 文件上传与大小校验（/file）",
+      "行为": "允许受访者上传附件并在免费套餐下校验单文件不超过 10 MB 限制（文档依据）",
+      "证据": "文档：https://tally.so/help/features 与 https://tally.so/pricing（Free 套餐单文件上限 10 MB，Pro 移除 10 MB 限制）",
+      "输入": "添加 /file 上传题；正常上传 1 个 1 MB 图片，异常尝试上传超过 10 MB 文件",
+      "预期": "1 MB 图片上传成功并随答卷关联；超过 10 MB 文件被前端拦截并提示超限错误",
+      "触发": "编辑端键入「/file」插入上传块；填写端点击文件上传区域选择本地文件或拖入文件",
+      "触发依据": "文档：https://tally.so/help/features（/file 块与文件选择器交互）"
+    },
+    "R012": {
+      "路径": "表单编辑器 / 样式定制面板（Customize）",
+      "行为": "切换浅色/深色主题、自定义颜色/字体、添加 Logo 与封面图并调整页面宽度与按钮圆角（文档依据）",
+      "证据": "文档：https://tally.so/help/customize-your-form（点击标题上方 Customize 按钮打开设计面板）",
+      "输入": "点击 Customize，切换为 Dark 主题并将按钮主色改为 #2563EB",
+      "预期": "表单预览与发布页应用深色背景及 #2563EB 按钮样式",
+      "触发": "点击表单标题上方的「Customize」按钮并在侧边设计面板修改主题、颜色、字体或 Logo/封面设置",
+      "触发依据": "文档：https://tally.so/help/customize-your-form（标题上方 Customize 入口）"
+    },
+    "R013": {
+      "路径": "表单编辑器 / 预览模式（Preview）",
+      "行为": "发布前在预览模式测试表单填写、条件逻辑跳转及桌面/移动端展示效果，不产生正式提交（文档依据）",
+      "证据": "文档：https://tally.so/help/features（编辑页顶栏 Preview 入口用于发布前测试交互与条件逻辑）",
+      "输入": "在编辑器点击 Preview，试选条件分支选项并观察题目显隐",
+      "预期": "预览画布按当前草稿实时执行条件逻辑且不写入正式 Submissions 列表",
+      "触发": "点击编辑器顶部操作栏的「Preview」按钮进入预览视图",
+      "触发依据": "文档：https://tally.so/help/features（顶部 Preview 按钮）"
+    },
+    "R014": {
+      "路径": "表单编辑器 / 发布表单（Publish）",
+      "行为": "将草稿或已修改的表单发布上线，生成对外可访问链接并同步更新已嵌入页面内容（文档依据）",
+      "证据": "文档：https://tally.so/help/embed-a-form（点击右上角 Publish 发布，内容修改自动同步至线上与嵌入页）",
+      "输入": "完成至少 1 个题目的表单草稿后点击 Publish",
+      "预期": "表单状态切换为已发布并生成可访问的 https://tally.so/r/... 分享地址",
+      "触发": "点击表单编辑器右上角的「Publish」按钮",
+      "触发依据": "文档：https://tally.so/help/embed-a-form（右上角 Publish 按钮）"
+    },
+    "R015": {
+      "路径": "已发布表单 / Share 标签页（链接分享与三种嵌入代码）",
+      "行为": "复制表单分享链接，或选择 Standard（内联）/ Popup（弹窗）/ Full Page（全屏）嵌入方式并配置动态高度/透明背景后复制 HTML 嵌入代码（文档依据）",
+      "证据": "文档：https://tally.so/help/embed-a-form（Share 标签页提供链接复制与 Standard/Popup/Full Page 三种嵌入模式）",
+      "输入": "进入 Share 标签页，选择 Standard 嵌入模式勾选动态高度并复制嵌入代码",
+      "预期": "生成包含对应表单 URL 与动态高度参数的 HTML 嵌入代码并可粘贴至外部网页运行",
+      "触发": "点击顶部「Share」标签页，点击链接复制按钮或选择对应 Embed 类型并点击获取/复制嵌入代码按钮",
+      "触发依据": "文档：https://tally.so/help/embed-a-form（Share 标签页链接与嵌入配置入口）"
+    },
+    "R016": {
+      "路径": "填写端 / 必填校验与正式提交（Submit）",
+      "行为": "校验必填题与格式约束（如邮箱、数字），缺项时阻止提交并高亮提示，全部合法时完成提交并展示感谢页或重定向（文档依据）",
+      "证据": "文档：https://tally.so/help/features 与 https://tally.so/help/form-submissions（必填校验阻断缺项提交，合法提交写入答卷并触发完成页）",
+      "输入": "必填项「订单号」留空点击提交；补填「ORD-1001」后再次点击提交",
+      "预期": "首次提交被拦截并提示必填错误；补填后提交成功，进入感谢页并在 Submissions 新增该条记录",
+      "触发": "在已发布表单页面填写内容后点击底部「Submit」按钮",
+      "触发依据": "文档：https://tally.so/help/form-submissions（表单底部 Submit 提交动作）"
+    },
+    "R017": {
+      "路径": "已发布表单 / Submissions 标签页（查看、导出 CSV 与删除单条答卷）",
+      "行为": "在 Submissions 标签页查看摘要与明细列表，点击 Download CSV 导出全部已完成答卷，或手动删除单条答卷（文档依据）",
+      "证据": "文档：https://tally.so/help/form-submissions（Submissions 标签页查看答卷、点击 Download CSV 导出、手动删除单条记录）",
+      "输入": "在已有 2 条提交记录的表单进入 Submissions 标签页，点击 Download CSV；随后删除其中 1 条测试答卷",
+      "预期": "下载包含 2 行完整字段值的 CSV 文件；删除后活跃列表中仅剩 1 条记录且重开页面不恢复已删记录",
+      "触发": "点击表单顶部「Submissions」标签页，点击「Download CSV」按钮导出，或在目标记录行操作菜单点击删除",
+      "触发依据": "文档：https://tally.so/help/form-submissions（Submissions 标签页与 Download CSV 按钮）"
+    },
+    "R018": {
+      "路径": "已发布表单 / Settings 标签页（Access：关闭表单、定时关闭、提交上限与密码保护）",
+      "行为": "手动关闭表单、设置到期自动关闭或最大提交数上限、自定义关闭提示语，或启用表单访问密码保护（文档依据）",
+      "证据": "文档：https://tally.so/help/form-settings（Settings -> Access 控制 Close form、定时关闭、提交上限、关闭文案与 Password protect）",
+      "输入": "在 Settings 开启「Limit number of submissions」设为 1 并自定义关闭提示「本批次已收满」；提交 1 次后再次打开表单链接",
+      "预期": "第 1 次提交成功，第 2 次访问时表单显示「本批次已收满」且不再接受新提交",
+      "触发": "进入表单顶部「Settings」标签页，在 Access 区域切换对应开关并填写上限/日期/密码/关闭提示后保存",
+      "触发依据": "文档：https://tally.so/help/form-settings（Settings -> Access 配置项）"
+    },
+    "R019": {
+      "路径": "已发布表单 / Settings 标签页（Access：防重复提交 Prevent duplicate submissions）",
+      "行为": "启用防重并指定唯一标识（如邮箱、IP、Respondent ID 或指定题），阻止同一标识重复提交并展示错误页（文档依据）",
+      "证据": "文档：https://tally.so/help/prevent-duplicate-submissions（开启 Prevent duplicate submissions 并选择唯一标识字段）",
+      "输入": "开启防重并选择「Email」字段，使用 test@example.com 连续提交两次",
+      "预期": "首次提交成功入库；第二次提交被拦截并展示重复提交错误页，答卷总数保持为 1",
+      "触发": "进入「Settings」标签页 Access 区域，开启「Prevent duplicate submissions」开关并选择去重字段",
+      "触发依据": "文档：https://tally.so/help/prevent-duplicate-submissions（Access 区域防重开关与字段下拉框）"
+    },
+    "R020": {
+      "路径": "已发布表单 / Settings 标签页（General：完成重定向与自收邮件通知）",
+      "行为": "配置提交完成后自动跳转指定外部 URL，以及开启表单创建者自收提交邮件提醒（文档依据；实际发信受限于登录账号与邮件服务）",
+      "证据": "文档：https://tally.so/help/form-settings（Settings -> General 提供 Redirect on completion 与 Self email notifications）",
+      "输入": "待核",
+      "预期": "待核",
+      "触发": "进入「Settings」标签页 General 区域，开启「Redirect on completion」并填入目标 URL，或开启「Self email notifications」",
+      "触发依据": "文档：https://tally.so/help/form-settings（General 区域重定向与邮件通知开关；实测发信需登录真实 Tally 账号且获准外发测试邮件）"
+    },
+    "R021": {
+      "路径": "已发布表单 / Integrations 标签页（Webhooks 与第三方集成：Google Sheets / Notion / Slack / Zapier / Make）",
+      "行为": "配置 Webhook 目标 URL 或授权连接第三方服务，在每次正式提交完成时实时推送 JSON 载荷或同步行记录（受限入口：需登录账号、外部接收端及第三方 OAuth 授权）",
+      "证据": "文档：https://tally.so/help/webhooks（Integrations 标签页配置 Webhook 与第三方应用连接；未登录与无外部回调端无法实测投递与重试）",
+      "输入": "待核",
+      "预期": "待核",
+      "触发": "进入表单顶部「Integrations」标签页，点击「Webhooks」或目标第三方集成的「Connect」并填写端点/完成 OAuth 授权",
+      "触发依据": "文档：https://tally.so/help/webhooks（Integrations -> Webhooks Connect 入口；恢复条件：获准登录 Tally 账号并提供本地/测试 Webhook 接收端）"
+    },
+    "R022": {
+      "路径": "已发布表单 / Settings 与 Submissions（Pro：Partial Submissions 部分提交采集）",
+      "行为": "开启后采集未点提交的受访者半途填答，在 Submissions 的 Partial 筛选中查看与导出 CSV；不保存电子签名且不触发 Webhook/集成/邮件（受限入口：仅 Tally Pro 及以上套餐可用）",
+      "证据": "文档：https://tally.so/help/partial-submissions（Pro 功能；需在 Settings 开关启用，Partial 标签查看与导出 CSV，不含电子签名且不同步集成）",
+      "输入": "待核",
+      "预期": "待核",
+      "触发": "进入「Settings」标签页开启「Partial Submissions」开关，受访者填写部分字段后离开页面，在「Submissions」切换至 Partial 视图查看",
+      "触发依据": "文档：https://tally.so/help/partial-submissions（恢复条件：获准使用 Tally Pro 账号实测开关与半途离页采集）"
+    },
+    "R023": {
+      "路径": "表单编辑器与工作区 / Pro & Business 专属能力（去品牌、自定义域名、Custom CSS、团队工作区与权限、受访者确认邮件、数据保留期、Stripe 收款块、Ask AI ⌘+J）",
+      "行为": "包含 Pro/Business 套餐的去 Tally 品牌、自定义子域名、自定义 CSS、多成员共享工作区/文件夹、受访者邮件通知、自动数据保留策略、Stripe 收款块（/payment）与 Tally AI 样式生成（Ask AI / ⌘+J）（受限入口：需 Pro/Business 付费订阅、Stripe 账号或登录态）",
+      "证据": "文档：https://tally.so/pricing 与 https://tally.so/help/customize-your-form（标注为 Pro/Business 权益或需 Stripe/登录态；当前无付费订阅与第三方支付账号）",
+      "输入": "待核",
+      "预期": "待核",
+      "触发": "在已登录的 Pro/Business 工作区中，分别通过 Customize/Domains 设置、Workspace 成员邀请、Settings 保留策略、编辑器「/payment」或「Ask AI / ⌘+J」触发",
+      "触发依据": "文档：https://tally.so/pricing 与 https://tally.so/help/customize-your-form（恢复条件：获准使用对应 Pro/Business 账号与测试 Stripe 沙盒账号逐项实测）"
+    },
+    "R024": {
+      "路径": "开发者接口 / Tally REST API（https://api.tally.so）",
+      "行为": "通过 Bearer Token 调用官方 REST API 程序化读取表单与答卷，或执行不可撤销的删除单条答卷（DELETE /forms/{formId}/submissions/{submissionId}）（受限入口：需账号生成 API Key 与真实 formId/submissionId）",
+      "证据": "文档：https://developers.tally.so（Bearer Token 鉴权与 DELETE https://api.tally.so/forms/{formId}/submissions/{submissionId} 接口说明）",
+      "输入": "待核",
+      "预期": "待核",
+      "触发": "在 Tally 账号设置生成 API Key 后，携带 Authorization: Bearer <token> 请求 https://api.tally.so 对应端点",
+      "触发依据": "文档：https://developers.tally.so（恢复条件：获准在测试账号生成 API Key 并在测试表单上调用验证）"
+    }
+  }
+}

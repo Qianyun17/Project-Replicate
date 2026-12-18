@@ -1,0 +1,14 @@
+{
+  "编号": "F005",
+  "端": "本方",
+  "工具": "Google Chrome (headless CDP, 127.0.0.1 loopback)",
+  "控件": "04 程序源码/index.html (F005 对应 DOM 控件)",
+  "事件": "在编辑区键入「/page」或「/thank」并按 Enter 确认插入",
+  "读回依据": "check.py / independent.py 真实 Chrome CDP Runtime.evaluate DOM 读回",
+  "输入": "在第 1 题后输入 /page 添加第 2 页并在末尾输入 /thank 设置感谢文案「补件已收到」",
+  "操作": "在编辑区键入「/page」或「/thank」并按 Enter 确认插入",
+  "操作前": "本方初始空白工作区加载 04 程序源码/index.html（F005 准备前状态）",
+  "操作后": "表单分为两页并附带展示「补件已收到」的独立感谢页结构",
+  "重开": "重开后仍保留两页结构与「补件已收到」感谢页",
+  "成功": true
+}

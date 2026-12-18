@@ -1,0 +1,17 @@
+{
+  "交付范围": "04 程序源码/ 下的本地零依赖纯前端网页版 Tally（index.html、styles.css、engine.js、app.js），完整覆盖 F001-F019 共 19 项本地核心能力（文档式建表、/ 斜杠建块、⋮⋮ 句柄管理、Cmd/Ctrl+Z 撤销、分页与感谢页、/logic 与 Cmd/Ctrl+Shift+L 双入口条件逻辑、/hidden 与 URL 参数透传、@ 答案引用、/calc 安全计算、/file 与 10 MB 校验、Customize 明暗主题与主色、Preview 零污染试填、Publish 不可变快照、Share 链接与三种嵌入代码、必填校验与提交、Submissions 明细/RFC 4180 CSV 导出/删除、Settings 访问门禁与防重提交），以及 05 测试与验收/ 下的全套真实无头 Google Chrome 验证脚本与本方脱敏回执。",
+  "限制": "1) 原版 Tally 侧未登录真实账号与付费套餐，因此 F001-F019 的原版实测、双端对照中原版列及异常恢复原版三次读回均保留待核；2) R020-R024（外部发信、Webhooks/第三方 OAuth、Pro Partial Submissions、Pro/Business 协作/域名/CSS/Stripe/Ask AI、REST API）保留于范围复核受限清单及恢复条件；3) 未执行跨设备/换机验证与真实人类用户体验验收；4) Antigravity 宿主下 load.py 无法核验 Codex 原生会话日志。",
+  "用户体验": "未进行真实人类终端用户体验验收；已在真实无头 Google Chrome 中验证 19 项本方功能、6 项路由前进/后退导航及双表单隔离重开。",
+  "换机验证": "未执行换机验证；已通过 rae.py 隔离临时目录（干净副本）完成第 5、6、7 阶段全量测试及撤除源码/撤除入口对照。",
+  "复盘": "本轮从第 1 阶段推进至第 7 阶段，严格遵守前三阶段不写实现、第 4 阶段隔离探针先行、第 5 阶段真实 Chrome 驱动与撤除对照的顺序。第 4 阶段暴露并修复了探针模板三引号语法及系统 Python 3.9 类型注解兼容问题；第 5 阶段通过真实 Chrome 实测发现了达提交上限时首次提交被 accessGate 提前覆盖感谢页的真实缺陷，修复并通过 --fix 全量回归；第 6 阶段实测了 19 项新样本、6 项前进/后退导航并保留本方脱敏回执；第 7 阶段完成干净副本双表单重开验证。详细复盘见 00 项目管理/流程复盘.md。",
+  "重开预期": "主表标题=烟测主表|已发布|答卷数=1|batch=B07|二表隔离=独立隔离表",
+  "重开依据": "文档依据：https://tally.so/help/form-submissions 与 https://tally.so/help/features（已保存表单、发布快照与答卷在重新打开页面后保持持久化与多表单隔离）",
+  "依据等级": "文档",
+  "交付重开": {
+    "工具": "Google Chrome (headless CDP, 127.0.0.1 loopback)",
+    "入口文件": "04 程序源码/index.html",
+    "操作": "在干净 Chrome 配置中通过本地回环 HTTP 打开 04 程序源码/index.html，创建并发布「烟测主表」（含隐藏参数 batch 与短文本题），带 ?batch=B07 提交 1 条答卷，新建「独立隔离表」后执行 Page.reload 完整刷新并读回双表状态",
+    "实得": "主表标题=烟测主表|已发布|答卷数=1|batch=B07|二表隔离=独立隔离表",
+    "读回依据": "05 测试与验收/smoke.py 真实 Chrome CDP Page.reload 后 localStorage 与 DOM 读回"
+  }
+}

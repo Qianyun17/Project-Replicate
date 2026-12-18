@@ -1,0 +1,14 @@
+{
+  "编号": "F012",
+  "端": "本方",
+  "工具": "Google Chrome (headless CDP, 127.0.0.1 loopback)",
+  "控件": "04 程序源码/index.html (F012 对应 DOM 控件)",
+  "事件": "点击表单标题上方的「Customize」按钮并在侧边设计面板修改主题、颜色、字体或 Logo/封面设置",
+  "读回依据": "check.py / independent.py 真实 Chrome CDP Runtime.evaluate DOM 读回",
+  "输入": "点击 Customize，切换为 Dark 主题并将按钮主色改为 #2563EB",
+  "操作": "点击表单标题上方的「Customize」按钮并在侧边设计面板修改主题、颜色、字体或 Logo/封面设置",
+  "操作前": "本方初始空白工作区加载 04 程序源码/index.html（F012 准备前状态）",
+  "操作后": "表单预览与发布页应用深色背景及 #2563EB 按钮样式",
+  "重开": "重开后仍保持 Dark 主题与 #2563EB 主色",
+  "成功": true
+}

@@ -1,0 +1,47 @@
+{
+  "风险": "1) 本地纯前端应用在真实无头 Google Chrome（经纯 Python 标准库 CDP 协议驱动）下加载、操作 DOM、派发键盘事件与读写 localStorage 的稳定性；2) 条件逻辑隐藏必填块时的校验豁免不变量与双入口触发隔离（/logic vs Mod+Shift+L）；3) URLSearchParams 隐藏参数透传、不可变发布快照、RFC 4180 CSV 特殊字符转义、提交上限关闭拦截及大小写规范化防重校验的正确性。",
+  "阈值": "10 项 P0 隔离探针全部在真实 Chrome + 纯 Python 环境下 30 秒内完成，输出与预期字符串逐字一致，0 异常、0 外部网络依赖。",
+  "失败后备": "若无头 Chrome CDP 在隔离临时目录启动受限，则切换备选 /opt/homebrew/bin/node 本地 JS 运行时执行算法探针，并回退第 3 阶段更新评审记录与界面实操限制。",
+  "探针": {
+    "F001": {
+      "输入": "在真实无头 Chrome 中加载隔离 HTML 探针页，向标题/正文输入并写入 localStorage 后重载页面读回",
+      "预期": "title=售后补件表单|desc=请填写订单号并上传清晰照片|reloaded=true"
+    },
+    "F002": {
+      "输入": "派发 '/' 键盘输入并过滤关键词 'short'，选中后插入块对象",
+      "预期": "menu_matched=short_answer|inserted_label=订单号"
+    },
+    "F006": {
+      "输入": "条件规则：问题类型==不适配 时显示必填题「接口照片」；分别测试选择「不适配」与「破损」时的可见性与提交校验",
+      "预期": "match_visible=true|mismatch_visible=false|hidden_required_blocks_submit=false"
+    },
+    "F007": {
+      "输入": "独立派发 KeyboardEvent(key='L', ctrlKey=true, shiftKey=true) 验证快捷键事件与跳页目标计算",
+      "预期": "shortcut_fired=true|jump_target_page=2"
+    },
+    "F008": {
+      "输入": "解析查询串 ?ticket_id=TK-2026-01&source=after%20sales 映射至隐藏字段 ticket_id",
+      "预期": "hidden_ticket_id=TK-2026-01|dom_visible=false"
+    },
+    "F014": {
+      "输入": "草稿发布生成不可变快照后修改草稿标题，对比已发布快照标题是否被意外污染",
+      "预期": "published_title=v1表单|draft_title=v2草稿|isolated=true"
+    },
+    "F016": {
+      "输入": "必填题留空校验一次，补填 ORD-1001 后校验一次",
+      "预期": "empty_blocked=true|filled_accepted=true"
+    },
+    "F017": {
+      "输入": "含逗号与双引号的 2 条答卷序列化为 RFC 4180 CSV 并执行单条按 ID 删除",
+      "预期": "csv_rows=2|quoted_escaped=true|after_delete_count=1"
+    },
+    "F018": {
+      "输入": "设置提交上限 maxSubmissions=1 与自定义关闭文案「本批次已收满」，模拟第 1 次与第 2 次提交门禁判定",
+      "预期": "first_allowed=true|second_blocked=true|closed_msg=本批次已收满"
+    },
+    "F019": {
+      "输入": "启用按 Email 字段防重，依次校验 'test@example.com' 与 ' TEST@EXAMPLE.COM '",
+      "预期": "first_accepted=true|dup_blocked=true|total_count=1"
+    }
+  }
+}

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tally AI Collector · 资料收集、核验与追补工作台</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <span class="brand-dot">C</span>
+      <span>Tally AI Collector</span>
+    </div>
+    <nav class="nav" id="main-nav">
+      <button id="nav-cases" class="nav-btn active" data-route="cases" type="button">案件列表</button>
+      <button id="nav-compare" class="nav-btn" data-route="compare" type="button">比价与档案</button>
+      <button id="nav-templates" class="nav-btn" data-route="templates" type="button">模板库</button>
+    </nav>
+  </header>
+
+  <main class="container" id="app-root">
+    <div id="toast" class="banner hidden" role="status"></div>
+
+    <!-- CASES VIEW -->
+    <section id="view-cases" class="view">
+      <div class="card">
+        <h2 style="margin-top:0;">新建资料收集案件</h2>
+        <div class="grid-2">
+          <div class="field">
+            <label for="new-template">审核标准模板</label>
+            <select id="new-template" class="select"></select>
+          </div>
+          <div class="field">
+            <label for="new-case-id">案件号 / 工单号</label>
+            <input id="new-case-id" class="input" type="text" placeholder="例如 PO-2026-01 或 TK-9001" />
+          </div>
+          <div class="field">
+            <label for="new-counterpart">供应商 / 客户对象</label>
+            <input id="new-counterpart" class="input" type="text" placeholder="例如 华星精密" />
+          </div>
+          <div class="field">
+            <label for="new-title">收集目的（可选）</label>
+            <input id="new-title" class="input" type="text" placeholder="例如 收齐供应商报价、包装规格和证书" />
+          </div>
+        </div>
+        <button id="btn-create-case" class="btn btn-primary" type="button">创建案件</button>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0;">全部案件</h2>
+        <div id="cases-list"></div>
+      </div>
+    </section>
+
+    <!-- CASE DETAIL VIEW -->
+    <section id="view-detail" class="view hidden">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+        <button id="btn-back-cases" class="btn" type="button">← 返回案件列表</button>
+        <div class="row">
+          <button id="btn-archive-case" class="btn btn-ok" type="button">确认归档</button>
+        </div>
+      </div>
+
+      <div class="card" id="detail-header-card"></div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+          <h3 style="margin:0;">自动核验结果与追问清单</h3>
+          <button id="btn-ai-analyze" class="btn btn-primary" type="button">AI 深度核验（Grok）</button>
+        </div>
+        <div id="detail-conflicts"></div>
+        <div id="detail-ai-result" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">必交材料与人工复核</h3>
+        <div id="detail-items"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">受限补件入口（带签名与有效期）</h3>
+        <div class="row" style="margin-bottom:10px;">
+          <label for="token-ttl-hours">有效期（小时）</label>
+          <input id="token-ttl-hours" class="input" type="number" value="24" style="width:100px;" />
+          <button id="btn-issue-token" class="btn btn-primary" type="button">生成补件链接</button>
+        </div>
+        <div class="row">
+          <input id="portal-link-input" class="input" type="text" readonly style="flex:1;" placeholder="点击生成补件链接..." />
+          <button id="btn-open-portal" class="btn" type="button">打开补件页</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">沉淀为复用审核模板</h3>
+        <div class="row">
+          <input id="save-tpl-name" class="input" type="text" placeholder="例如 五金件标准" style="flex:1;" />
+          <button id="btn-save-template" class="btn" type="button">存为复用模板</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPARE & ARCHIVE VIEW -->
+    <section id="view-compare" class="view hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+          <h2 style="margin:0;">跨供应商按件折算比价表</h2>
+          <button id="btn-export-compare-csv" class="btn btn-primary" type="button">导出比价表 CSV</button>
+        </div>
+        <div id="compare-table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- TEMPLATES VIEW -->
+    <section id="view-templates" class="view hidden">
+      <div class="card">
+        <h2 style="margin-top:0;">已保存审核标准模板</h2>
+        <div id="templates-list"></div>
+      </div>
+    </section>
+
+    <!-- RESTRICTED PORTAL VIEW -->
+    <section id="view-portal" class="view hidden">
+      <div id="portal-error" class="banner banner-danger hidden"></div>
+      <div id="portal-content"></div>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

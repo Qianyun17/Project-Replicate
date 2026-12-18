@@ -1,0 +1,14 @@
+{
+  "编号": "F007",
+  "端": "本方",
+  "工具": "Google Chrome (headless CDP, 127.0.0.1 loopback)",
+  "控件": "04 程序源码/index.html (F007 对应 DOM 控件)",
+  "事件": "在输入块下方按下快捷键「Cmd + Shift + L」（macOS）或「Ctrl + Shift + L」（Windows）",
+  "读回依据": "check.py / independent.py 真实 Chrome CDP Runtime.evaluate DOM 读回",
+  "输入": "聚焦单选题块后按下快捷键并配置「当选项等于是时跳转至第 2 页」",
+  "操作": "在输入块下方按下快捷键「Cmd + Shift + L」（macOS）或「Ctrl + Shift + L」（Windows）",
+  "操作前": "本方初始空白工作区加载 04 程序源码/index.html（F007 准备前状态）",
+  "操作后": "当前块下方新增条件逻辑规则，填写时命中条件即跳转第 2 页",
+  "重开": "重开后通过快捷键创建的跳页规则仍生效",
+  "成功": true
+}

@@ -1,0 +1,55 @@
+[
+  {
+    "版本": "bab45dcc008090845a3375b8cb571bda2d85bf288d203c4ef1c6cf6935cc9bc7",
+    "执行依据": "613835e8730137c89f560a33c11a945deebf508622137dad8db9a91a344fcbe6",
+    "样本锁": {},
+    "退出码": 1,
+    "日志摘要": "bbba3a04b719016db693f84224f82aa12cce7f32f38e7c66d5655f3b799ac2cc",
+    "实得": null,
+    "通过": false,
+    "撤除成品": "不适用",
+    "时间": 1797607984522914000,
+    "修复": "",
+    "复测自": "",
+    "过早源码": []
+  },
+  {
+    "版本": "bfe72e37ca6e88f6d64ef9432c99491840a86de14e734e2e2cff3617240ddc8b",
+    "执行依据": "490d554b55350ae78df61e119c3630097325c29ba4ba20f022ff5a46932a98cd",
+    "样本锁": {},
+    "退出码": 1,
+    "日志摘要": "c8086ac10f30fd4b8a61f492b05a6c20d608e6590404e7868e4aa49f54f55732",
+    "实得": null,
+    "通过": false,
+    "撤除成品": "不适用",
+    "时间": 1797608008565765000,
+    "修复": "修复 probe.py 中 HTML 模板字符串内嵌三双引号引发的 SyntaxError，改为字符串拼接后全量重跑第 4 阶段 10 项 P0 探针",
+    "复测自": "af3980873bda1ed94ded982d620b6a0d91ded70281b173ee9a07a0154e299f10",
+    "过早源码": []
+  },
+  {
+    "版本": "2917b5dc28ef7408f4dd5d9f7c98a4bf913142910c08b3e1bc6b740b6ea40e33",
+    "执行依据": "cb4388d1d63b014f3ae307e9ce916762c1e9cb750f0c43dbd7b4effc73ee5ef2",
+    "样本锁": {},
+    "退出码": 0,
+    "日志摘要": "060626fd5c6c67dec59acf6f9e142ea8eafa23485d5c02b7caa8024847618eeb",
+    "实得": {
+      "F001": "title=售后补件表单|desc=请填写订单号并上传清晰照片|reloaded=true",
+      "F002": "menu_matched=short_answer|inserted_label=订单号",
+      "F006": "match_visible=true|mismatch_visible=false|hidden_required_blocks_submit=false",
+      "F007": "shortcut_fired=true|jump_target_page=2",
+      "F008": "hidden_ticket_id=TK-2026-01|dom_visible=false",
+      "F014": "published_title=v1表单|draft_title=v2草稿|isolated=true",
+      "F016": "empty_blocked=true|filled_accepted=true",
+      "F017": "csv_rows=2|quoted_escaped=true|after_delete_count=1",
+      "F018": "first_allowed=true|second_blocked=true|closed_msg=本批次已收满",
+      "F019": "first_accepted=true|dup_blocked=true|total_count=1"
+    },
+    "通过": true,
+    "撤除成品": "不适用",
+    "时间": 1797608051011490000,
+    "修复": "补充 from __future__ import annotations 兼容系统 Python 3.9 类型注解并添加 --remote-allow-origins=* 后，全量重跑第 4 阶段 10 项 P0 真实 Chrome 探针",
+    "复测自": "a544c5e48c3c6afd8dc37ff7359ee1a117fdcbaef4083db4f51b96d20fc744ea",
+    "过早源码": []
+  }
+]

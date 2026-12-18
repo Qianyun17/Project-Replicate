@@ -1,0 +1,14 @@
+{
+  "编号": "F013",
+  "端": "本方",
+  "工具": "Google Chrome (headless CDP, 127.0.0.1 loopback)",
+  "控件": "04 程序源码/index.html (F013 对应 DOM 控件)",
+  "事件": "点击编辑器顶部操作栏的「Preview」按钮进入预览视图",
+  "读回依据": "check.py / independent.py 真实 Chrome CDP Runtime.evaluate DOM 读回",
+  "输入": "在编辑器点击 Preview，试选条件分支选项并观察题目显隐",
+  "操作": "点击编辑器顶部操作栏的「Preview」按钮进入预览视图",
+  "操作前": "本方初始空白工作区加载 04 程序源码/index.html（F013 准备前状态）",
+  "操作后": "预览画布按当前草稿实时执行条件逻辑且不写入正式 Submissions 列表",
+  "重开": "重开后草稿完整且未产生预览脏提交",
+  "成功": true
+}

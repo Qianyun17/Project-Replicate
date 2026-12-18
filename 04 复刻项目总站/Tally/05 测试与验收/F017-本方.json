@@ -1,0 +1,14 @@
+{
+  "编号": "F017",
+  "端": "本方",
+  "工具": "Google Chrome (headless CDP, 127.0.0.1 loopback)",
+  "控件": "04 程序源码/index.html (F017 对应 DOM 控件)",
+  "事件": "点击表单顶部「Submissions」标签页，点击「Download CSV」按钮导出，或在目标记录行操作菜单点击删除",
+  "读回依据": "check.py / independent.py 真实 Chrome CDP Runtime.evaluate DOM 读回",
+  "输入": "在已有 2 条提交记录的表单进入 Submissions 标签页，点击 Download CSV；随后删除其中 1 条测试答卷",
+  "操作": "点击表单顶部「Submissions」标签页，点击「Download CSV」按钮导出，或在目标记录行操作菜单点击删除",
+  "操作前": "本方初始空白工作区加载 04 程序源码/index.html（F017 准备前状态）",
+  "操作后": "下载包含 2 行完整字段值的 CSV 文件；删除后活跃列表中仅剩 1 条记录且重开页面不恢复已删记录",
+  "重开": "重开后活跃列表仍仅剩 1 条记录，已删记录不恢复",
+  "成功": true
+}

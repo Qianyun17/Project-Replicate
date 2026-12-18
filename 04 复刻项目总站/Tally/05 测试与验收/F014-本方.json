@@ -1,0 +1,14 @@
+{
+  "编号": "F014",
+  "端": "本方",
+  "工具": "Google Chrome (headless CDP, 127.0.0.1 loopback)",
+  "控件": "04 程序源码/index.html (F014 对应 DOM 控件)",
+  "事件": "点击表单编辑器右上角的「Publish」按钮",
+  "读回依据": "check.py / independent.py 真实 Chrome CDP Runtime.evaluate DOM 读回",
+  "输入": "完成至少 1 个题目的表单草稿后点击 Publish",
+  "操作": "点击表单编辑器右上角的「Publish」按钮",
+  "操作前": "本方初始空白工作区加载 04 程序源码/index.html（F014 准备前状态）",
+  "操作后": "表单状态切换为已发布并生成可访问的 https://tally.so/r/... 分享地址",
+  "重开": "重开后表单仍为已发布状态且分享链接保持有效",
+  "成功": true
+}

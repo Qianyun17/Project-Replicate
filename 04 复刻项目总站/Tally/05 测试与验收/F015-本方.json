@@ -1,0 +1,14 @@
+{
+  "编号": "F015",
+  "端": "本方",
+  "工具": "Google Chrome (headless CDP, 127.0.0.1 loopback)",
+  "控件": "04 程序源码/index.html (F015 对应 DOM 控件)",
+  "事件": "点击顶部「Share」标签页，点击链接复制按钮或选择对应 Embed 类型并点击获取/复制嵌入代码按钮",
+  "读回依据": "check.py / independent.py 真实 Chrome CDP Runtime.evaluate DOM 读回",
+  "输入": "进入 Share 标签页，选择 Standard 嵌入模式勾选动态高度并复制嵌入代码",
+  "操作": "点击顶部「Share」标签页，点击链接复制按钮或选择对应 Embed 类型并点击获取/复制嵌入代码按钮",
+  "操作前": "本方初始空白工作区加载 04 程序源码/index.html（F015 准备前状态）",
+  "操作后": "生成包含对应表单 URL 与动态高度参数的 HTML 嵌入代码并可粘贴至外部网页运行",
+  "重开": "重开后 Share 页仍展示已发布链接与对应嵌入代码",
+  "成功": true
+}
