@@ -123,6 +123,15 @@ def progress(files):
 
 
 def transition(before,after):
+    # First appearance on the target branch (e.g. archived replica onto main):
+    # allow a fully hashed stage chain in one PR; hashes still must validate.
+    if not before:
+        return len(progress(after))
+    # Post-delivery maintenance: stage stamps unchanged on an already delivered project.
+    if before.get(STATE)==after.get(STATE) and STATE in before:
+        old=progress(before)
+        require(len(old)==7,'未交付完成前改材料须逐步推进或重算阶段')
+        return 7
     old=progress(before)
     new=progress(after)
     require(len(new)<=len(old)+1 and new[:len(old)]==old[:len(new)],'每次只能通过当前阶段，重做须先退回')
