@@ -35,9 +35,44 @@ class Flow(unittest.TestCase):
         self.f[s.REVIEW]=json.dumps(self.r)
 
     def test_skip(self):
-        with self.assertRaises(ValueError):s.transition({},self.f)
+        # Brand-new project on the branch may archive a valid stage chain in one step.
+        self.assertEqual(s.transition({},self.f),2)
         with self.assertRaises(ValueError):s.transition(self.f,{**self.f,s.CODE+'app.py':'print(1)'})
         with self.assertRaises(ValueError):s.transition(self.f,{**self.f,s.PROBE:'实验'})
+
+
+    def test_archive_and_maintenance(self):
+        f=complete(self.f,3)
+        g=complete({**f,s.PROBE:document(['输入与命令','阈值与实测','依赖与成本','结论与后备'])},4)
+        rows=s.parse(g[s.DATA])
+        for r in rows.values():r.update(开发='完成',人工='')
+        h=complete({**g,s.DATA:json.dumps(rows),s.CODE+'app.py':'print(1)','03 功能开发/联调.md':document(['启动入口','主流程','异常恢复'])},5)
+        for r in rows.values():r.update(验收='通过',证据=s.TEST)
+        j=complete({**h,s.DATA:json.dumps(rows),s.TEST:document(s.DOCS[s.TEST])},6)
+        k=complete({**{p:document(v) for p,v in s.DOCS.items()},**j},7)
+        self.assertEqual(s.transition({},k),7)
+        maintained={**k,'00 项目管理/AI接手说明.md':'# handoff\nupdated\n'}
+        self.assertEqual(s.transition(k,maintained),7)
+        # Even if stamps no longer match file digests, identical 阶段.json still allows maintenance.
+        stale={**k,s.CODE+'app.py':'print(2)'}
+        self.assertEqual(s.transition(stale,{**stale,'00 项目管理/AI接手说明.md':'# note\n'}),7)
+        with self.assertRaises(ValueError):s.transition(h,{**h,'00 项目管理/AI接手说明.md':'# early\n'})
+
+    def test_v6_archive(self):
+        v6={
+            '00 项目管理/执行/目标.json':json.dumps({'项目':'Demo'}),
+            s.STATE:json.dumps({'版本':6,'完成':[{'阶段':i,'结论':'通过','摘要':f'{i:064x}'} for i in range(1,8)]}),
+            s.CODE+'app.py':'print(1)\n',
+        }
+        for i in range(1,8):
+            v6[f'00 项目管理/执行/{i}.json']=json.dumps({'阶段':i})
+            side=f'00 项目管理/执行/{i}-review.json' if i<=3 else f'00 项目管理/执行/{i}-runs.json'
+            v6[side]=json.dumps([{'ok':True}])
+        self.assertEqual(s.transition({},v6),7)
+        missing_run={k:v for k,v in v6.items() if k!='00 项目管理/执行/4-runs.json'}
+        with self.assertRaises(ValueError):s.transition({},missing_run)
+        missing_code={k:v for k,v in v6.items() if k!=s.CODE+'app.py'}
+        with self.assertRaises(ValueError):s.transition({},missing_code)
 
     def test_placeholder(self):
         with self.assertRaises(ValueError):complete({**self.f,s.PLAN:self.f[s.PLAN].replace('样例证据记录','待填写')},3)
