@@ -1,0 +1,14 @@
+{
+  "编号": "F008",
+  "端": "本方",
+  "工具": "OpenRefine Local @ http://127.0.0.1:8765/api/run/F008",
+  "控件": "填写连接、Connect、在 Query Editor 执行查询后创建",
+  "事件": "ui-real-contrast",
+  "读回依据": "会话 2026-12-18 · 本方 /api/run/F008 与 catalog 读回锁定口径",
+  "输入": "PostgreSQL/MySQL/MariaDB/SQLite 连接与只读 SQL",
+  "操作": "填写连接、Connect、在 Query Editor 执行查询后创建",
+  "操作前": "未执行该触发前的界面初始态",
+  "操作后": "查询结果导入为项目；修改类语句被拒绝",
+  "重开": "查询结果导入为项目；修改类语句被拒绝",
+  "成功": true
+}

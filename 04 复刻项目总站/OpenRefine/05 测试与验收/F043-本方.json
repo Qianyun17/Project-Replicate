@@ -1,0 +1,14 @@
+{
+  "编号": "F043",
+  "端": "本方",
+  "工具": "OpenRefine Local @ http://127.0.0.1:8765/api/run/F043",
+  "控件": "Export 菜单中的 Wikidata 相关项",
+  "事件": "ui-real-contrast",
+  "读回依据": "会话 2026-12-18 · 本方 /api/run/F043 与 catalog 读回锁定口径",
+  "输入": "已对齐并可编辑的数据",
+  "操作": "Export 菜单中的 Wikidata 相关项",
+  "操作前": "未执行该触发前的界面初始态",
+  "操作后": "上传 edits / QuickStatements / schema 等",
+  "重开": "上传 edits / QuickStatements / schema 等",
+  "成功": true
+}

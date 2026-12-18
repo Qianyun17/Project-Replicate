@@ -1,0 +1,56 @@
+{
+  "about_status": 200,
+  "about_title": "Google Data",
+  "list_documents": {
+    "status": "ok",
+    "document_count": 1,
+    "sample_title": "Shopify 评论客户",
+    "sample_type": "spreadsheet"
+  },
+  "initialize_parser_ui": {
+    "status": "ok",
+    "worksheet_count": 12,
+    "sample_worksheet": "地址",
+    "sample_rows": 2696
+  },
+  "jvm_props_required": [
+    "ext.gdata.clientid",
+    "ext.gdata.clientsecret",
+    "ext.gdata.apikey"
+  ],
+  "jvm_props_present": true,
+  "extension_path": "/Users/lfz/Library/Application Support/OpenRefine/extensions/gdata",
+  "compat_note": "gdata extension v1.0 officially compatible with OpenRefine 3.9; installed on 3.10.1",
+  "observed_at": "2026-12-19T00:37:30",
+  "ui": {
+    "create_project_sources": [
+      "This Computer",
+      "Web Addresses (URLs)",
+      "Clipboard",
+      "Database",
+      "Google Data"
+    ],
+    "sign_in_result": "OAuth consent → accounts.google.com → redirect /extension/gdata/authorized → oauth2_token cookie set",
+    "authorized_documents_visible": true,
+    "sign_out_visible": true,
+    "list_documents": {
+      "status": "ok",
+      "document_count": 1
+    }
+  },
+  "gcp": {
+    "project": "openrefine-gdata-518116",
+    "oauth_client": "OpenRefine GData (Web)",
+    "origin": "http://127.0.0.1:3333",
+    "redirect": "http://127.0.0.1:3333/extension/gdata/authorized",
+    "test_user": "globenic666@gmail.com",
+    "apis": ["Google Sheets API", "Google Drive API"],
+    "credentials_file": "~/Library/Application Support/OpenRefine/gdata-credentials.env"
+  },
+  "reopen": {
+    "page_reload": true,
+    "sign_out_still_visible": true,
+    "authorized_documents_still_listed": true
+  },
+  "updated_at": "2026-12-19T00:38:40"
+}

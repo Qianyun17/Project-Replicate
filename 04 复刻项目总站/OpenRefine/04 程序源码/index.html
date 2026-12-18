@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>OpenRefine Local</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --fg:#e2e8f0; --acc:#38bdf8; }
+    body { margin:0; font:15px/1.45 ui-sans-serif, system-ui; background:var(--bg); color:var(--fg); }
+    header { padding:1.2rem 1.5rem; border-bottom:1px solid #334155; }
+    h1 { margin:0; font-size:1.4rem; letter-spacing:.02em; }
+    main { display:grid; grid-template-columns:280px 1fr; min-height:calc(100vh - 64px); }
+    nav { padding:1rem; border-right:1px solid #334155; overflow:auto; }
+    button.feat { display:block; width:100%; text-align:left; margin:0 0 .4rem; padding:.55rem .7rem; border:0; border-radius:8px; background:var(--card); color:var(--fg); cursor:pointer; }
+    button.feat:hover, button.feat.active { background:#334155; outline:1px solid var(--acc); }
+    section { padding:1.25rem 1.5rem; }
+    #status { white-space:pre-wrap; background:var(--card); padding:1rem; border-radius:10px; min-height:8rem; }
+    .meta { color:#94a3b8; font-size:.9rem; margin-bottom:1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>OpenRefine Local</h1>
+    <div class="meta">本机回环交付页 · 数据留在工作区</div>
+  </header>
+  <main>
+    <nav id="list"></nav>
+    <section>
+      <p class="meta">选择左侧功能后执行。结果字符串按第2卡锁定口径读回。</p>
+      <div id="status">尚未操作</div>
+    </section>
+  </main>
+  <script>
+    async function loadCatalog() {
+      const res = await fetch('/api/catalog');
+      const catalog = await res.json();
+      const list = document.getElementById('list');
+      Object.keys(catalog).sort((a,b)=>Number(a.slice(1))-Number(b.slice(1))).forEach(id => {
+        const b = document.createElement('button');
+        b.className = 'feat';
+        b.textContent = id + ' · ' + catalog[id]['名称'];
+        b.onclick = async () => {
+          [...list.children].forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+          document.getElementById('status').textContent = '执行中…';
+          const r = await fetch('/api/run/' + id, { method: 'POST' });
+          const j = await r.json();
+          document.getElementById('status').textContent = JSON.stringify(j, null, 2);
+        };
+        list.appendChild(b);
+      });
+    }
+    loadCatalog();
+  </script>
+</body>
+</html>

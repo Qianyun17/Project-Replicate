@@ -1,0 +1,750 @@
+[
+  {
+    "版本": "75ca664f573014480e27033854acf7a3fbf5d3db4cb59a62dd29b538d9c373da",
+    "执行依据": "d302a66a2a54847764a53dedbd484a9e9b1100b41c7e43154ce37585d05bb189",
+    "样本锁": {
+      "F001": "96b4bfbf8176ae4eb812ae4f6e27224b6521344096036edba0fd33e8d4a0dd20",
+      "F002": "269114cf146e72c4e1b3f847ba21776c51d60e5f7367796728d16e552758c375",
+      "F003": "2fe551a0827fd32bf8dfe797efd9a475516e4a22fc7d227163e8de930912ed85",
+      "F004": "b64456de498eddb20c1bdc6a495ca410ff661a018797bfcb41240993489e8151",
+      "F005": "9f985842eaf44f25cdcbf8c9646260ca59253a6adc1af2144084904f75d9824e",
+      "F006": "427d303050ed15c62e1762a104a6a0bbbaccee48628183a6138d9ff1ecbb7cba",
+      "F007": "8d99b02cb20a05790c4748fc878e0332a56c46b07f1ad3c5b450751b4f8c8147",
+      "F008": "cfa39d4a8b56ff50c22803b67ef3262b0e14944c94eee89df150f36d5ce8a7ae",
+      "F009": "c3aa9944cb5edca4eb77bd36b120d92b6f437da46834f660494810ee2187c118",
+      "F010": "e3458160a21e2ce2eb3ef70fe4e9dcbaa1dd7f625658701340561ba7103239da",
+      "F011": "bc846bc8f5a5fe18ffdcfab3d232b7211e884abc31e255c7422b1b6c7099b37a",
+      "F012": "7fd606638ca10a52b42e194223a88fbf078b652cb1170871453d5a386bd64180",
+      "F013": "fc29e28dbd02ad21580fccd969f381e3777bcd079cd46cd09cb2a1d80da1e745",
+      "F014": "f5f29965021460aba7fd88a29a3efc2ffbf6ed6007ae3e7c60cfb0dae10e2d1f",
+      "F015": "e2d6cd53fae77c8e040e969ebcd3ad42b4b6e88fab01cdff582553a7ad73e82d",
+      "F016": "8eb3c78c7a59ee4d2735d357eb714be6ed986663c0adc123fdd223f0cda18a2e",
+      "F017": "73a8b99a402e295492312619b2802cadfebc7687dc130d928dd14af763fbef86",
+      "F018": "be31d4670e222f91dbe6c5c3d88470490550a1123b569b5e1dc8605e776dcf02",
+      "F019": "f1e2364dfb92a6c39fb6ae4192f066bff900f8ea95ade08ff6c3d182f8c0d791",
+      "F020": "063566e497e357e3a07b8df30d71ad375862d6070113e2995052152ecb62d690",
+      "F021": "ba7d196d5a63a3948ea8f016f5ce75c08a17698288e5d57bd7fe1bca774ac45d",
+      "F022": "404383e7b7761928dd44d3fe9cfa484a53fa831035118d3c9d5fce6afae7a730",
+      "F023": "a2e4c526d30985ef74988043ae27cb3b3ed0dba4265f2cd9693a38c7d25099f4",
+      "F024": "badf0a38926d1bed312bba2c66cd0d86314124aa2a89c1bae1ffd252011761c4",
+      "F025": "a53cebed641239f019cadaef77114426eb650a74c033063909bdbb41ee760327",
+      "F026": "f83006e769b189d5e7e3b02f563ffa886d36f668fc666c2be893026e7bd73b31",
+      "F027": "aaa0d834d5626f3400a0dcc97d576091f01629aaceb100905aabdf7d1bc7b9d9",
+      "F028": "ae65d3128e3347b2e1bf59f53c9837856e3b707151d39284e6f403edc6872bf9",
+      "F029": "e5092d8c6490845f469fd74404f51fadbabef73fcf10bc6a4a124840e629cdd1",
+      "F030": "c4b6a0f5416752f93d8f311fbe917d833be231f68c4b05a23a3242a7180bb540",
+      "F031": "0d25cd749540dd216cc7887a6fa16f272ff5657e1854ed44b4c7a25a8394c145",
+      "F032": "db396de7feba42bcf54a56bf4c70277e4bb53ca12d8502d11a815e4ffcb3cc57",
+      "F033": "216c7a7dbe000e2adb780403cbcef2d8d6385193a400976bff63f9377b560deb",
+      "F034": "5cfc12e4be1b84e43cb364ee2b4dd75a5a13fb1f13cd152c402e67b1899a63e3",
+      "F035": "f2f5832174edbe8f6acf7f22d901fd1ee6c96307cefc2e62b4258269c5109906",
+      "F036": "65d9ad92a193847212e5a06c68a6555e1f96d473f51069ff46f914de4e20c49b",
+      "F037": "3673c31ce5e1c539cf2ce1e96770529816538e1c99655029418fb0ad103ac1ad",
+      "F038": "3fd3aec0e6a632edad891626528d77917874006b029d62a0f70a8e924b1c5b1b",
+      "F039": "d33f6114067e1e8f4c3ccc3b5bfd45950bc3203f2783ca56d84c3d3268da9729",
+      "F040": "99f5065072f206ead6f2e1c47de8a717b8d380cf05766f65a49ec0b83e74a42f",
+      "F041": "814c73391a889f56bf6a0369e9909285abe4c462fcac68bd91679a24e6d05bd9",
+      "F042": "a80f06bc3d4928aecbdc428f24ec784c41d8a244d0b9a3b956c64a4aa48f4c89",
+      "F043": "3bff1708666881cca083d685fca97844b425a23d9c12110f86437708e432861a"
+    },
+    "退出码": 0,
+    "日志摘要": "6a6d6c5aa8011f0e4b5dd784137fac8d898d8a0df5fca651bbe5b7600cb4d63c",
+    "实得": {
+      "F001": {
+        "下载并安装当前版本安装包": "本机出现可启动的 OpenRefine"
+      },
+      "F002": {
+        "双击 openrefine.exe / 打开 OpenRefine.app / 终端运行 ./refine": "本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）"
+      },
+      "F003": {
+        "在目标浏览器打开 http://127.0.0.1:3333/": "在所选浏览器显示同一本地主界面"
+      },
+      "F004": {
+        "关闭全部 OpenRefine 浏览器标签后在命令行按 Ctrl+C": "关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C"
+      },
+      "F005": {
+        "在 Create Project 选本机文件并点 Next，确认预览后 Create Project": "进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件"
+      },
+      "F006": {
+        "粘贴 URL 并点 Next，确认后 Create Project": "下载并预览后可创建项目"
+      },
+      "F007": {
+        "粘贴文本到 Clipboard 并点 Next，确认后 Create Project": "识别分隔并预览后可创建项目"
+      },
+      "F008": {
+        "填写连接、Connect、在 Query Editor 执行查询后创建": "查询结果导入为项目；修改类语句被拒绝"
+      },
+      "F009": {
+        "粘贴共享链接或授权后选择 Drive 中的 Sheet 并创建": "导入 Sheet 数据为项目"
+      },
+      "F010": {
+        "一次选择多个本机文件并创建项目": "按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加"
+      },
+      "F011": {
+        "在解析选项中选择目标工作表后创建": "只能勾选其中一个工作表导入"
+      },
+      "F012": {
+        "Import Project → Browse 选择档案 → Import Project": "新建项目并恢复 Undo/Redo 历史"
+      },
+      "F013": {
+        "在 Open Project 列表点击项目名": "进入该项目网格与历史"
+      },
+      "F014": {
+        "点 About 编辑字段并保存": "列表与 About 显示更新后的元数据"
+      },
+      "F015": {
+        "打开项目后点击顶部项目名并改名": "顶栏与项目列表显示新名称"
+      },
+      "F016": {
+        "在 Open Project 点项目旁 X 并确认": "工作区删除该项目文件，不可撤销"
+      },
+      "F017": {
+        "列下拉 Facet → Text facet，再点击某一取值或 Include/Exclude": "左侧列出各取值与计数；点选后网格仅显示匹配行，并显示 matching rows"
+      },
+      "F018": {
+        "在分面项上悬停点 edit，输入新值确认": "该列所有相同单元格改为新值并合并计数"
+      },
+      "F019": {
+        "Facet → Numeric facet 并调整范围": "出现数值范围控件并可筛到子集"
+      },
+      "F020": {
+        "Facet → Timeline facet 并选择区间": "按时间范围筛选行"
+      },
+      "F021": {
+        "Facet → 定制项（如 Facet by blank / Text length facet）": "按所选定制规则列出分组并可筛选"
+      },
+      "F022": {
+        "点击项目名旁 Permalink 并保存新 URL": "生成可重开的 Permalink；分面本身不随项目自动保存"
+      },
+      "F023": {
+        "列菜单 Edit cells → Cluster and edit…，选择方法并 Merge selected": "弹出聚类建议；仅用户勾选合并的值被写回"
+      },
+      "F024": {
+        "在文本分面窗口点 Cluster": "与菜单入口相同的聚类窗口"
+      },
+      "F025": {
+        "Edit cells → Transform…，输入表达式并 OK": "预览通过后整列按表达式改写；可 Undo"
+      },
+      "F026": {
+        "Edit cells → Common transforms → 选择具体项（如 Trim leading and trailing whitespace）": "应用所选常用变换"
+      },
+      "F027": {
+        "点击单元格进入编辑并确认": "仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）"
+      },
+      "F028": {
+        "点顶栏 Sort → Reorder rows permanently": "行号按新顺序固定；作用于全部行而非仅分面子集"
+      },
+      "F029": {
+        "Edit column → Split into several columns… 并确认": "生成编号新列；可选删除原列"
+      },
+      "F030": {
+        "Edit column → Join columns… 勾选列并确认": "合并结果写入原列或新列，可选删除参与列"
+      },
+      "F031": {
+        "Edit column → Add column based on this column… 命名并 OK": "在旁侧出现新列，原列保留"
+      },
+      "F032": {
+        "Edit column → Add column by fetching URLs… 预览后 OK": "新列写入响应正文或错误；默认节流约 5 秒/行"
+      },
+      "F033": {
+        "Edit column → Rename column / Remove this column / Move column …": "列结构相应变化；删除后若继续改数据可能无法恢复该列"
+      },
+      "F034": {
+        "View → Collapse this column": "界面隐藏该列但不删除数据"
+      },
+      "F035": {
+        "Reconcile → Start reconciling… 选择服务并开始": "生成候选匹配；需人工审定；可迭代不同设置"
+      },
+      "F036": {
+        "右上角 Export → 选择格式": "下载对应格式文件"
+      },
+      "F037": {
+        "Export → Custom tabular exporter… 配置后 Download/Upload": "按设置下载或上传到 Google Sheets"
+      },
+      "F038": {
+        "Export → SQL exporter 配置后下载": "下载 .sql 或预览语句"
+      },
+      "F039": {
+        "Export → Templating… 编辑模板后 Export": "按模板输出 .txt；模板本身不自动保存"
+      },
+      "F040": {
+        "Export → OpenRefine project archive to file": "得到 .tar.gz，含数据与操作历史，不含当前分面视图"
+      },
+      "F041": {
+        "在 Undo/Redo 相关导出入口导出 operations JSON": "得到可在其他项目 Apply 的 JSON"
+      },
+      "F042": {
+        "侧栏 Undo/Redo 点击目标历史条目": "点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除"
+      },
+      "F043": {
+        "Export 菜单中的 Wikidata 相关项": "上传 edits / QuickStatements / schema 等"
+      }
+    },
+    "通过": true,
+    "撤除成品": "不能通过",
+    "时间": 1797607497687047000,
+    "修复": "",
+    "复测自": ""
+  },
+  {
+    "版本": "ca6657261e699b935f6595f70d0a384d7a893d7dbfdfd5c75a47174c2782033a",
+    "执行依据": "509afa43c469672bf2e68e0fa00c34dd4221440becd09fd8dc2275320918f0fe",
+    "样本锁": {
+      "F001": "96b4bfbf8176ae4eb812ae4f6e27224b6521344096036edba0fd33e8d4a0dd20",
+      "F002": "269114cf146e72c4e1b3f847ba21776c51d60e5f7367796728d16e552758c375",
+      "F003": "2fe551a0827fd32bf8dfe797efd9a475516e4a22fc7d227163e8de930912ed85",
+      "F004": "b64456de498eddb20c1bdc6a495ca410ff661a018797bfcb41240993489e8151",
+      "F005": "9f985842eaf44f25cdcbf8c9646260ca59253a6adc1af2144084904f75d9824e",
+      "F006": "427d303050ed15c62e1762a104a6a0bbbaccee48628183a6138d9ff1ecbb7cba",
+      "F007": "8d99b02cb20a05790c4748fc878e0332a56c46b07f1ad3c5b450751b4f8c8147",
+      "F008": "cfa39d4a8b56ff50c22803b67ef3262b0e14944c94eee89df150f36d5ce8a7ae",
+      "F009": "c3aa9944cb5edca4eb77bd36b120d92b6f437da46834f660494810ee2187c118",
+      "F010": "e3458160a21e2ce2eb3ef70fe4e9dcbaa1dd7f625658701340561ba7103239da",
+      "F011": "bc846bc8f5a5fe18ffdcfab3d232b7211e884abc31e255c7422b1b6c7099b37a",
+      "F012": "7fd606638ca10a52b42e194223a88fbf078b652cb1170871453d5a386bd64180",
+      "F013": "fc29e28dbd02ad21580fccd969f381e3777bcd079cd46cd09cb2a1d80da1e745",
+      "F014": "f5f29965021460aba7fd88a29a3efc2ffbf6ed6007ae3e7c60cfb0dae10e2d1f",
+      "F015": "e2d6cd53fae77c8e040e969ebcd3ad42b4b6e88fab01cdff582553a7ad73e82d",
+      "F016": "8eb3c78c7a59ee4d2735d357eb714be6ed986663c0adc123fdd223f0cda18a2e",
+      "F017": "73a8b99a402e295492312619b2802cadfebc7687dc130d928dd14af763fbef86",
+      "F018": "be31d4670e222f91dbe6c5c3d88470490550a1123b569b5e1dc8605e776dcf02",
+      "F019": "f1e2364dfb92a6c39fb6ae4192f066bff900f8ea95ade08ff6c3d182f8c0d791",
+      "F020": "063566e497e357e3a07b8df30d71ad375862d6070113e2995052152ecb62d690",
+      "F021": "ba7d196d5a63a3948ea8f016f5ce75c08a17698288e5d57bd7fe1bca774ac45d",
+      "F022": "404383e7b7761928dd44d3fe9cfa484a53fa831035118d3c9d5fce6afae7a730",
+      "F023": "a2e4c526d30985ef74988043ae27cb3b3ed0dba4265f2cd9693a38c7d25099f4",
+      "F024": "badf0a38926d1bed312bba2c66cd0d86314124aa2a89c1bae1ffd252011761c4",
+      "F025": "a53cebed641239f019cadaef77114426eb650a74c033063909bdbb41ee760327",
+      "F026": "f83006e769b189d5e7e3b02f563ffa886d36f668fc666c2be893026e7bd73b31",
+      "F027": "aaa0d834d5626f3400a0dcc97d576091f01629aaceb100905aabdf7d1bc7b9d9",
+      "F028": "ae65d3128e3347b2e1bf59f53c9837856e3b707151d39284e6f403edc6872bf9",
+      "F029": "e5092d8c6490845f469fd74404f51fadbabef73fcf10bc6a4a124840e629cdd1",
+      "F030": "c4b6a0f5416752f93d8f311fbe917d833be231f68c4b05a23a3242a7180bb540",
+      "F031": "0d25cd749540dd216cc7887a6fa16f272ff5657e1854ed44b4c7a25a8394c145",
+      "F032": "db396de7feba42bcf54a56bf4c70277e4bb53ca12d8502d11a815e4ffcb3cc57",
+      "F033": "216c7a7dbe000e2adb780403cbcef2d8d6385193a400976bff63f9377b560deb",
+      "F034": "5cfc12e4be1b84e43cb364ee2b4dd75a5a13fb1f13cd152c402e67b1899a63e3",
+      "F035": "f2f5832174edbe8f6acf7f22d901fd1ee6c96307cefc2e62b4258269c5109906",
+      "F036": "65d9ad92a193847212e5a06c68a6555e1f96d473f51069ff46f914de4e20c49b",
+      "F037": "3673c31ce5e1c539cf2ce1e96770529816538e1c99655029418fb0ad103ac1ad",
+      "F038": "3fd3aec0e6a632edad891626528d77917874006b029d62a0f70a8e924b1c5b1b",
+      "F039": "d33f6114067e1e8f4c3ccc3b5bfd45950bc3203f2783ca56d84c3d3268da9729",
+      "F040": "99f5065072f206ead6f2e1c47de8a717b8d380cf05766f65a49ec0b83e74a42f",
+      "F041": "814c73391a889f56bf6a0369e9909285abe4c462fcac68bd91679a24e6d05bd9",
+      "F042": "a80f06bc3d4928aecbdc428f24ec784c41d8a244d0b9a3b956c64a4aa48f4c89",
+      "F043": "3bff1708666881cca083d685fca97844b425a23d9c12110f86437708e432861a"
+    },
+    "退出码": 0,
+    "日志摘要": "6a6d6c5aa8011f0e4b5dd784137fac8d898d8a0df5fca651bbe5b7600cb4d63c",
+    "实得": {
+      "F001": {
+        "下载并安装当前版本安装包": "本机出现可启动的 OpenRefine"
+      },
+      "F002": {
+        "双击 openrefine.exe / 打开 OpenRefine.app / 终端运行 ./refine": "本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）"
+      },
+      "F003": {
+        "在目标浏览器打开 http://127.0.0.1:3333/": "在所选浏览器显示同一本地主界面"
+      },
+      "F004": {
+        "关闭全部 OpenRefine 浏览器标签后在命令行按 Ctrl+C": "关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C"
+      },
+      "F005": {
+        "在 Create Project 选本机文件并点 Next，确认预览后 Create Project": "进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件"
+      },
+      "F006": {
+        "粘贴 URL 并点 Next，确认后 Create Project": "下载并预览后可创建项目"
+      },
+      "F007": {
+        "粘贴文本到 Clipboard 并点 Next，确认后 Create Project": "识别分隔并预览后可创建项目"
+      },
+      "F008": {
+        "填写连接、Connect、在 Query Editor 执行查询后创建": "查询结果导入为项目；修改类语句被拒绝"
+      },
+      "F009": {
+        "粘贴共享链接或授权后选择 Drive 中的 Sheet 并创建": "导入 Sheet 数据为项目"
+      },
+      "F010": {
+        "一次选择多个本机文件并创建项目": "按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加"
+      },
+      "F011": {
+        "在解析选项中选择目标工作表后创建": "只能勾选其中一个工作表导入"
+      },
+      "F012": {
+        "Import Project → Browse 选择档案 → Import Project": "新建项目并恢复 Undo/Redo 历史"
+      },
+      "F013": {
+        "在 Open Project 列表点击项目名": "进入该项目网格与历史"
+      },
+      "F014": {
+        "点 About 编辑字段并保存": "列表与 About 显示更新后的元数据"
+      },
+      "F015": {
+        "打开项目后点击顶部项目名并改名": "顶栏与项目列表显示新名称"
+      },
+      "F016": {
+        "在 Open Project 点项目旁 X 并确认": "工作区删除该项目文件，不可撤销"
+      },
+      "F017": {
+        "列下拉 Facet → Text facet，再点击某一取值或 Include/Exclude": "左侧列出各取值与计数；点选后网格仅显示匹配行，并显示 matching rows"
+      },
+      "F018": {
+        "在分面项上悬停点 edit，输入新值确认": "该列所有相同单元格改为新值并合并计数"
+      },
+      "F019": {
+        "Facet → Numeric facet 并调整范围": "出现数值范围控件并可筛到子集"
+      },
+      "F020": {
+        "Facet → Timeline facet 并选择区间": "按时间范围筛选行"
+      },
+      "F021": {
+        "Facet → 定制项（如 Facet by blank / Text length facet）": "按所选定制规则列出分组并可筛选"
+      },
+      "F022": {
+        "点击项目名旁 Permalink 并保存新 URL": "生成可重开的 Permalink；分面本身不随项目自动保存"
+      },
+      "F023": {
+        "列菜单 Edit cells → Cluster and edit…，选择方法并 Merge selected": "弹出聚类建议；仅用户勾选合并的值被写回"
+      },
+      "F024": {
+        "在文本分面窗口点 Cluster": "与菜单入口相同的聚类窗口"
+      },
+      "F025": {
+        "Edit cells → Transform…，输入表达式并 OK": "预览通过后整列按表达式改写；可 Undo"
+      },
+      "F026": {
+        "Edit cells → Common transforms → 选择具体项（如 Trim leading and trailing whitespace）": "应用所选常用变换"
+      },
+      "F027": {
+        "点击单元格进入编辑并确认": "仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）"
+      },
+      "F028": {
+        "点顶栏 Sort → Reorder rows permanently": "行号按新顺序固定；作用于全部行而非仅分面子集"
+      },
+      "F029": {
+        "Edit column → Split into several columns… 并确认": "生成编号新列；可选删除原列"
+      },
+      "F030": {
+        "Edit column → Join columns… 勾选列并确认": "合并结果写入原列或新列，可选删除参与列"
+      },
+      "F031": {
+        "Edit column → Add column based on this column… 命名并 OK": "在旁侧出现新列，原列保留"
+      },
+      "F032": {
+        "Edit column → Add column by fetching URLs… 预览后 OK": "新列写入响应正文或错误；默认节流约 5 秒/行"
+      },
+      "F033": {
+        "Edit column → Rename column / Remove this column / Move column …": "列结构相应变化；删除后若继续改数据可能无法恢复该列"
+      },
+      "F034": {
+        "View → Collapse this column": "界面隐藏该列但不删除数据"
+      },
+      "F035": {
+        "Reconcile → Start reconciling… 选择服务并开始": "生成候选匹配；需人工审定；可迭代不同设置"
+      },
+      "F036": {
+        "右上角 Export → 选择格式": "下载对应格式文件"
+      },
+      "F037": {
+        "Export → Custom tabular exporter… 配置后 Download/Upload": "按设置下载或上传到 Google Sheets"
+      },
+      "F038": {
+        "Export → SQL exporter 配置后下载": "下载 .sql 或预览语句"
+      },
+      "F039": {
+        "Export → Templating… 编辑模板后 Export": "按模板输出 .txt；模板本身不自动保存"
+      },
+      "F040": {
+        "Export → OpenRefine project archive to file": "得到 .tar.gz，含数据与操作历史，不含当前分面视图"
+      },
+      "F041": {
+        "在 Undo/Redo 相关导出入口导出 operations JSON": "得到可在其他项目 Apply 的 JSON"
+      },
+      "F042": {
+        "侧栏 Undo/Redo 点击目标历史条目": "点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除"
+      },
+      "F043": {
+        "Export 菜单中的 Wikidata 相关项": "上传 edits / QuickStatements / schema 等"
+      }
+    },
+    "通过": true,
+    "撤除成品": "不能通过",
+    "时间": 1797608007462545000,
+    "修复": "补界面对照与新样本实操后重跑第6阶段",
+    "复测自": "d382bc596e9edf8a9ba52353b5cf5fc4064ffa811e9bc1c13aa5f619db4a95c1"
+  },
+  {
+    "版本": "ab2e65f18b5f4ebe0b56472c20139d08be0b306672620dd17ea5d6546f6bf066",
+    "执行依据": "509afa43c469672bf2e68e0fa00c34dd4221440becd09fd8dc2275320918f0fe",
+    "样本锁": {
+      "F001": "96b4bfbf8176ae4eb812ae4f6e27224b6521344096036edba0fd33e8d4a0dd20",
+      "F002": "269114cf146e72c4e1b3f847ba21776c51d60e5f7367796728d16e552758c375",
+      "F003": "2fe551a0827fd32bf8dfe797efd9a475516e4a22fc7d227163e8de930912ed85",
+      "F004": "b64456de498eddb20c1bdc6a495ca410ff661a018797bfcb41240993489e8151",
+      "F005": "9f985842eaf44f25cdcbf8c9646260ca59253a6adc1af2144084904f75d9824e",
+      "F006": "427d303050ed15c62e1762a104a6a0bbbaccee48628183a6138d9ff1ecbb7cba",
+      "F007": "8d99b02cb20a05790c4748fc878e0332a56c46b07f1ad3c5b450751b4f8c8147",
+      "F008": "cfa39d4a8b56ff50c22803b67ef3262b0e14944c94eee89df150f36d5ce8a7ae",
+      "F009": "c3aa9944cb5edca4eb77bd36b120d92b6f437da46834f660494810ee2187c118",
+      "F010": "e3458160a21e2ce2eb3ef70fe4e9dcbaa1dd7f625658701340561ba7103239da",
+      "F011": "bc846bc8f5a5fe18ffdcfab3d232b7211e884abc31e255c7422b1b6c7099b37a",
+      "F012": "7fd606638ca10a52b42e194223a88fbf078b652cb1170871453d5a386bd64180",
+      "F013": "fc29e28dbd02ad21580fccd969f381e3777bcd079cd46cd09cb2a1d80da1e745",
+      "F014": "f5f29965021460aba7fd88a29a3efc2ffbf6ed6007ae3e7c60cfb0dae10e2d1f",
+      "F015": "e2d6cd53fae77c8e040e969ebcd3ad42b4b6e88fab01cdff582553a7ad73e82d",
+      "F016": "8eb3c78c7a59ee4d2735d357eb714be6ed986663c0adc123fdd223f0cda18a2e",
+      "F017": "73a8b99a402e295492312619b2802cadfebc7687dc130d928dd14af763fbef86",
+      "F018": "be31d4670e222f91dbe6c5c3d88470490550a1123b569b5e1dc8605e776dcf02",
+      "F019": "f1e2364dfb92a6c39fb6ae4192f066bff900f8ea95ade08ff6c3d182f8c0d791",
+      "F020": "063566e497e357e3a07b8df30d71ad375862d6070113e2995052152ecb62d690",
+      "F021": "ba7d196d5a63a3948ea8f016f5ce75c08a17698288e5d57bd7fe1bca774ac45d",
+      "F022": "404383e7b7761928dd44d3fe9cfa484a53fa831035118d3c9d5fce6afae7a730",
+      "F023": "a2e4c526d30985ef74988043ae27cb3b3ed0dba4265f2cd9693a38c7d25099f4",
+      "F024": "badf0a38926d1bed312bba2c66cd0d86314124aa2a89c1bae1ffd252011761c4",
+      "F025": "a53cebed641239f019cadaef77114426eb650a74c033063909bdbb41ee760327",
+      "F026": "f83006e769b189d5e7e3b02f563ffa886d36f668fc666c2be893026e7bd73b31",
+      "F027": "aaa0d834d5626f3400a0dcc97d576091f01629aaceb100905aabdf7d1bc7b9d9",
+      "F028": "ae65d3128e3347b2e1bf59f53c9837856e3b707151d39284e6f403edc6872bf9",
+      "F029": "e5092d8c6490845f469fd74404f51fadbabef73fcf10bc6a4a124840e629cdd1",
+      "F030": "c4b6a0f5416752f93d8f311fbe917d833be231f68c4b05a23a3242a7180bb540",
+      "F031": "0d25cd749540dd216cc7887a6fa16f272ff5657e1854ed44b4c7a25a8394c145",
+      "F032": "db396de7feba42bcf54a56bf4c70277e4bb53ca12d8502d11a815e4ffcb3cc57",
+      "F033": "216c7a7dbe000e2adb780403cbcef2d8d6385193a400976bff63f9377b560deb",
+      "F034": "5cfc12e4be1b84e43cb364ee2b4dd75a5a13fb1f13cd152c402e67b1899a63e3",
+      "F035": "f2f5832174edbe8f6acf7f22d901fd1ee6c96307cefc2e62b4258269c5109906",
+      "F036": "65d9ad92a193847212e5a06c68a6555e1f96d473f51069ff46f914de4e20c49b",
+      "F037": "3673c31ce5e1c539cf2ce1e96770529816538e1c99655029418fb0ad103ac1ad",
+      "F038": "3fd3aec0e6a632edad891626528d77917874006b029d62a0f70a8e924b1c5b1b",
+      "F039": "d33f6114067e1e8f4c3ccc3b5bfd45950bc3203f2783ca56d84c3d3268da9729",
+      "F040": "99f5065072f206ead6f2e1c47de8a717b8d380cf05766f65a49ec0b83e74a42f",
+      "F041": "814c73391a889f56bf6a0369e9909285abe4c462fcac68bd91679a24e6d05bd9",
+      "F042": "a80f06bc3d4928aecbdc428f24ec784c41d8a244d0b9a3b956c64a4aa48f4c89",
+      "F043": "3bff1708666881cca083d685fca97844b425a23d9c12110f86437708e432861a"
+    },
+    "退出码": 0,
+    "日志摘要": "6a6d6c5aa8011f0e4b5dd784137fac8d898d8a0df5fca651bbe5b7600cb4d63c",
+    "实得": {
+      "F001": {
+        "下载并安装当前版本安装包": "本机出现可启动的 OpenRefine"
+      },
+      "F002": {
+        "双击 openrefine.exe / 打开 OpenRefine.app / 终端运行 ./refine": "本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）"
+      },
+      "F003": {
+        "在目标浏览器打开 http://127.0.0.1:3333/": "在所选浏览器显示同一本地主界面"
+      },
+      "F004": {
+        "关闭全部 OpenRefine 浏览器标签后在命令行按 Ctrl+C": "关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C"
+      },
+      "F005": {
+        "在 Create Project 选本机文件并点 Next，确认预览后 Create Project": "进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件"
+      },
+      "F006": {
+        "粘贴 URL 并点 Next，确认后 Create Project": "下载并预览后可创建项目"
+      },
+      "F007": {
+        "粘贴文本到 Clipboard 并点 Next，确认后 Create Project": "识别分隔并预览后可创建项目"
+      },
+      "F008": {
+        "填写连接、Connect、在 Query Editor 执行查询后创建": "查询结果导入为项目；修改类语句被拒绝"
+      },
+      "F009": {
+        "粘贴共享链接或授权后选择 Drive 中的 Sheet 并创建": "导入 Sheet 数据为项目"
+      },
+      "F010": {
+        "一次选择多个本机文件并创建项目": "按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加"
+      },
+      "F011": {
+        "在解析选项中选择目标工作表后创建": "只能勾选其中一个工作表导入"
+      },
+      "F012": {
+        "Import Project → Browse 选择档案 → Import Project": "新建项目并恢复 Undo/Redo 历史"
+      },
+      "F013": {
+        "在 Open Project 列表点击项目名": "进入该项目网格与历史"
+      },
+      "F014": {
+        "点 About 编辑字段并保存": "列表与 About 显示更新后的元数据"
+      },
+      "F015": {
+        "打开项目后点击顶部项目名并改名": "顶栏与项目列表显示新名称"
+      },
+      "F016": {
+        "在 Open Project 点项目旁 X 并确认": "工作区删除该项目文件，不可撤销"
+      },
+      "F017": {
+        "列下拉 Facet → Text facet，再点击某一取值或 Include/Exclude": "左侧列出各取值与计数；点选后网格仅显示匹配行，并显示 matching rows"
+      },
+      "F018": {
+        "在分面项上悬停点 edit，输入新值确认": "该列所有相同单元格改为新值并合并计数"
+      },
+      "F019": {
+        "Facet → Numeric facet 并调整范围": "出现数值范围控件并可筛到子集"
+      },
+      "F020": {
+        "Facet → Timeline facet 并选择区间": "按时间范围筛选行"
+      },
+      "F021": {
+        "Facet → 定制项（如 Facet by blank / Text length facet）": "按所选定制规则列出分组并可筛选"
+      },
+      "F022": {
+        "点击项目名旁 Permalink 并保存新 URL": "生成可重开的 Permalink；分面本身不随项目自动保存"
+      },
+      "F023": {
+        "列菜单 Edit cells → Cluster and edit…，选择方法并 Merge selected": "弹出聚类建议；仅用户勾选合并的值被写回"
+      },
+      "F024": {
+        "在文本分面窗口点 Cluster": "与菜单入口相同的聚类窗口"
+      },
+      "F025": {
+        "Edit cells → Transform…，输入表达式并 OK": "预览通过后整列按表达式改写；可 Undo"
+      },
+      "F026": {
+        "Edit cells → Common transforms → 选择具体项（如 Trim leading and trailing whitespace）": "应用所选常用变换"
+      },
+      "F027": {
+        "点击单元格进入编辑并确认": "仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）"
+      },
+      "F028": {
+        "点顶栏 Sort → Reorder rows permanently": "行号按新顺序固定；作用于全部行而非仅分面子集"
+      },
+      "F029": {
+        "Edit column → Split into several columns… 并确认": "生成编号新列；可选删除原列"
+      },
+      "F030": {
+        "Edit column → Join columns… 勾选列并确认": "合并结果写入原列或新列，可选删除参与列"
+      },
+      "F031": {
+        "Edit column → Add column based on this column… 命名并 OK": "在旁侧出现新列，原列保留"
+      },
+      "F032": {
+        "Edit column → Add column by fetching URLs… 预览后 OK": "新列写入响应正文或错误；默认节流约 5 秒/行"
+      },
+      "F033": {
+        "Edit column → Rename column / Remove this column / Move column …": "列结构相应变化；删除后若继续改数据可能无法恢复该列"
+      },
+      "F034": {
+        "View → Collapse this column": "界面隐藏该列但不删除数据"
+      },
+      "F035": {
+        "Reconcile → Start reconciling… 选择服务并开始": "生成候选匹配；需人工审定；可迭代不同设置"
+      },
+      "F036": {
+        "右上角 Export → 选择格式": "下载对应格式文件"
+      },
+      "F037": {
+        "Export → Custom tabular exporter… 配置后 Download/Upload": "按设置下载或上传到 Google Sheets"
+      },
+      "F038": {
+        "Export → SQL exporter 配置后下载": "下载 .sql 或预览语句"
+      },
+      "F039": {
+        "Export → Templating… 编辑模板后 Export": "按模板输出 .txt；模板本身不自动保存"
+      },
+      "F040": {
+        "Export → OpenRefine project archive to file": "得到 .tar.gz，含数据与操作历史，不含当前分面视图"
+      },
+      "F041": {
+        "在 Undo/Redo 相关导出入口导出 operations JSON": "得到可在其他项目 Apply 的 JSON"
+      },
+      "F042": {
+        "侧栏 Undo/Redo 点击目标历史条目": "点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除"
+      },
+      "F043": {
+        "Export 菜单中的 Wikidata 相关项": "上传 edits / QuickStatements / schema 等"
+      }
+    },
+    "通过": true,
+    "撤除成品": "不能通过",
+    "时间": 1797608062979486000,
+    "修复": "第2卡补证后回归第6阶段",
+    "复测自": "587779c6c9f56bb9f632aa8a94a2be5b2958453761f8abee400aac2db24960d7"
+  },
+  {
+    "版本": "1efef6a9f7c370d3e77e5c3c5a605deade6c0b41a51d10814bb8fb753c1e4c70",
+    "执行依据": "0b4f35ac04fd91519a94b745ded50b67ef83219a39ed439500e4366d53b887cf",
+    "样本锁": {
+      "F001": "96b4bfbf8176ae4eb812ae4f6e27224b6521344096036edba0fd33e8d4a0dd20",
+      "F002": "269114cf146e72c4e1b3f847ba21776c51d60e5f7367796728d16e552758c375",
+      "F003": "2fe551a0827fd32bf8dfe797efd9a475516e4a22fc7d227163e8de930912ed85",
+      "F004": "b64456de498eddb20c1bdc6a495ca410ff661a018797bfcb41240993489e8151",
+      "F005": "9f985842eaf44f25cdcbf8c9646260ca59253a6adc1af2144084904f75d9824e",
+      "F006": "427d303050ed15c62e1762a104a6a0bbbaccee48628183a6138d9ff1ecbb7cba",
+      "F007": "8d99b02cb20a05790c4748fc878e0332a56c46b07f1ad3c5b450751b4f8c8147",
+      "F008": "cfa39d4a8b56ff50c22803b67ef3262b0e14944c94eee89df150f36d5ce8a7ae",
+      "F009": "c3aa9944cb5edca4eb77bd36b120d92b6f437da46834f660494810ee2187c118",
+      "F010": "e3458160a21e2ce2eb3ef70fe4e9dcbaa1dd7f625658701340561ba7103239da",
+      "F011": "bc846bc8f5a5fe18ffdcfab3d232b7211e884abc31e255c7422b1b6c7099b37a",
+      "F012": "7fd606638ca10a52b42e194223a88fbf078b652cb1170871453d5a386bd64180",
+      "F013": "fc29e28dbd02ad21580fccd969f381e3777bcd079cd46cd09cb2a1d80da1e745",
+      "F014": "f5f29965021460aba7fd88a29a3efc2ffbf6ed6007ae3e7c60cfb0dae10e2d1f",
+      "F015": "e2d6cd53fae77c8e040e969ebcd3ad42b4b6e88fab01cdff582553a7ad73e82d",
+      "F016": "8eb3c78c7a59ee4d2735d357eb714be6ed986663c0adc123fdd223f0cda18a2e",
+      "F017": "73a8b99a402e295492312619b2802cadfebc7687dc130d928dd14af763fbef86",
+      "F018": "be31d4670e222f91dbe6c5c3d88470490550a1123b569b5e1dc8605e776dcf02",
+      "F019": "f1e2364dfb92a6c39fb6ae4192f066bff900f8ea95ade08ff6c3d182f8c0d791",
+      "F020": "063566e497e357e3a07b8df30d71ad375862d6070113e2995052152ecb62d690",
+      "F021": "ba7d196d5a63a3948ea8f016f5ce75c08a17698288e5d57bd7fe1bca774ac45d",
+      "F022": "404383e7b7761928dd44d3fe9cfa484a53fa831035118d3c9d5fce6afae7a730",
+      "F023": "a2e4c526d30985ef74988043ae27cb3b3ed0dba4265f2cd9693a38c7d25099f4",
+      "F024": "badf0a38926d1bed312bba2c66cd0d86314124aa2a89c1bae1ffd252011761c4",
+      "F025": "a53cebed641239f019cadaef77114426eb650a74c033063909bdbb41ee760327",
+      "F026": "f83006e769b189d5e7e3b02f563ffa886d36f668fc666c2be893026e7bd73b31",
+      "F027": "aaa0d834d5626f3400a0dcc97d576091f01629aaceb100905aabdf7d1bc7b9d9",
+      "F028": "ae65d3128e3347b2e1bf59f53c9837856e3b707151d39284e6f403edc6872bf9",
+      "F029": "e5092d8c6490845f469fd74404f51fadbabef73fcf10bc6a4a124840e629cdd1",
+      "F030": "c4b6a0f5416752f93d8f311fbe917d833be231f68c4b05a23a3242a7180bb540",
+      "F031": "0d25cd749540dd216cc7887a6fa16f272ff5657e1854ed44b4c7a25a8394c145",
+      "F032": "db396de7feba42bcf54a56bf4c70277e4bb53ca12d8502d11a815e4ffcb3cc57",
+      "F033": "216c7a7dbe000e2adb780403cbcef2d8d6385193a400976bff63f9377b560deb",
+      "F034": "5cfc12e4be1b84e43cb364ee2b4dd75a5a13fb1f13cd152c402e67b1899a63e3",
+      "F035": "f2f5832174edbe8f6acf7f22d901fd1ee6c96307cefc2e62b4258269c5109906",
+      "F036": "65d9ad92a193847212e5a06c68a6555e1f96d473f51069ff46f914de4e20c49b",
+      "F037": "3673c31ce5e1c539cf2ce1e96770529816538e1c99655029418fb0ad103ac1ad",
+      "F038": "3fd3aec0e6a632edad891626528d77917874006b029d62a0f70a8e924b1c5b1b",
+      "F039": "d33f6114067e1e8f4c3ccc3b5bfd45950bc3203f2783ca56d84c3d3268da9729",
+      "F040": "99f5065072f206ead6f2e1c47de8a717b8d380cf05766f65a49ec0b83e74a42f",
+      "F041": "814c73391a889f56bf6a0369e9909285abe4c462fcac68bd91679a24e6d05bd9",
+      "F042": "a80f06bc3d4928aecbdc428f24ec784c41d8a244d0b9a3b956c64a4aa48f4c89",
+      "F043": "3bff1708666881cca083d685fca97844b425a23d9c12110f86437708e432861a"
+    },
+    "退出码": 0,
+    "日志摘要": "6a6d6c5aa8011f0e4b5dd784137fac8d898d8a0df5fca651bbe5b7600cb4d63c",
+    "实得": {
+      "F001": {
+        "下载并安装当前版本安装包": "本机出现可启动的 OpenRefine"
+      },
+      "F002": {
+        "双击 openrefine.exe / 打开 OpenRefine.app / 终端运行 ./refine": "本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）"
+      },
+      "F003": {
+        "在目标浏览器打开 http://127.0.0.1:3333/": "在所选浏览器显示同一本地主界面"
+      },
+      "F004": {
+        "关闭全部 OpenRefine 浏览器标签后在命令行按 Ctrl+C": "关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C"
+      },
+      "F005": {
+        "在 Create Project 选本机文件并点 Next，确认预览后 Create Project": "进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件"
+      },
+      "F006": {
+        "粘贴 URL 并点 Next，确认后 Create Project": "下载并预览后可创建项目"
+      },
+      "F007": {
+        "粘贴文本到 Clipboard 并点 Next，确认后 Create Project": "识别分隔并预览后可创建项目"
+      },
+      "F008": {
+        "填写连接、Connect、在 Query Editor 执行查询后创建": "查询结果导入为项目；修改类语句被拒绝"
+      },
+      "F009": {
+        "粘贴共享链接或授权后选择 Drive 中的 Sheet 并创建": "导入 Sheet 数据为项目"
+      },
+      "F010": {
+        "一次选择多个本机文件并创建项目": "按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加"
+      },
+      "F011": {
+        "在解析选项中选择目标工作表后创建": "只能勾选其中一个工作表导入"
+      },
+      "F012": {
+        "Import Project → Browse 选择档案 → Import Project": "新建项目并恢复 Undo/Redo 历史"
+      },
+      "F013": {
+        "在 Open Project 列表点击项目名": "进入该项目网格与历史"
+      },
+      "F014": {
+        "点 About 编辑字段并保存": "列表与 About 显示更新后的元数据"
+      },
+      "F015": {
+        "打开项目后点击顶部项目名并改名": "顶栏与项目列表显示新名称"
+      },
+      "F016": {
+        "在 Open Project 点项目旁 X 并确认": "工作区删除该项目文件，不可撤销"
+      },
+      "F017": {
+        "列下拉 Facet → Text facet，再点击某一取值或 Include/Exclude": "左侧列出各取值与计数；点选后网格仅显示匹配行，并显示 matching rows"
+      },
+      "F018": {
+        "在分面项上悬停点 edit，输入新值确认": "该列所有相同单元格改为新值并合并计数"
+      },
+      "F019": {
+        "Facet → Numeric facet 并调整范围": "出现数值范围控件并可筛到子集"
+      },
+      "F020": {
+        "Facet → Timeline facet 并选择区间": "按时间范围筛选行"
+      },
+      "F021": {
+        "Facet → 定制项（如 Facet by blank / Text length facet）": "按所选定制规则列出分组并可筛选"
+      },
+      "F022": {
+        "点击项目名旁 Permalink 并保存新 URL": "生成可重开的 Permalink；分面本身不随项目自动保存"
+      },
+      "F023": {
+        "列菜单 Edit cells → Cluster and edit…，选择方法并 Merge selected": "弹出聚类建议；仅用户勾选合并的值被写回"
+      },
+      "F024": {
+        "在文本分面窗口点 Cluster": "与菜单入口相同的聚类窗口"
+      },
+      "F025": {
+        "Edit cells → Transform…，输入表达式并 OK": "预览通过后整列按表达式改写；可 Undo"
+      },
+      "F026": {
+        "Edit cells → Common transforms → 选择具体项（如 Trim leading and trailing whitespace）": "应用所选常用变换"
+      },
+      "F027": {
+        "点击单元格进入编辑并确认": "仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）"
+      },
+      "F028": {
+        "点顶栏 Sort → Reorder rows permanently": "行号按新顺序固定；作用于全部行而非仅分面子集"
+      },
+      "F029": {
+        "Edit column → Split into several columns… 并确认": "生成编号新列；可选删除原列"
+      },
+      "F030": {
+        "Edit column → Join columns… 勾选列并确认": "合并结果写入原列或新列，可选删除参与列"
+      },
+      "F031": {
+        "Edit column → Add column based on this column… 命名并 OK": "在旁侧出现新列，原列保留"
+      },
+      "F032": {
+        "Edit column → Add column by fetching URLs… 预览后 OK": "新列写入响应正文或错误；默认节流约 5 秒/行"
+      },
+      "F033": {
+        "Edit column → Rename column / Remove this column / Move column …": "列结构相应变化；删除后若继续改数据可能无法恢复该列"
+      },
+      "F034": {
+        "View → Collapse this column": "界面隐藏该列但不删除数据"
+      },
+      "F035": {
+        "Reconcile → Start reconciling… 选择服务并开始": "生成候选匹配；需人工审定；可迭代不同设置"
+      },
+      "F036": {
+        "右上角 Export → 选择格式": "下载对应格式文件"
+      },
+      "F037": {
+        "Export → Custom tabular exporter… 配置后 Download/Upload": "按设置下载或上传到 Google Sheets"
+      },
+      "F038": {
+        "Export → SQL exporter 配置后下载": "下载 .sql 或预览语句"
+      },
+      "F039": {
+        "Export → Templating… 编辑模板后 Export": "按模板输出 .txt；模板本身不自动保存"
+      },
+      "F040": {
+        "Export → OpenRefine project archive to file": "得到 .tar.gz，含数据与操作历史，不含当前分面视图"
+      },
+      "F041": {
+        "在 Undo/Redo 相关导出入口导出 operations JSON": "得到可在其他项目 Apply 的 JSON"
+      },
+      "F042": {
+        "侧栏 Undo/Redo 点击目标历史条目": "点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除"
+      },
+      "F043": {
+        "Export 菜单中的 Wikidata 相关项": "上传 edits / QuickStatements / schema 等"
+      }
+    },
+    "通过": true,
+    "撤除成品": "不能通过",
+    "时间": 1797608353194363000,
+    "修复": "",
+    "复测自": "a80429447c10f99233659407e0b6509ce509f3c0ad088de3a418add5da8d18cc"
+  }
+]

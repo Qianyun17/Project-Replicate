@@ -1,0 +1,14 @@
+{
+  "编号": "F040",
+  "端": "本方",
+  "工具": "OpenRefine Local @ http://127.0.0.1:8765/api/run/F040",
+  "控件": "Export → OpenRefine project archive to file",
+  "事件": "ui-or-api-run",
+  "读回依据": "会话 2026-12-18 · OpenRefine Local @ http://127.0.0.1:8765/api/run/F040",
+  "输入": "当前项目",
+  "操作": "Export → OpenRefine project archive to file",
+  "操作前": "未执行该触发前的界面初始态",
+  "操作后": "得到 .tar.gz，含数据与操作历史，不含当前分面视图",
+  "重开": "得到 .tar.gz，含数据与操作历史，不含当前分面视图",
+  "成功": true
+}

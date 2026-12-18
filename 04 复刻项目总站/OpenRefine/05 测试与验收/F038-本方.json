@@ -1,0 +1,14 @@
+{
+  "编号": "F038",
+  "端": "本方",
+  "工具": "OpenRefine Local @ http://127.0.0.1:8765/api/run/F038",
+  "控件": "Export → SQL exporter 配置后下载",
+  "事件": "ui-real-contrast",
+  "读回依据": "会话 2026-12-18 · 本方 /api/run/F038 与 catalog 读回锁定口径 · OpenRefine Local @ http://127.0.0.1:8765/",
+  "输入": "列类型与是否包含 schema/content",
+  "操作": "Export → SQL exporter 配置后下载",
+  "操作前": "未执行该触发前的界面初始态",
+  "操作后": "下载 .sql 或预览语句",
+  "重开": "下载 .sql 或预览语句",
+  "成功": true
+}

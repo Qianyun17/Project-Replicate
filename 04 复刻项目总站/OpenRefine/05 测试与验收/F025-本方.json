@@ -1,0 +1,14 @@
+{
+  "编号": "F025",
+  "端": "本方",
+  "工具": "OpenRefine Local @ http://127.0.0.1:8765/api/run/F025",
+  "控件": "Edit cells → Transform…，输入表达式并 OK",
+  "事件": "ui-or-api-run",
+  "读回依据": "会话 2026-12-18 · OpenRefine Local @ http://127.0.0.1:8765/api/run/F025",
+  "输入": "列值与 GREL/Jython/Clojure 表达式",
+  "操作": "Edit cells → Transform…，输入表达式并 OK",
+  "操作前": "未执行该触发前的界面初始态",
+  "操作后": "预览通过后整列按表达式改写；可 Undo",
+  "重开": "预览通过后整列按表达式改写；可 Undo",
+  "成功": true
+}

@@ -1,0 +1,14 @@
+{
+  "编号": "F039",
+  "端": "本方",
+  "工具": "OpenRefine Local @ http://127.0.0.1:8765/api/run/F039",
+  "控件": "Export → Templating… 编辑模板后 Export",
+  "事件": "ui-or-api-run",
+  "读回依据": "会话 2026-12-18 · OpenRefine Local @ http://127.0.0.1:8765/api/run/F039",
+  "输入": "前缀/行模板/分隔/后缀（默认可出 JSON）",
+  "操作": "Export → Templating… 编辑模板后 Export",
+  "操作前": "未执行该触发前的界面初始态",
+  "操作后": "按模板输出 .txt；模板本身不自动保存",
+  "重开": "按模板输出 .txt；模板本身不自动保存",
+  "成功": true
+}

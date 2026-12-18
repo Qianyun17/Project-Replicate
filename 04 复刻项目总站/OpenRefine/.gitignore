@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.openrefine-workspace/
+.DS_Store
+*.env
+gdata-credentials.env

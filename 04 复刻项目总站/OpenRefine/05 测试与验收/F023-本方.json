@@ -1,0 +1,14 @@
+{
+  "编号": "F023",
+  "端": "本方",
+  "工具": "OpenRefine Local @ http://127.0.0.1:8765/api/run/F023",
+  "控件": "列菜单 Edit cells → Cluster and edit…，选择方法并 Merge selected",
+  "事件": "ui-or-api-run",
+  "读回依据": "会话 2026-12-18 · OpenRefine Local @ http://127.0.0.1:8765/api/run/F023",
+  "输入": "含近似拼写的文本列",
+  "操作": "列菜单 Edit cells → Cluster and edit…，选择方法并 Merge selected",
+  "操作前": "未执行该触发前的界面初始态",
+  "操作后": "弹出聚类建议；仅用户勾选合并的值被写回",
+  "重开": "弹出聚类建议；仅用户勾选合并的值被写回",
+  "成功": true
+}

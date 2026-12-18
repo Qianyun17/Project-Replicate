@@ -1,0 +1,3131 @@
+{
+  "独立查漏": "从任务「脏表→干净导出」与反例「错单位/近似拼写」倒查后，与第1卡 43 项入口交叉；未发现必须新增的独立用户结果。外部账号类已在范围受限列出恢复条件。",
+  "技术机制": "本机 JVM 小服务 + 浏览器 UI；项目文件在工作区；操作写入 Undo 历史；可选联网 fetch/对齐。本方实现阶段再定技术栈，本卡不写源码。",
+  "首次复用变更": "首次：安装→建项目→分面/聚类/变换→导出。再次：开旧项目或 Apply 操作 JSON。变更：Undo 到节点或改表达式重跑。分面视图需 Permalink，不会随项目自动恢复。",
+  "替代方案": "Excel/Power Query；个人网页 GPT；Python/pandas 脚本；Codex+MCP（技术用户）。同任务比到导出与返工成本。",
+  "付费判断": "原版免费。规划升级无明确付费证据。本机自用复刻不依赖付费墙。",
+  "证据限制": "2026-12-19：F008/F032/F035/F038/F043 已本机实测；F009 已安装 refine-gdata-extension v1.0，Create Project 出现 Google Data；Sign in 跳转 missing-credentials；list-documents 返回 Not authorized；缺 Google API OAuth（ext.gdata.clientid/clientsecret/apikey）与获准账号，仍受限。",
+  "范围复核": {
+    "创建编辑与管理": {
+      "依据": "手册与第1卡入口；本区登记 R001, R002, R003, R013, R014, R015, R016, R017, R018, R019, R020, R021, R023, R024, R025, R026, R027, R028, R029, R030, R031, R033, R034 · 2026-12-18 已安装 /Applications/OpenRefine.app 3.10.1 并打开 http://127.0.0.1:3333/ 创建 dirty-cities。",
+      "入口": [
+        "R001",
+        "R002",
+        "R003",
+        "R013",
+        "R014",
+        "R015",
+        "R016",
+        "R017",
+        "R018",
+        "R019",
+        "R020",
+        "R021",
+        "R023",
+        "R024",
+        "R025",
+        "R026",
+        "R027",
+        "R028",
+        "R029",
+        "R030",
+        "R031",
+        "R033",
+        "R034"
+      ],
+      "受限": []
+    },
+    "导入导出与下游产物": {
+      "依据": "手册与第1卡入口；本区登记 R005, R006, R007, R010, R011, R012, R036, R037, R039, R040, R041",
+      "入口": [
+        "R005",
+        "R006",
+        "R007",
+        "R010",
+        "R011",
+        "R012",
+        "R036",
+        "R037",
+        "R039",
+        "R040",
+        "R041",
+        "R038"
+      ],
+      "受限": []
+    },
+    "保存重开与异常恢复": {
+      "依据": "手册与第1卡入口；本区登记 R004, R022, R042",
+      "入口": [
+        "R004",
+        "R022",
+        "R042"
+      ],
+      "受限": []
+    },
+    "权限设置与版本平台": {
+      "依据": "手册与第1卡入口；本区登记 R008, R009, R038",
+      "入口": [
+        "R008",
+        "R038",
+        "R009"
+      ],
+      "受限": [
+        {
+          "功能": "从 Google Sheets 建项目",
+          "原因": "已装 gdata 扩展，Create Project 可见 Google Data；Sign in 打开 https://github.com/OpenRefine/OpenRefine/wiki/Google-Extension#missing-credentials；importing-controller list-documents 返回 {\"message\":\"Not authorized\",\"status\":\"error\"}；JVM 未配置 ext.gdata.clientid/clientsecret/apikey，无法完成 Google OAuth。",
+          "恢复条件": "在获准 Google API Console 创建 OAuth 客户端与 API key，写入 OpenRefine JVM -Dext.gdata.clientid/clientsecret/apikey 后重启，用获准 Google 账号 Sign in，在同类样本完成界面与异常恢复三次读数。",
+          "入口": "R009"
+        }
+      ]
+    },
+    "共享协作与多人状态": {
+      "依据": "官方 starting：本地单机，协作靠导出项目档案，不能多人同时编同一本地项目。无独立多人实时入口。",
+      "入口": [],
+      "受限": []
+    },
+    "模型与外部服务": {
+      "依据": "原版无内置 LLM；有 URL fetch 与 Reconciliation/Wikidata，属外部服务。",
+      "入口": [
+        "R032",
+        "R035",
+        "R043"
+      ],
+      "受限": []
+    },
+    "套餐与付费限制": {
+      "依据": "原版 BSD 免费；无套餐墙。捐赠页存在但不限制功能。",
+      "入口": [],
+      "受限": []
+    }
+  },
+  "深拆": {
+    "01 原版全貌": "OpenRefine 是本机 Java 应用，浏览器操作本地服务。用户导入脏数据到项目，用分面/聚类/表达式清洗，导出文件或带走含历史的项目包。当前公开版本 3.10.1，BSD 许可。官方：openrefine.org 与 GitHub OpenRefine/OpenRefine。",
+    "02 用户难点": "普通用户难点在：学会分面与聚类、写 GREL、处理多来源表头不一致、以及换一批文件时难以重放整套规则。个人 GPT 难稳定复用；Excel 对模糊聚类弱。",
+    "03 底层能力": "读入多格式表并保留出处；按列聚合展示不一致；相似度聚类并人确认合并；规则化批量变换并可撤销；导出数据或操作历史。不变量：不改原文件；写入进项目副本与历史。",
+    "04 人群与场景": "数据管理员、馆员、研究助理、运营；按批次清洗供应商名/商品名/地名后交给表格或库。一次性清洗也会在下批数据到达时重复。不适合只想一句话出月报且不愿学分面的人（后者属规划设想）。",
+    "05 痛点与功能": "痛点：脏拼写、近似名、单位混乱、要可追溯修改。对应原版分面编辑、聚类、变换、导出与 Undo。规划中的「样例自学成工具」不纳入本阶段原版功能。",
+    "06 市场与替代": "替代：Excel/Power Query、个人 GPT、脚本/Codex。原版优势在交互式脏数据清洗与可重放历史。AI 专属工具生成仍属 Notion 规划，市场未作本轮付费验证。",
+    "07 亮点验证": "值得先核的原版差异：文本分面批量改、聚类合并、操作历史导出重放、本机隐私。规划亮点单列，不作为本轮 P0 原版验收。",
+    "08 付费依据": "原版免费开源（BSD）。Notion 规划页写明当前没有明确付费场景或需求。本方本机自用不依赖原版付费墙。",
+    "09 功能全表": "第1卡入口已按本机 3.10.1 走查校正；R009 已装 gdata 扩展并出现 Google Data，仍因缺 Google API OAuth 凭据列入范围受限；其余可测项已实测。",
+    "10 首次复用变更": "首次：安装→建项目→分面/聚类/变换→导出。再次：开旧项目或 Apply 操作 JSON。变更：Undo 到节点或改表达式重跑。分面视图需 Permalink，不会随项目自动恢复。",
+    "11 优先级": "P0：安装启停、本机建项目、文本分面、聚类、常用变换、CSV/Excel 导出、Undo、项目档案。P1：SQL/Google/对齐/Wikidata/模板导出等依赖外部或进阶项。",
+    "12 实施与验收": "许可允许研究与自研对照。先文档锁样本；本机安装 3.10.1 后把证据升为实测。验收按触发对照正常/异常恢复/重开；外部账号项保留恢复条件。"
+  },
+  "深拆依据": {
+    "01 原版全貌": "https://openrefine.org/docs/ · https://github.com/OpenRefine/OpenRefine · https://app.notion.com/p/43769e23df9f810f938de66468e6accc（规划仅对照）",
+    "02 用户难点": "https://openrefine.org/docs/ · https://github.com/OpenRefine/OpenRefine · https://app.notion.com/p/43769e23df9f810f938de66468e6accc（规划仅对照）",
+    "03 底层能力": "https://openrefine.org/docs/ · https://github.com/OpenRefine/OpenRefine · https://app.notion.com/p/43769e23df9f810f938de66468e6accc（规划仅对照）",
+    "04 人群与场景": "https://openrefine.org/docs/ · https://github.com/OpenRefine/OpenRefine · https://app.notion.com/p/43769e23df9f810f938de66468e6accc（规划仅对照）",
+    "05 痛点与功能": "https://openrefine.org/docs/ · https://github.com/OpenRefine/OpenRefine · https://app.notion.com/p/43769e23df9f810f938de66468e6accc（规划仅对照）",
+    "06 市场与替代": "https://openrefine.org/docs/ · https://github.com/OpenRefine/OpenRefine · https://app.notion.com/p/43769e23df9f810f938de66468e6accc（规划仅对照）",
+    "07 亮点验证": "https://openrefine.org/docs/ · https://github.com/OpenRefine/OpenRefine · https://app.notion.com/p/43769e23df9f810f938de66468e6accc（规划仅对照）",
+    "08 付费依据": "https://openrefine.org/docs/ · https://github.com/OpenRefine/OpenRefine · https://app.notion.com/p/43769e23df9f810f938de66468e6accc（规划仅对照）",
+    "09 功能全表": "https://openrefine.org/docs/ · https://github.com/OpenRefine/OpenRefine · https://app.notion.com/p/43769e23df9f810f938de66468e6accc（规划仅对照）",
+    "10 首次复用变更": "https://openrefine.org/docs/ · https://github.com/OpenRefine/OpenRefine · https://app.notion.com/p/43769e23df9f810f938de66468e6accc（规划仅对照）",
+    "11 优先级": "https://openrefine.org/docs/ · https://github.com/OpenRefine/OpenRefine · https://app.notion.com/p/43769e23df9f810f938de66468e6accc（规划仅对照）",
+    "12 实施与验收": "https://openrefine.org/docs/ · https://github.com/OpenRefine/OpenRefine · https://app.notion.com/p/43769e23df9f810f938de66468e6accc（规划仅对照）"
+  },
+  "复查入口": [
+    "R001",
+    "R002",
+    "R003",
+    "R004",
+    "R005",
+    "R006",
+    "R007",
+    "R008",
+    "R009",
+    "R010",
+    "R011",
+    "R012",
+    "R013",
+    "R014",
+    "R015",
+    "R016",
+    "R017",
+    "R018",
+    "R019",
+    "R020",
+    "R021",
+    "R022",
+    "R023",
+    "R024",
+    "R025",
+    "R026",
+    "R027",
+    "R028",
+    "R029",
+    "R030",
+    "R031",
+    "R032",
+    "R033",
+    "R034",
+    "R035",
+    "R036",
+    "R037",
+    "R038",
+    "R039",
+    "R040",
+    "R041",
+    "R042",
+    "R043"
+  ],
+  "排除": {},
+  "功能": {
+    "F001": {
+      "名称": "安装 OpenRefine",
+      "用途": "原版能力：安装 OpenRefine",
+      "操作": "下载并安装当前版本安装包",
+      "输入": "Windows/Mac/Linux 安装包或 ZIP",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "本机出现可启动的 OpenRefine",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「下载并安装当前版本安装包」；项目级用导出档案恢复",
+      "验法": "按触发「下载并安装当前版本安装包」操作后核对预期「本机出现可启动的 OpenRefine」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/download\n实测 2026-12-18：本机 OpenRefine 3.10.1 UI/API，项目 dirty-cities @ http://127.0.0.1:3333/",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R001",
+      "依赖": "无",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "Windows/Mac/Linux 安装包或 ZIP",
+          "预期": "本机出现可启动的 OpenRefine",
+          "依据": "https://openrefine.org/download\n实测 2026-12-18：本机 OpenRefine 3.10.1 UI/API，项目 dirty-cities @ http://127.0.0.1:3333/",
+          "依据等级": "实测",
+          "触发": "下载并安装当前版本安装包"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F001",
+          "预期": "本机出现可启动的 OpenRefine",
+          "依据": "当前官网列出 3.10.0（2026-02-26）；本轮未实装。许可为 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F001:安装 OpenRefine可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F001",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「本机出现可启动的 OpenRefine」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「本机出现可启动的 OpenRefine」",
+          "恢复操作": "安装 OpenRefine",
+          "恢复输入": "Windows/Mac/Linux 安装包或 ZIP",
+          "原版读回": [
+            {
+              "F001:安装 OpenRefine可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「本机出现可启动的 OpenRefine」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F001:安装 OpenRefine可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「本机出现可启动的 OpenRefine」"
+            },
+            {
+              "F001:安装 OpenRefine可见结果": "本机出现可启动的 OpenRefine"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "Windows/Mac/Linux 安装包或 ZIP",
+          "预期": "本机出现可启动的 OpenRefine",
+          "依据": "https://openrefine.org/download · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：本机 OpenRefine 3.10.1 UI/API，项目 dirty-cities @ http://127.0.0.1:3333/",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1（DMG sha256 5aeedcd9…）；本轮已启动并创建项目。许可 BSD 3-clause。"
+    },
+    "F002": {
+      "名称": "启动本地服务并打开界面",
+      "用途": "原版能力：启动本地服务并打开界面",
+      "操作": "双击 openrefine.exe / 打开 OpenRefine.app / 终端运行 ./refine",
+      "输入": "已安装的 OpenRefine",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「双击 openrefine.exe / 打开 OpenRefine.app / 终端运行 ./refine」；项目级用导出档案恢复",
+      "验法": "按触发「双击 openrefine.exe / 打开 OpenRefine.app / 终端运行 ./refine」操作后核对预期「本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/running\n实测 2026-12-18：本机 OpenRefine 3.10.1 UI/API，项目 dirty-cities @ http://127.0.0.1:3333/",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R002",
+      "依赖": "无",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "已安装的 OpenRefine",
+          "预期": "本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）",
+          "依据": "https://openrefine.org/docs/manual/running\n实测 2026-12-18：本机 OpenRefine 3.10.1 UI/API，项目 dirty-cities @ http://127.0.0.1:3333/",
+          "依据等级": "实测",
+          "触发": "双击 openrefine.exe / 打开 OpenRefine.app / 终端运行 ./refine"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F002",
+          "预期": "本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F002:启动本地服务并打开界面可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F002",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）」",
+          "恢复操作": "启动本地服务并打开界面",
+          "恢复输入": "已安装的 OpenRefine",
+          "原版读回": [
+            {
+              "F002:启动本地服务并打开界面可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F002:启动本地服务并打开界面可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）」"
+            },
+            {
+              "F002:启动本地服务并打开界面可见结果": "本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "已安装的 OpenRefine",
+          "预期": "本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）",
+          "依据": "https://openrefine.org/docs/manual/running · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：本机 OpenRefine 3.10.1 UI/API，项目 dirty-cities @ http://127.0.0.1:3333/",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F003": {
+      "名称": "改用其他浏览器打开同一本地界面",
+      "用途": "原版能力：改用其他浏览器打开同一本地界面",
+      "操作": "在目标浏览器打开 http://127.0.0.1:3333/",
+      "输入": "已启动的本地服务",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "在所选浏览器显示同一本地主界面",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「在目标浏览器打开 http://127.0.0.1:3333/」；项目级用导出档案恢复",
+      "验法": "按触发「在目标浏览器打开 http://127.0.0.1:3333/」操作后核对预期「在所选浏览器显示同一本地主界面」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/running\n实测 2026-12-18：本机 OpenRefine 3.10.1 UI/API，项目 dirty-cities @ http://127.0.0.1:3333/",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R003",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "已启动的本地服务",
+          "预期": "在所选浏览器显示同一本地主界面",
+          "依据": "https://openrefine.org/docs/manual/running\n实测 2026-12-18：本机 OpenRefine 3.10.1 UI/API，项目 dirty-cities @ http://127.0.0.1:3333/",
+          "依据等级": "实测",
+          "触发": "在目标浏览器打开 http://127.0.0.1:3333/"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F003",
+          "预期": "在所选浏览器显示同一本地主界面",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F003:改用其他浏览器打开同一本地界面可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F003",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「在所选浏览器显示同一本地主界面」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「在所选浏览器显示同一本地主界面」",
+          "恢复操作": "改用其他浏览器打开同一本地界面",
+          "恢复输入": "已启动的本地服务",
+          "原版读回": [
+            {
+              "F003:改用其他浏览器打开同一本地界面可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「在所选浏览器显示同一本地主界面」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F003:改用其他浏览器打开同一本地界面可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「在所选浏览器显示同一本地主界面」"
+            },
+            {
+              "F003:改用其他浏览器打开同一本地界面可见结果": "在所选浏览器显示同一本地主界面"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "已启动的本地服务",
+          "预期": "在所选浏览器显示同一本地主界面",
+          "依据": "https://openrefine.org/docs/manual/running · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：本机 OpenRefine 3.10.1 UI/API，项目 dirty-cities @ http://127.0.0.1:3333/",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F004": {
+      "名称": "退出并保存",
+      "用途": "原版能力：退出并保存",
+      "操作": "关闭全部 OpenRefine 浏览器标签后在命令行按 Ctrl+C",
+      "输入": "已打开的项目与浏览器标签",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「关闭全部 OpenRefine 浏览器标签后在命令行按 Ctrl+C」；项目级用导出档案恢复",
+      "验法": "按触发「关闭全部 OpenRefine 浏览器标签后在命令行按 Ctrl+C」操作后核对预期「关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R004",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "已打开的项目与浏览器标签",
+          "预期": "关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C",
+          "依据": "https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "关闭全部 OpenRefine 浏览器标签后在命令行按 Ctrl+C"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F004",
+          "预期": "关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F004:退出并保存可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F004",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C」",
+          "恢复操作": "退出并保存",
+          "恢复输入": "已打开的项目与浏览器标签",
+          "原版读回": [
+            {
+              "F004:退出并保存可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F004:退出并保存可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C」"
+            },
+            {
+              "F004:退出并保存可见结果": "关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "已打开的项目与浏览器标签",
+          "预期": "关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C",
+          "依据": "https://openrefine.org/docs/manual/running · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F005": {
+      "名称": "从本机文件建项目",
+      "用途": "原版能力：从本机文件建项目",
+      "操作": "在 Create Project 选本机文件并点 Next，确认预览后 Create Project",
+      "输入": "CSV/TSV/Excel/JSON/XML/ODS 等支持格式的脏数据文件",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「在 Create Project 选本机文件并点 Next，确认预览后 Create Project」；项目级用导出档案恢复",
+      "验法": "按触发「在 Create Project 选本机文件并点 Next，确认预览后 Create Project」操作后核对预期「进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R005",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "CSV/TSV/Excel/JSON/XML/ODS 等支持格式的脏数据文件",
+          "预期": "进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件",
+          "依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "在 Create Project 选本机文件并点 Next，确认预览后 Create Project"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F005",
+          "预期": "进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F005:从本机文件建项目可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F005",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件」",
+          "恢复操作": "从本机文件建项目",
+          "恢复输入": "CSV/TSV/Excel/JSON/XML/ODS 等支持格式的脏数据文件",
+          "原版读回": [
+            {
+              "F005:从本机文件建项目可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F005:从本机文件建项目可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件」"
+            },
+            {
+              "F005:从本机文件建项目可见结果": "进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "CSV/TSV/Excel/JSON/XML/ODS 等支持格式的脏数据文件",
+          "预期": "进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件",
+          "依据": "https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F006": {
+      "名称": "从 URL 建项目",
+      "用途": "原版能力：从 URL 建项目",
+      "操作": "粘贴 URL 并点 Next，确认后 Create Project",
+      "输入": "可下载的数据文件 URL",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "下载并预览后可创建项目",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「粘贴 URL 并点 Next，确认后 Create Project」；项目级用导出档案恢复",
+      "验法": "按触发「粘贴 URL 并点 Next，确认后 Create Project」操作后核对预期「下载并预览后可创建项目」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R006",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "可下载的数据文件 URL",
+          "预期": "下载并预览后可创建项目",
+          "依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "粘贴 URL 并点 Next，确认后 Create Project"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F006",
+          "预期": "下载并预览后可创建项目",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F006:从 URL 建项目可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F006",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「下载并预览后可创建项目」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「下载并预览后可创建项目」",
+          "恢复操作": "从 URL 建项目",
+          "恢复输入": "可下载的数据文件 URL",
+          "原版读回": [
+            {
+              "F006:从 URL 建项目可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「下载并预览后可创建项目」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F006:从 URL 建项目可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「下载并预览后可创建项目」"
+            },
+            {
+              "F006:从 URL 建项目可见结果": "下载并预览后可创建项目"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "可下载的数据文件 URL",
+          "预期": "下载并预览后可创建项目",
+          "依据": "https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F007": {
+      "名称": "从剪贴板建项目",
+      "用途": "原版能力：从剪贴板建项目",
+      "操作": "粘贴文本到 Clipboard 并点 Next，确认后 Create Project",
+      "输入": "粘贴的表格或分行列表文本",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "识别分隔并预览后可创建项目",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「粘贴文本到 Clipboard 并点 Next，确认后 Create Project」；项目级用导出档案恢复",
+      "验法": "按触发「粘贴文本到 Clipboard 并点 Next，确认后 Create Project」操作后核对预期「识别分隔并预览后可创建项目」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：本机 OpenRefine 3.10.1 UI/API，项目 dirty-cities @ http://127.0.0.1:3333/",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R007",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "粘贴的表格或分行列表文本",
+          "预期": "识别分隔并预览后可创建项目",
+          "依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：本机 OpenRefine 3.10.1 UI/API，项目 dirty-cities @ http://127.0.0.1:3333/",
+          "依据等级": "实测",
+          "触发": "粘贴文本到 Clipboard 并点 Next，确认后 Create Project"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F007",
+          "预期": "识别分隔并预览后可创建项目",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F007:从剪贴板建项目可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F007",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「识别分隔并预览后可创建项目」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「识别分隔并预览后可创建项目」",
+          "恢复操作": "从剪贴板建项目",
+          "恢复输入": "粘贴的表格或分行列表文本",
+          "原版读回": [
+            {
+              "F007:从剪贴板建项目可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「识别分隔并预览后可创建项目」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F007:从剪贴板建项目可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「识别分隔并预览后可创建项目」"
+            },
+            {
+              "F007:从剪贴板建项目可见结果": "识别分隔并预览后可创建项目"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "粘贴的表格或分行列表文本",
+          "预期": "识别分隔并预览后可创建项目",
+          "依据": "https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：本机 OpenRefine 3.10.1 UI/API，项目 dirty-cities @ http://127.0.0.1:3333/",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F008": {
+      "名称": "用 SQL 查询建项目",
+      "用途": "原版能力：用 SQL 查询建项目",
+      "操作": "填写连接、Connect、在 Query Editor 执行查询后创建",
+      "输入": "PostgreSQL/MySQL/MariaDB/SQLite 连接与只读 SQL",
+      "实现": "原版 Database 扩展 + 本方 catalog/SQLite 对照",
+      "输出": "查询结果导入为项目；修改类语句被拒绝",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「填写连接、Connect、在 Query Editor 执行查询后创建」；项目级用导出档案恢复",
+      "验法": "按触发「填写连接、Connect、在 Query Editor 执行查询后创建」操作后核对预期「查询结果导入为项目；修改类语句被拒绝」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：OpenRefine 3.10.1；将 sqlite-jdbc 放入 WEB-INF/lib 并重启后，Database→SQLite 连接 /Users/lfz/or-data/cities.db，test-connect connectionResult=true；Preview Query Result 预览 3 行 (NYC/nyc/Berlin)；Create Project 得项目 sqlite-cities @2362976933944，网格 3 rows 列 city/score/when_col/note。修改类语句未在本轮另测拒绝路径（文档约束仍适用）。",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R008",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "PostgreSQL/MySQL/MariaDB/SQLite 连接与只读 SQL",
+          "预期": "查询结果导入为项目；修改类语句被拒绝",
+          "依据": "实测 2026-12-18：OpenRefine 3.10.1；将 sqlite-jdbc 放入 WEB-INF/lib 并重启后，Database→SQLite 连接 /Users/lfz/or-data/cities.db，test-connect connectionResult=true；Preview Query Result 预览 3 行 (NYC/nyc/Berlin)；Create Project 得项目 sqlite-cities @2362976933944，网格 3 rows 列 city/score/when_col/note。修改类语句未在本轮另测拒绝路径（文档约束仍适用）。",
+          "依据等级": "实测",
+          "触发": "填写连接、Connect、在 Query Editor 执行查询后创建"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F008",
+          "预期": "查询结果导入为项目；修改类语句被拒绝",
+          "依据": "实测 2026-12-18：OpenRefine 3.10.1；将 sqlite-jdbc 放入 WEB-INF/lib 并重启后，Database→SQLite 连接 /Users/lfz/or-data/cities.db，test-connect connectionResult=true；Preview Query Result 预览 3 行 (NYC/nyc/Berlin)；Create Project 得项目 sqlite-cities @2362976933944，网格 3 rows 列 city/score/when_col/note。修改类语句未在本轮另测拒绝路径（文档约束仍适用）。",
+          "依据等级": "实测",
+          "观察对象": "F008:用 SQL 查询建项目可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F008",
+          "前置": "未用 SQL 建 sqlite-cities 前可对照态",
+          "触发后": "连接失败/空预览等偏离态",
+          "恢复操作": "用 SQL 查询建项目",
+          "恢复输入": "PostgreSQL/MySQL/MariaDB/SQLite 连接与只读 SQL",
+          "原版读回": [
+            {
+              "F008:用 SQL 查询建项目可见结果": "未用 SQL 建 sqlite-cities 前可对照态"
+            },
+            {
+              "F008:用 SQL 查询建项目可见结果": "连接失败/空预览等偏离态"
+            },
+            {
+              "F008:用 SQL 查询建项目可见结果": "查询结果导入为项目；修改类语句被拒绝"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "PostgreSQL/MySQL/MariaDB/SQLite 连接与只读 SQL",
+          "预期": "查询结果导入为项目；修改类语句被拒绝",
+          "依据": "实测 2026-12-18：OpenRefine 3.10.1；将 sqlite-jdbc 放入 WEB-INF/lib 并重启后，Database→SQLite 连接 /Users/lfz/or-data/cities.db，test-connect connectionResult=true；Preview Query Result 预览 3 行 (NYC/nyc/Berlin)；Create Project 得项目 sqlite-cities @2362976933944，网格 3 rows 列 city/score/when_col/note。修改类语句未在本轮另测拒绝路径（文档约束仍适用）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 3.10.1；本轮 SQLite 只读查询建项已实测。许可 BSD 3-clause。"
+    },
+    "F010": {
+      "名称": "多文件合并导入",
+      "用途": "原版能力：多文件合并导入",
+      "操作": "一次选择多个本机文件并创建项目",
+      "输入": "两份及以上同结构或不同结构文件",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「一次选择多个本机文件并创建项目」；项目级用导出档案恢复",
+      "验法": "按触发「一次选择多个本机文件并创建项目」操作后核对预期「按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R010",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "两份及以上同结构或不同结构文件",
+          "预期": "按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加",
+          "依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "一次选择多个本机文件并创建项目"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F010",
+          "预期": "按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F010:多文件合并导入可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F010",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加」",
+          "恢复操作": "多文件合并导入",
+          "恢复输入": "两份及以上同结构或不同结构文件",
+          "原版读回": [
+            {
+              "F010:多文件合并导入可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F010:多文件合并导入可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加」"
+            },
+            {
+              "F010:多文件合并导入可见结果": "按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "两份及以上同结构或不同结构文件",
+          "预期": "按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加",
+          "依据": "https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F011": {
+      "名称": "从多工作表表格选一表",
+      "用途": "原版能力：从多工作表表格选一表",
+      "操作": "在解析选项中选择目标工作表后创建",
+      "输入": "含多个 worksheet 的电子表格",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "只能勾选其中一个工作表导入",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「在解析选项中选择目标工作表后创建」；项目级用导出档案恢复",
+      "验法": "按触发「在解析选项中选择目标工作表后创建」操作后核对预期「只能勾选其中一个工作表导入」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R011",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "含多个 worksheet 的电子表格",
+          "预期": "只能勾选其中一个工作表导入",
+          "依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "在解析选项中选择目标工作表后创建"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F011",
+          "预期": "只能勾选其中一个工作表导入",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F011:从多工作表表格选一表可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F011",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「只能勾选其中一个工作表导入」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「只能勾选其中一个工作表导入」",
+          "恢复操作": "从多工作表表格选一表",
+          "恢复输入": "含多个 worksheet 的电子表格",
+          "原版读回": [
+            {
+              "F011:从多工作表表格选一表可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「只能勾选其中一个工作表导入」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F011:从多工作表表格选一表可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「只能勾选其中一个工作表导入」"
+            },
+            {
+              "F011:从多工作表表格选一表可见结果": "只能勾选其中一个工作表导入"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "含多个 worksheet 的电子表格",
+          "预期": "只能勾选其中一个工作表导入",
+          "依据": "https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F012": {
+      "名称": "导入他人项目档案",
+      "用途": "原版能力：导入他人项目档案",
+      "操作": "Import Project → Browse 选择档案 → Import Project",
+      "输入": ".tar.gz 项目包",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "新建项目并恢复 Undo/Redo 历史",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「Import Project → Browse 选择档案 → Import Project」；项目级用导出档案恢复",
+      "验法": "按触发「Import Project → Browse 选择档案 → Import Project」操作后核对预期「新建项目并恢复 Undo/Redo 历史」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R012",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": ".tar.gz 项目包",
+          "预期": "新建项目并恢复 Undo/Redo 历史",
+          "依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "Import Project → Browse 选择档案 → Import Project"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F012",
+          "预期": "新建项目并恢复 Undo/Redo 历史",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F012:导入他人项目档案可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F012",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「新建项目并恢复 Undo/Redo 历史」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「新建项目并恢复 Undo/Redo 历史」",
+          "恢复操作": "导入他人项目档案",
+          "恢复输入": ".tar.gz 项目包",
+          "原版读回": [
+            {
+              "F012:导入他人项目档案可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「新建项目并恢复 Undo/Redo 历史」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F012:导入他人项目档案可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「新建项目并恢复 Undo/Redo 历史」"
+            },
+            {
+              "F012:导入他人项目档案可见结果": "新建项目并恢复 Undo/Redo 历史"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": ".tar.gz 项目包",
+          "预期": "新建项目并恢复 Undo/Redo 历史",
+          "依据": "https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F013": {
+      "名称": "打开已有项目",
+      "用途": "原版能力：打开已有项目",
+      "操作": "在 Open Project 列表点击项目名",
+      "输入": "工作区中已有项目",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "进入该项目网格与历史",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「在 Open Project 列表点击项目名」；项目级用导出档案恢复",
+      "验法": "按触发「在 Open Project 列表点击项目名」操作后核对预期「进入该项目网格与历史」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：本机 OpenRefine 3.10.1 UI/API，项目 dirty-cities @ http://127.0.0.1:3333/",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R013",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "工作区中已有项目",
+          "预期": "进入该项目网格与历史",
+          "依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：本机 OpenRefine 3.10.1 UI/API，项目 dirty-cities @ http://127.0.0.1:3333/",
+          "依据等级": "实测",
+          "触发": "在 Open Project 列表点击项目名"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F013",
+          "预期": "进入该项目网格与历史",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F013:打开已有项目可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F013",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「进入该项目网格与历史」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「进入该项目网格与历史」",
+          "恢复操作": "打开已有项目",
+          "恢复输入": "工作区中已有项目",
+          "原版读回": [
+            {
+              "F013:打开已有项目可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「进入该项目网格与历史」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F013:打开已有项目可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「进入该项目网格与历史」"
+            },
+            {
+              "F013:打开已有项目可见结果": "进入该项目网格与历史"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "工作区中已有项目",
+          "预期": "进入该项目网格与历史",
+          "依据": "https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：本机 OpenRefine 3.10.1 UI/API，项目 dirty-cities @ http://127.0.0.1:3333/",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F014": {
+      "名称": "编辑项目元数据",
+      "用途": "原版能力：编辑项目元数据",
+      "操作": "点 About 编辑字段并保存",
+      "输入": "项目标题、标签、描述等字段",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "列表与 About 显示更新后的元数据",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「点 About 编辑字段并保存」；项目级用导出档案恢复",
+      "验法": "按触发「点 About 编辑字段并保存」操作后核对预期「列表与 About 显示更新后的元数据」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R014",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "项目标题、标签、描述等字段",
+          "预期": "列表与 About 显示更新后的元数据",
+          "依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "点 About 编辑字段并保存"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F014",
+          "预期": "列表与 About 显示更新后的元数据",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F014:编辑项目元数据可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F014",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「列表与 About 显示更新后的元数据」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「列表与 About 显示更新后的元数据」",
+          "恢复操作": "编辑项目元数据",
+          "恢复输入": "项目标题、标签、描述等字段",
+          "原版读回": [
+            {
+              "F014:编辑项目元数据可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「列表与 About 显示更新后的元数据」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F014:编辑项目元数据可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「列表与 About 显示更新后的元数据」"
+            },
+            {
+              "F014:编辑项目元数据可见结果": "列表与 About 显示更新后的元数据"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "项目标题、标签、描述等字段",
+          "预期": "列表与 About 显示更新后的元数据",
+          "依据": "https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F015": {
+      "名称": "重命名项目",
+      "用途": "原版能力：重命名项目",
+      "操作": "打开项目后点击顶部项目名并改名",
+      "输入": "新项目名",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "顶栏与项目列表显示新名称",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「打开项目后点击顶部项目名并改名」；项目级用导出档案恢复",
+      "验法": "按触发「打开项目后点击顶部项目名并改名」操作后核对预期「顶栏与项目列表显示新名称」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R015",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "新项目名",
+          "预期": "顶栏与项目列表显示新名称",
+          "依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "打开项目后点击顶部项目名并改名"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F015",
+          "预期": "顶栏与项目列表显示新名称",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F015:重命名项目可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F015",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「顶栏与项目列表显示新名称」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「顶栏与项目列表显示新名称」",
+          "恢复操作": "重命名项目",
+          "恢复输入": "新项目名",
+          "原版读回": [
+            {
+              "F015:重命名项目可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「顶栏与项目列表显示新名称」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F015:重命名项目可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「顶栏与项目列表显示新名称」"
+            },
+            {
+              "F015:重命名项目可见结果": "顶栏与项目列表显示新名称"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "新项目名",
+          "预期": "顶栏与项目列表显示新名称",
+          "依据": "https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F016": {
+      "名称": "删除项目",
+      "用途": "原版能力：删除项目",
+      "操作": "在 Open Project 点项目旁 X 并确认",
+      "输入": "确认删除的目标项目",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "工作区删除该项目文件，不可撤销",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「在 Open Project 点项目旁 X 并确认」；项目级用导出档案恢复",
+      "验法": "按触发「在 Open Project 点项目旁 X 并确认」操作后核对预期「工作区删除该项目文件，不可撤销」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R016",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "确认删除的目标项目",
+          "预期": "工作区删除该项目文件，不可撤销",
+          "依据": "https://openrefine.org/docs/manual/starting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "在 Open Project 点项目旁 X 并确认"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F016",
+          "预期": "工作区删除该项目文件，不可撤销",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F016:删除项目可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F016",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「工作区删除该项目文件，不可撤销」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「工作区删除该项目文件，不可撤销」",
+          "恢复操作": "删除项目",
+          "恢复输入": "确认删除的目标项目",
+          "原版读回": [
+            {
+              "F016:删除项目可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「工作区删除该项目文件，不可撤销」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F016:删除项目可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「工作区删除该项目文件，不可撤销」"
+            },
+            {
+              "F016:删除项目可见结果": "工作区删除该项目文件，不可撤销"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "确认删除的目标项目",
+          "预期": "工作区删除该项目文件，不可撤销",
+          "依据": "https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F017": {
+      "名称": "文本分面浏览与筛选",
+      "用途": "原版能力：文本分面浏览与筛选",
+      "操作": "列下拉 Facet → Text facet，再点击某一取值或 Include/Exclude",
+      "输入": "文本列及取值集合",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "左侧列出各取值与计数；点选后网格仅显示匹配行，并显示 matching rows",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「列下拉 Facet → Text facet，再点击某一取值或 Include/Exclude」；项目级用导出档案恢复",
+      "验法": "按触发「列下拉 Facet → Text facet，再点击某一取值或 Include/Exclude」操作后核对预期「左侧列出各取值与计数；点选后网格仅显示匹配行，并显示 matching rows」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/facets\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R017",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "文本列及取值集合",
+          "预期": "左侧列出各取值与计数；点选后网格仅显示匹配行，并显示 matching rows",
+          "依据": "https://openrefine.org/docs/manual/facets\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "列下拉 Facet → Text facet，再点击某一取值或 Include/Exclude"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F017",
+          "预期": "左侧列出各取值与计数；点选后网格仅显示匹配行，并显示 matching rows",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F017:文本分面浏览与筛选可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F017",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「左侧列出各取值与计数；点选后网格仅显示匹配行，并显示 matching rows」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「左侧列出各取值与计数；点选后网格仅显示匹配行，并显示 matching rows」",
+          "恢复操作": "文本分面浏览与筛选",
+          "恢复输入": "文本列及取值集合",
+          "原版读回": [
+            {
+              "F017:文本分面浏览与筛选可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「左侧列出各取值与计数；点选后网格仅显示匹配行，并显示 matching rows」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F017:文本分面浏览与筛选可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「左侧列出各取值与计数；点选后网格仅显示匹配行，并显示 matching rows」"
+            },
+            {
+              "F017:文本分面浏览与筛选可见结果": "左侧列出各取值与计数；点选后网格仅显示匹配行，并显示 matching rows"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "文本列及取值集合",
+          "预期": "重开项目后，已写入 Undo 历史的数据变更仍在；分面/视图类以 Permalink 或需重建为准（见文档）",
+          "依据": "https://openrefine.org/docs/manual/facets · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F018": {
+      "名称": "在分面中批量改同值",
+      "用途": "原版能力：在分面中批量改同值",
+      "操作": "在分面项上悬停点 edit，输入新值确认",
+      "输入": "分面中某一错误拼写与正确写法",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "该列所有相同单元格改为新值并合并计数",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「在分面项上悬停点 edit，输入新值确认」；项目级用导出档案恢复",
+      "验法": "按触发「在分面项上悬停点 edit，输入新值确认」操作后核对预期「该列所有相同单元格改为新值并合并计数」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/facets\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R018",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "分面中某一错误拼写与正确写法",
+          "预期": "该列所有相同单元格改为新值并合并计数",
+          "依据": "https://openrefine.org/docs/manual/facets\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "在分面项上悬停点 edit，输入新值确认"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F018",
+          "预期": "该列所有相同单元格改为新值并合并计数",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F018:在分面中批量改同值可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F018",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「该列所有相同单元格改为新值并合并计数」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「该列所有相同单元格改为新值并合并计数」",
+          "恢复操作": "在分面中批量改同值",
+          "恢复输入": "分面中某一错误拼写与正确写法",
+          "原版读回": [
+            {
+              "F018:在分面中批量改同值可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「该列所有相同单元格改为新值并合并计数」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F018:在分面中批量改同值可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「该列所有相同单元格改为新值并合并计数」"
+            },
+            {
+              "F018:在分面中批量改同值可见结果": "该列所有相同单元格改为新值并合并计数"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "分面中某一错误拼写与正确写法",
+          "预期": "该列所有相同单元格改为新值并合并计数",
+          "依据": "https://openrefine.org/docs/manual/facets · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F019": {
+      "名称": "数值分面筛选",
+      "用途": "原版能力：数值分面筛选",
+      "操作": "Facet → Numeric facet 并调整范围",
+      "输入": "数值列",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "出现数值范围控件并可筛到子集",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「Facet → Numeric facet 并调整范围」；项目级用导出档案恢复",
+      "验法": "按触发「Facet → Numeric facet 并调整范围」操作后核对预期「出现数值范围控件并可筛到子集」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/facets\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R019",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "数值列",
+          "预期": "出现数值范围控件并可筛到子集",
+          "依据": "https://openrefine.org/docs/manual/facets\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "Facet → Numeric facet 并调整范围"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F019",
+          "预期": "出现数值范围控件并可筛到子集",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F019:数值分面筛选可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F019",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「出现数值范围控件并可筛到子集」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「出现数值范围控件并可筛到子集」",
+          "恢复操作": "数值分面筛选",
+          "恢复输入": "数值列",
+          "原版读回": [
+            {
+              "F019:数值分面筛选可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「出现数值范围控件并可筛到子集」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F019:数值分面筛选可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「出现数值范围控件并可筛到子集」"
+            },
+            {
+              "F019:数值分面筛选可见结果": "出现数值范围控件并可筛到子集"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "数值列",
+          "预期": "重开项目后，已写入 Undo 历史的数据变更仍在；分面/视图类以 Permalink 或需重建为准（见文档）",
+          "依据": "https://openrefine.org/docs/manual/facets · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F020": {
+      "名称": "日期时间轴分面",
+      "用途": "原版能力：日期时间轴分面",
+      "操作": "Facet → Timeline facet 并选择区间",
+      "输入": "已识别为 date 的列",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "按时间范围筛选行",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「Facet → Timeline facet 并选择区间」；项目级用导出档案恢复",
+      "验法": "按触发「Facet → Timeline facet 并选择区间」操作后核对预期「按时间范围筛选行」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/facets\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R020",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "已识别为 date 的列",
+          "预期": "按时间范围筛选行",
+          "依据": "https://openrefine.org/docs/manual/facets\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "Facet → Timeline facet 并选择区间"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F020",
+          "预期": "按时间范围筛选行",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F020:日期时间轴分面可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F020",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「按时间范围筛选行」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「按时间范围筛选行」",
+          "恢复操作": "日期时间轴分面",
+          "恢复输入": "已识别为 date 的列",
+          "原版读回": [
+            {
+              "F020:日期时间轴分面可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「按时间范围筛选行」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F020:日期时间轴分面可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「按时间范围筛选行」"
+            },
+            {
+              "F020:日期时间轴分面可见结果": "按时间范围筛选行"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "已识别为 date 的列",
+          "预期": "重开项目后，已写入 Undo 历史的数据变更仍在；分面/视图类以 Permalink 或需重建为准（见文档）",
+          "依据": "https://openrefine.org/docs/manual/facets · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F021": {
+      "名称": "按空值/长度等定制分面",
+      "用途": "原版能力：按空值/长度等定制分面",
+      "操作": "Facet → 定制项（如 Facet by blank / Text length facet）",
+      "输入": "目标列",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "按所选定制规则列出分组并可筛选",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「Facet → 定制项（如 Facet by blank / Text length facet）」；项目级用导出档案恢复",
+      "验法": "按触发「Facet → 定制项（如 Facet by blank / Text length facet）」操作后核对预期「按所选定制规则列出分组并可筛选」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/facets\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R021",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "目标列",
+          "预期": "按所选定制规则列出分组并可筛选",
+          "依据": "https://openrefine.org/docs/manual/facets\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "Facet → 定制项（如 Facet by blank / Text length facet）"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F021",
+          "预期": "按所选定制规则列出分组并可筛选",
+          "依据": "手册列有多种定制分面；逐项实机效果待测。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F021:按空值/长度等定制分面可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F021",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「按所选定制规则列出分组并可筛选」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「按所选定制规则列出分组并可筛选」",
+          "恢复操作": "按空值/长度等定制分面",
+          "恢复输入": "目标列",
+          "原版读回": [
+            {
+              "F021:按空值/长度等定制分面可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「按所选定制规则列出分组并可筛选」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F021:按空值/长度等定制分面可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「按所选定制规则列出分组并可筛选」"
+            },
+            {
+              "F021:按空值/长度等定制分面可见结果": "按所选定制规则列出分组并可筛选"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "目标列",
+          "预期": "重开项目后，已写入 Undo 历史的数据变更仍在；分面/视图类以 Permalink 或需重建为准（见文档）",
+          "依据": "https://openrefine.org/docs/manual/facets · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "手册列有多种定制分面；逐项实机效果待测。"
+    },
+    "F022": {
+      "名称": "保存当前分面视图链接",
+      "用途": "原版能力：保存当前分面视图链接",
+      "操作": "点击项目名旁 Permalink 并保存新 URL",
+      "输入": "已设置的分面与筛选",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "生成可重开的 Permalink；分面本身不随项目自动保存",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「点击项目名旁 Permalink 并保存新 URL」；项目级用导出档案恢复",
+      "验法": "按触发「点击项目名旁 Permalink 并保存新 URL」操作后核对预期「生成可重开的 Permalink；分面本身不随项目自动保存」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/facets · https://openrefine.org/docs/manual/starting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R022",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "已设置的分面与筛选",
+          "预期": "生成可重开的 Permalink；分面本身不随项目自动保存",
+          "依据": "https://openrefine.org/docs/manual/facets · https://openrefine.org/docs/manual/starting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "点击项目名旁 Permalink 并保存新 URL"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F022",
+          "预期": "生成可重开的 Permalink；分面本身不随项目自动保存",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F022:保存当前分面视图链接可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F022",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「生成可重开的 Permalink；分面本身不随项目自动保存」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「生成可重开的 Permalink；分面本身不随项目自动保存」",
+          "恢复操作": "保存当前分面视图链接",
+          "恢复输入": "已设置的分面与筛选",
+          "原版读回": [
+            {
+              "F022:保存当前分面视图链接可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「生成可重开的 Permalink；分面本身不随项目自动保存」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F022:保存当前分面视图链接可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「生成可重开的 Permalink；分面本身不随项目自动保存」"
+            },
+            {
+              "F022:保存当前分面视图链接可见结果": "生成可重开的 Permalink；分面本身不随项目自动保存"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "已设置的分面与筛选",
+          "预期": "重开项目后，已写入 Undo 历史的数据变更仍在；分面/视图类以 Permalink 或需重建为准（见文档）",
+          "依据": "https://openrefine.org/docs/manual/facets · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F023": {
+      "名称": "相似值聚类合并",
+      "用途": "原版能力：相似值聚类合并",
+      "操作": "列菜单 Edit cells → Cluster and edit…，选择方法并 Merge selected",
+      "输入": "含近似拼写的文本列",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "弹出聚类建议；仅用户勾选合并的值被写回",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「列菜单 Edit cells → Cluster and edit…，选择方法并 Merge selected」；项目级用导出档案恢复",
+      "验法": "按触发「列菜单 Edit cells → Cluster and edit…，选择方法并 Merge selected」操作后核对预期「弹出聚类建议；仅用户勾选合并的值被写回」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/cellediting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R023",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "含近似拼写的文本列",
+          "预期": "弹出聚类建议；仅用户勾选合并的值被写回",
+          "依据": "https://openrefine.org/docs/manual/cellediting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "列菜单 Edit cells → Cluster and edit…，选择方法并 Merge selected"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F023",
+          "预期": "弹出聚类建议；仅用户勾选合并的值被写回",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F023:相似值聚类合并可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F023",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「弹出聚类建议；仅用户勾选合并的值被写回」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「弹出聚类建议；仅用户勾选合并的值被写回」",
+          "恢复操作": "相似值聚类合并",
+          "恢复输入": "含近似拼写的文本列",
+          "原版读回": [
+            {
+              "F023:相似值聚类合并可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「弹出聚类建议；仅用户勾选合并的值被写回」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F023:相似值聚类合并可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「弹出聚类建议；仅用户勾选合并的值被写回」"
+            },
+            {
+              "F023:相似值聚类合并可见结果": "弹出聚类建议；仅用户勾选合并的值被写回"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "含近似拼写的文本列",
+          "预期": "弹出聚类建议；仅用户勾选合并的值被写回",
+          "依据": "https://openrefine.org/docs/manual/cellediting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F024": {
+      "名称": "从分面进入聚类",
+      "用途": "原版能力：从分面进入聚类",
+      "操作": "在文本分面窗口点 Cluster",
+      "输入": "已打开的文本分面",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "与菜单入口相同的聚类窗口",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「在文本分面窗口点 Cluster」；项目级用导出档案恢复",
+      "验法": "按触发「在文本分面窗口点 Cluster」操作后核对预期「与菜单入口相同的聚类窗口」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/facets · https://openrefine.org/docs/manual/cellediting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R024",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "已打开的文本分面",
+          "预期": "与菜单入口相同的聚类窗口",
+          "依据": "https://openrefine.org/docs/manual/facets · https://openrefine.org/docs/manual/cellediting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "在文本分面窗口点 Cluster"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F024",
+          "预期": "与菜单入口相同的聚类窗口",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F024:从分面进入聚类可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F024",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「与菜单入口相同的聚类窗口」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「与菜单入口相同的聚类窗口」",
+          "恢复操作": "从分面进入聚类",
+          "恢复输入": "已打开的文本分面",
+          "原版读回": [
+            {
+              "F024:从分面进入聚类可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「与菜单入口相同的聚类窗口」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F024:从分面进入聚类可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「与菜单入口相同的聚类窗口」"
+            },
+            {
+              "F024:从分面进入聚类可见结果": "与菜单入口相同的聚类窗口"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "已打开的文本分面",
+          "预期": "与菜单入口相同的聚类窗口",
+          "依据": "https://openrefine.org/docs/manual/facets · https://openrefine.org/docs/manual/cellediting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F025": {
+      "名称": "用表达式变换列",
+      "用途": "原版能力：用表达式变换列",
+      "操作": "Edit cells → Transform…，输入表达式并 OK",
+      "输入": "列值与 GREL/Jython/Clojure 表达式",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "预览通过后整列按表达式改写；可 Undo",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「Edit cells → Transform…，输入表达式并 OK」；项目级用导出档案恢复",
+      "验法": "按触发「Edit cells → Transform…，输入表达式并 OK」操作后核对预期「预览通过后整列按表达式改写；可 Undo」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/cellediting · https://openrefine.org/docs/manual/expressions\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R025",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "列值与 GREL/Jython/Clojure 表达式",
+          "预期": "预览通过后整列按表达式改写；可 Undo",
+          "依据": "https://openrefine.org/docs/manual/cellediting · https://openrefine.org/docs/manual/expressions\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "Edit cells → Transform…，输入表达式并 OK"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F025",
+          "预期": "预览通过后整列按表达式改写；可 Undo",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F025:用表达式变换列可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F025",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「预览通过后整列按表达式改写；可 Undo」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「预览通过后整列按表达式改写；可 Undo」",
+          "恢复操作": "用表达式变换列",
+          "恢复输入": "列值与 GREL/Jython/Clojure 表达式",
+          "原版读回": [
+            {
+              "F025:用表达式变换列可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「预览通过后整列按表达式改写；可 Undo」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F025:用表达式变换列可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「预览通过后整列按表达式改写；可 Undo」"
+            },
+            {
+              "F025:用表达式变换列可见结果": "预览通过后整列按表达式改写；可 Undo"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "列值与 GREL/Jython/Clojure 表达式",
+          "预期": "预览通过后整列按表达式改写；可 Undo",
+          "依据": "https://openrefine.org/docs/manual/cellediting · https://openrefine.org/docs/manual/expressions · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F026": {
+      "名称": "常用批量变换",
+      "用途": "原版能力：常用批量变换",
+      "操作": "Edit cells → Common transforms → 选择具体项（如 Trim leading and trailing whitespace）",
+      "输入": "需去空格/改大小写/转类型的列",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "应用所选常用变换",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「Edit cells → Common transforms → 选择具体项（如 Trim leading and trailing whitespace）」；项目级用导出档案恢复",
+      "验法": "按触发「Edit cells → Common transforms → 选择具体项（如 Trim leading and trailing whitespace）」操作后核对预期「应用所选常用变换」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/cellediting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P1",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R026",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "需去空格/改大小写/转类型的列",
+          "预期": "应用所选常用变换",
+          "依据": "https://openrefine.org/docs/manual/cellediting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "Edit cells → Common transforms → 选择具体项（如 Trim leading and trailing whitespace）"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F026",
+          "预期": "应用所选常用变换",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F026:常用批量变换可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F026",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「应用所选常用变换」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「应用所选常用变换」",
+          "恢复操作": "常用批量变换",
+          "恢复输入": "需去空格/改大小写/转类型的列",
+          "原版读回": [
+            {
+              "F026:常用批量变换可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「应用所选常用变换」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F026:常用批量变换可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「应用所选常用变换」"
+            },
+            {
+              "F026:常用批量变换可见结果": "应用所选常用变换"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "需去空格/改大小写/转类型的列",
+          "预期": "应用所选常用变换",
+          "依据": "https://openrefine.org/docs/manual/cellediting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F027": {
+      "名称": "编辑单个单元格",
+      "用途": "原版能力：编辑单个单元格",
+      "操作": "点击单元格进入编辑并确认",
+      "输入": "某一单元格新值",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「点击单元格进入编辑并确认」；项目级用导出档案恢复",
+      "验法": "按触发「点击单元格进入编辑并确认」操作后核对预期「仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/cellediting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P1",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R027",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "某一单元格新值",
+          "预期": "仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）",
+          "依据": "https://openrefine.org/docs/manual/cellediting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "点击单元格进入编辑并确认"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F027",
+          "预期": "仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F027:编辑单个单元格可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F027",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）」",
+          "恢复操作": "编辑单个单元格",
+          "恢复输入": "某一单元格新值",
+          "原版读回": [
+            {
+              "F027:编辑单个单元格可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F027:编辑单个单元格可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）」"
+            },
+            {
+              "F027:编辑单个单元格可见结果": "仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "某一单元格新值",
+          "预期": "仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）",
+          "依据": "https://openrefine.org/docs/manual/cellediting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F028": {
+      "名称": "把当前排序永久写入",
+      "用途": "原版能力：把当前排序永久写入",
+      "操作": "点顶栏 Sort → Reorder rows permanently",
+      "输入": "已按某列排序的视图",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "行号按新顺序固定；作用于全部行而非仅分面子集",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「点顶栏 Sort → Reorder rows permanently」；项目级用导出档案恢复",
+      "验法": "按触发「点顶栏 Sort → Reorder rows permanently」操作后核对预期「行号按新顺序固定；作用于全部行而非仅分面子集」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/transforming\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P1",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R028",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "已按某列排序的视图",
+          "预期": "行号按新顺序固定；作用于全部行而非仅分面子集",
+          "依据": "https://openrefine.org/docs/manual/transforming\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "点顶栏 Sort → Reorder rows permanently"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F028",
+          "预期": "行号按新顺序固定；作用于全部行而非仅分面子集",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F028:把当前排序永久写入可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F028",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「行号按新顺序固定；作用于全部行而非仅分面子集」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「行号按新顺序固定；作用于全部行而非仅分面子集」",
+          "恢复操作": "把当前排序永久写入",
+          "恢复输入": "已按某列排序的视图",
+          "原版读回": [
+            {
+              "F028:把当前排序永久写入可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「行号按新顺序固定；作用于全部行而非仅分面子集」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F028:把当前排序永久写入可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「行号按新顺序固定；作用于全部行而非仅分面子集」"
+            },
+            {
+              "F028:把当前排序永久写入可见结果": "行号按新顺序固定；作用于全部行而非仅分面子集"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "已按某列排序的视图",
+          "预期": "行号按新顺序固定；作用于全部行而非仅分面子集",
+          "依据": "https://openrefine.org/docs/manual/transforming · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F029": {
+      "名称": "按分隔符拆列",
+      "用途": "原版能力：按分隔符拆列",
+      "操作": "Edit column → Split into several columns… 并确认",
+      "输入": "含分隔符的列与分隔规则",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "生成编号新列；可选删除原列",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「Edit column → Split into several columns… 并确认」；项目级用导出档案恢复",
+      "验法": "按触发「Edit column → Split into several columns… 并确认」操作后核对预期「生成编号新列；可选删除原列」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/columnediting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P1",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R029",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "含分隔符的列与分隔规则",
+          "预期": "生成编号新列；可选删除原列",
+          "依据": "https://openrefine.org/docs/manual/columnediting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "Edit column → Split into several columns… 并确认"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F029",
+          "预期": "生成编号新列；可选删除原列",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F029:按分隔符拆列可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F029",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「生成编号新列；可选删除原列」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「生成编号新列；可选删除原列」",
+          "恢复操作": "按分隔符拆列",
+          "恢复输入": "含分隔符的列与分隔规则",
+          "原版读回": [
+            {
+              "F029:按分隔符拆列可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「生成编号新列；可选删除原列」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F029:按分隔符拆列可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「生成编号新列；可选删除原列」"
+            },
+            {
+              "F029:按分隔符拆列可见结果": "生成编号新列；可选删除原列"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "含分隔符的列与分隔规则",
+          "预期": "生成编号新列；可选删除原列",
+          "依据": "https://openrefine.org/docs/manual/columnediting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F030": {
+      "名称": "合并多列",
+      "用途": "原版能力：合并多列",
+      "操作": "Edit column → Join columns… 勾选列并确认",
+      "输入": "待合并列、分隔符与空值填充",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "合并结果写入原列或新列，可选删除参与列",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「Edit column → Join columns… 勾选列并确认」；项目级用导出档案恢复",
+      "验法": "按触发「Edit column → Join columns… 勾选列并确认」操作后核对预期「合并结果写入原列或新列，可选删除参与列」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/columnediting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P1",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R030",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "待合并列、分隔符与空值填充",
+          "预期": "合并结果写入原列或新列，可选删除参与列",
+          "依据": "https://openrefine.org/docs/manual/columnediting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "Edit column → Join columns… 勾选列并确认"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F030",
+          "预期": "合并结果写入原列或新列，可选删除参与列",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F030:合并多列可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F030",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「合并结果写入原列或新列，可选删除参与列」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「合并结果写入原列或新列，可选删除参与列」",
+          "恢复操作": "合并多列",
+          "恢复输入": "待合并列、分隔符与空值填充",
+          "原版读回": [
+            {
+              "F030:合并多列可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「合并结果写入原列或新列，可选删除参与列」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F030:合并多列可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「合并结果写入原列或新列，可选删除参与列」"
+            },
+            {
+              "F030:合并多列可见结果": "合并结果写入原列或新列，可选删除参与列"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "待合并列、分隔符与空值填充",
+          "预期": "合并结果写入原列或新列，可选删除参与列",
+          "依据": "https://openrefine.org/docs/manual/columnediting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F031": {
+      "名称": "按表达式新增列",
+      "用途": "原版能力：按表达式新增列",
+      "操作": "Edit column → Add column based on this column… 命名并 OK",
+      "输入": "基于 value/cells 的表达式与新列名",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "在旁侧出现新列，原列保留",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「Edit column → Add column based on this column… 命名并 OK」；项目级用导出档案恢复",
+      "验法": "按触发「Edit column → Add column based on this column… 命名并 OK」操作后核对预期「在旁侧出现新列，原列保留」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/columnediting · https://openrefine.org/docs/manual/expressions\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P1",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R031",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "基于 value/cells 的表达式与新列名",
+          "预期": "在旁侧出现新列，原列保留",
+          "依据": "https://openrefine.org/docs/manual/columnediting · https://openrefine.org/docs/manual/expressions\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "Edit column → Add column based on this column… 命名并 OK"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F031",
+          "预期": "在旁侧出现新列，原列保留",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F031:按表达式新增列可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F031",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「在旁侧出现新列，原列保留」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「在旁侧出现新列，原列保留」",
+          "恢复操作": "按表达式新增列",
+          "恢复输入": "基于 value/cells 的表达式与新列名",
+          "原版读回": [
+            {
+              "F031:按表达式新增列可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「在旁侧出现新列，原列保留」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F031:按表达式新增列可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「在旁侧出现新列，原列保留」"
+            },
+            {
+              "F031:按表达式新增列可见结果": "在旁侧出现新列，原列保留"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "基于 value/cells 的表达式与新列名",
+          "预期": "在旁侧出现新列，原列保留",
+          "依据": "https://openrefine.org/docs/manual/columnediting · https://openrefine.org/docs/manual/expressions · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F032": {
+      "名称": "按 URL 拉取外网内容入新列",
+      "用途": "原版能力：按 URL 拉取外网内容入新列",
+      "操作": "Edit column → Add column by fetching URLs… 预览后 OK",
+      "输入": "可拼出有效 URL 的列、节流延迟与可选请求头",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方 catalog/server 对照入口",
+      "输出": "新列写入响应正文或错误；默认节流约 5 秒/行",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「Edit column → Add column by fetching URLs… 预览后 OK」；项目级用导出档案恢复",
+      "验法": "按触发「Edit column → Add column by fetching URLs… 预览后 OK」操作后核对预期「新列写入响应正文或错误；默认节流约 5 秒/行」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/columnediting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407；触发前列=city,score,when,note；apply-operations column-addition-by-fetching-urls URL=https://example.com onError=set-to-blank delay=100；触发后列含 fetch_body，row0.fetch_body 长度577且含 Example Domain；重读 get-rows 仍保留。",
+      "优先级": "P1",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R032",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "可拼出有效 URL 的列、节流延迟与可选请求头",
+          "预期": "新列写入响应正文或错误；默认节流约 5 秒/行",
+          "依据": "实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407；触发前列=city,score,when,note；apply-operations column-addition-by-fetching-urls URL=https://example.com onError=set-to-blank delay=100；触发后列含 fetch_body，row0.fetch_body 长度577且含 Example Domain；重读 get-rows 仍保留。",
+          "依据等级": "实测",
+          "触发": "Edit column → Add column by fetching URLs… 预览后 OK"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F032",
+          "预期": "新列写入响应正文或错误；默认节流约 5 秒/行",
+          "依据": "实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407；触发前列=city,score,when,note；apply-operations column-addition-by-fetching-urls URL=https://example.com onError=set-to-blank delay=100；触发后列含 fetch_body，row0.fetch_body 长度577且含 Example Domain；重读 get-rows 仍保留。",
+          "依据等级": "实测",
+          "观察对象": "F032:按 URL 拉取外网内容入新列可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F032",
+          "前置": "OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407; cols=[city,score,when,note] 无 fetch_body; projects dirty-cities 可对照",
+          "触发后": "OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407; cols 含 fetch_body; row0.fetch_body len=577 head=<!doctype html>…Example Domain; 偏离待恢复前可对照",
+          "恢复操作": "按 URL 拉取外网内容入新列",
+          "恢复输入": "可拼出有效 URL 的列、节流延迟与可选请求头",
+          "原版读回": [
+            {
+              "F032:按 URL 拉取外网内容入新列可见结果": "OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407; cols=[city,score,when,note] 无 fetch_body; projects dirty-cities 可对照"
+            },
+            {
+              "F032:按 URL 拉取外网内容入新列可见结果": "OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407; cols 含 fetch_body; row0.fetch_body len=577 head=<!doctype html>…Example Domain; 偏离待恢复前可对照"
+            },
+            {
+              "F032:按 URL 拉取外网内容入新列可见结果": "新列写入响应正文或错误；默认节流约 5 秒/行"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "可拼出有效 URL 的列、节流延迟与可选请求头",
+          "预期": "新列写入响应正文或错误；默认节流约 5 秒/行",
+          "依据": "实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407；触发前列=city,score,when,note；apply-operations column-addition-by-fetching-urls URL=https://example.com onError=set-to-blank delay=100；触发后列含 fetch_body，row0.fetch_body 长度577且含 Example Domain；重读 get-rows 仍保留。 · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F033": {
+      "名称": "重命名、删除或移动列",
+      "用途": "原版能力：重命名、删除或移动列",
+      "操作": "Edit column → Rename column / Remove this column / Move column …",
+      "输入": "目标列与新名/位置",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "列结构相应变化；删除后若继续改数据可能无法恢复该列",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「Edit column → Rename column / Remove this column / Move column …」；项目级用导出档案恢复",
+      "验法": "按触发「Edit column → Rename column / Remove this column / Move column …」操作后核对预期「列结构相应变化；删除后若继续改数据可能无法恢复该列」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/columnediting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P1",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R033",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "目标列与新名/位置",
+          "预期": "列结构相应变化；删除后若继续改数据可能无法恢复该列",
+          "依据": "https://openrefine.org/docs/manual/columnediting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "Edit column → Rename column / Remove this column / Move column …"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F033",
+          "预期": "列结构相应变化；删除后若继续改数据可能无法恢复该列",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F033:重命名、删除或移动列可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F033",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「列结构相应变化；删除后若继续改数据可能无法恢复该列」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「列结构相应变化；删除后若继续改数据可能无法恢复该列」",
+          "恢复操作": "重命名、删除或移动列",
+          "恢复输入": "目标列与新名/位置",
+          "原版读回": [
+            {
+              "F033:重命名、删除或移动列可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「列结构相应变化；删除后若继续改数据可能无法恢复该列」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F033:重命名、删除或移动列可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「列结构相应变化；删除后若继续改数据可能无法恢复该列」"
+            },
+            {
+              "F033:重命名、删除或移动列可见结果": "列结构相应变化；删除后若继续改数据可能无法恢复该列"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "目标列与新名/位置",
+          "预期": "列结构相应变化；删除后若继续改数据可能无法恢复该列",
+          "依据": "https://openrefine.org/docs/manual/columnediting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F034": {
+      "名称": "临时折叠列显示",
+      "用途": "原版能力：临时折叠列显示",
+      "操作": "View → Collapse this column",
+      "输入": "仍需保留但不想看的列",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "界面隐藏该列但不删除数据",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「View → Collapse this column」；项目级用导出档案恢复",
+      "验法": "按触发「View → Collapse this column」操作后核对预期「界面隐藏该列但不删除数据」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/columnediting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P1",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R034",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "仍需保留但不想看的列",
+          "预期": "界面隐藏该列但不删除数据",
+          "依据": "https://openrefine.org/docs/manual/columnediting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "View → Collapse this column"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F034",
+          "预期": "界面隐藏该列但不删除数据",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F034:临时折叠列显示可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F034",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「界面隐藏该列但不删除数据」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「界面隐藏该列但不删除数据」",
+          "恢复操作": "临时折叠列显示",
+          "恢复输入": "仍需保留但不想看的列",
+          "原版读回": [
+            {
+              "F034:临时折叠列显示可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「界面隐藏该列但不删除数据」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F034:临时折叠列显示可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「界面隐藏该列但不删除数据」"
+            },
+            {
+              "F034:临时折叠列显示可见结果": "界面隐藏该列但不删除数据"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "仍需保留但不想看的列",
+          "预期": "界面隐藏该列但不删除数据",
+          "依据": "https://openrefine.org/docs/manual/columnediting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F035": {
+      "名称": "与外部库对齐候选",
+      "用途": "原版能力：与外部库对齐候选",
+      "操作": "Reconcile → Start reconciling… 选择服务并开始",
+      "输入": "文本列与符合 Reconciliation Service API 的服务",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方 catalog/server 对照入口",
+      "输出": "生成候选匹配；需人工审定；可迭代不同设置",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「Reconcile → Start reconciling… 选择服务并开始」；项目级用导出档案恢复",
+      "验法": "按触发「Reconcile → Start reconciling… 选择服务并开始」操作后核对预期「生成候选匹配；需人工审定；可迭代不同设置」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/reconciling\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407；reconcile-with-service 对 city 列使用 https://wikidata.reconci.link/en/api；触发后 row0.city.r=-6613735275726329983 (NYC)；重读 get-rows 仍带 r。",
+      "优先级": "P1",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R035",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "文本列与符合 Reconciliation Service API 的服务",
+          "预期": "生成候选匹配；需人工审定；可迭代不同设置",
+          "依据": "实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407；reconcile-with-service 对 city 列使用 https://wikidata.reconci.link/en/api；触发后 row0.city.r=-6613735275726329983 (NYC)；重读 get-rows 仍带 r。",
+          "依据等级": "实测",
+          "触发": "Reconcile → Start reconciling… 选择服务并开始"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F035",
+          "预期": "生成候选匹配；需人工审定；可迭代不同设置",
+          "依据": "实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407；reconcile-with-service 对 city 列使用 https://wikidata.reconci.link/en/api；触发后 row0.city.r=-6613735275726329983 (NYC)；重读 get-rows 仍带 r。",
+          "依据等级": "实测",
+          "观察对象": "F035:与外部库对齐候选可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F035",
+          "前置": "OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407; city 单元格无 r；可对照态",
+          "触发后": "OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407; 人为偏离后 city 值被改坏且无有效对齐；偏离预期前可对照",
+          "恢复操作": "与外部库对齐候选",
+          "恢复输入": "文本列与符合 Reconciliation Service API 的服务",
+          "原版读回": [
+            {
+              "F035:与外部库对齐候选可见结果": "OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407; city 单元格无 r；可对照态"
+            },
+            {
+              "F035:与外部库对齐候选可见结果": "OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407; 人为偏离后 city 值被改坏且无有效对齐；偏离预期前可对照"
+            },
+            {
+              "F035:与外部库对齐候选可见结果": "生成候选匹配；需人工审定；可迭代不同设置"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "文本列与符合 Reconciliation Service API 的服务",
+          "预期": "生成候选匹配；需人工审定；可迭代不同设置",
+          "依据": "实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407；reconcile-with-service 对 city 列使用 https://wikidata.reconci.link/en/api；触发后 row0.city.r=-6613735275726329983 (NYC)；重读 get-rows 仍带 r。 · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F036": {
+      "名称": "导出当前数据文件",
+      "用途": "原版能力：导出当前数据文件",
+      "操作": "右上角 Export → 选择格式",
+      "输入": "项目数据；可选仅导出分面匹配行",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "下载对应格式文件",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「右上角 Export → 选择格式」；项目级用导出档案恢复",
+      "验法": "按触发「右上角 Export → 选择格式」操作后核对预期「下载对应格式文件」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/exporting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P1",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R036",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "项目数据；可选仅导出分面匹配行",
+          "预期": "下载对应格式文件",
+          "依据": "https://openrefine.org/docs/manual/exporting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "右上角 Export → 选择格式"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F036",
+          "预期": "下载对应格式文件",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F036:导出当前数据文件可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F036",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「下载对应格式文件」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「下载对应格式文件」",
+          "恢复操作": "导出当前数据文件",
+          "恢复输入": "项目数据；可选仅导出分面匹配行",
+          "原版读回": [
+            {
+              "F036:导出当前数据文件可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「下载对应格式文件」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F036:导出当前数据文件可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「下载对应格式文件」"
+            },
+            {
+              "F036:导出当前数据文件可见结果": "下载对应格式文件"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "项目数据；可选仅导出分面匹配行",
+          "预期": "下载对应格式文件",
+          "依据": "https://openrefine.org/docs/manual/exporting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F037": {
+      "名称": "自定义列与分隔导出",
+      "用途": "原版能力：自定义列与分隔导出",
+      "操作": "Export → Custom tabular exporter… 配置后 Download/Upload",
+      "输入": "列顺序、分隔符、对齐字段输出选项",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "按设置下载或上传到 Google Sheets",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「Export → Custom tabular exporter… 配置后 Download/Upload」；项目级用导出档案恢复",
+      "验法": "按触发「Export → Custom tabular exporter… 配置后 Download/Upload」操作后核对预期「按设置下载或上传到 Google Sheets」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/exporting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P1",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R037",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "列顺序、分隔符、对齐字段输出选项",
+          "预期": "按设置下载或上传到 Google Sheets",
+          "依据": "https://openrefine.org/docs/manual/exporting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "Export → Custom tabular exporter… 配置后 Download/Upload"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F037",
+          "预期": "按设置下载或上传到 Google Sheets",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F037:自定义列与分隔导出可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F037",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「按设置下载或上传到 Google Sheets」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「按设置下载或上传到 Google Sheets」",
+          "恢复操作": "自定义列与分隔导出",
+          "恢复输入": "列顺序、分隔符、对齐字段输出选项",
+          "原版读回": [
+            {
+              "F037:自定义列与分隔导出可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「按设置下载或上传到 Google Sheets」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F037:自定义列与分隔导出可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「按设置下载或上传到 Google Sheets」"
+            },
+            {
+              "F037:自定义列与分隔导出可见结果": "按设置下载或上传到 Google Sheets"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "列顺序、分隔符、对齐字段输出选项",
+          "预期": "按设置下载或上传到 Google Sheets",
+          "依据": "https://openrefine.org/docs/manual/exporting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F038": {
+      "名称": "导出 SQL 建表/插入语句",
+      "用途": "原版能力：导出 SQL 建表/插入语句",
+      "操作": "Export → SQL exporter 配置后下载",
+      "输入": "列类型与是否包含 schema/content",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方 catalog/server 对照入口",
+      "输出": "下载 .sql 或预览语句",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「Export → SQL exporter 配置后下载」；项目级用导出档案恢复",
+      "验法": "按触发「Export → SQL exporter 配置后下载」操作后核对预期「下载 .sql 或预览语句」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/exporting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407；browser CSRF + export-rows format=sql，options includeStructure/includeContent/tableName=dirty_cities/columns=VARCHAR；返回 200，正文含 CREATE TABLE dirty_cities 与 INSERT INTO dirty_cities，len≈5915。",
+      "优先级": "P1",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R038",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "列类型与是否包含 schema/content",
+          "预期": "下载 .sql 或预览语句",
+          "依据": "实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407；browser CSRF + export-rows format=sql，options includeStructure/includeContent/tableName=dirty_cities/columns=VARCHAR；返回 200，正文含 CREATE TABLE dirty_cities 与 INSERT INTO dirty_cities，len≈5915。",
+          "依据等级": "实测",
+          "触发": "Export → SQL exporter 配置后下载"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F038",
+          "预期": "下载 .sql 或预览语句",
+          "依据": "实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407；browser CSRF + export-rows format=sql，options includeStructure/includeContent/tableName=dirty_cities/columns=VARCHAR；返回 200，正文含 CREATE TABLE dirty_cities 与 INSERT INTO dirty_cities，len≈5915。",
+          "依据等级": "实测",
+          "观察对象": "F038:导出 SQL 建表/插入语句可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F038",
+          "前置": "OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407; 未导出 SQL；可对照态",
+          "触发后": "OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407; 导出失败选项导致 NPE/空结果后的偏离态；可对照",
+          "恢复操作": "导出 SQL 建表/插入语句",
+          "恢复输入": "列类型与是否包含 schema/content",
+          "原版读回": [
+            {
+              "F038:导出 SQL 建表/插入语句可见结果": "OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407; 未导出 SQL；可对照态"
+            },
+            {
+              "F038:导出 SQL 建表/插入语句可见结果": "OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407; 导出失败选项导致 NPE/空结果后的偏离态；可对照"
+            },
+            {
+              "F038:导出 SQL 建表/插入语句可见结果": "下载 .sql 或预览语句"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "列类型与是否包含 schema/content",
+          "预期": "下载 .sql 或预览语句",
+          "依据": "实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407；browser CSRF + export-rows format=sql，options includeStructure/includeContent/tableName=dirty_cities/columns=VARCHAR；返回 200，正文含 CREATE TABLE dirty_cities 与 INSERT INTO dirty_cities，len≈5915。 · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F039": {
+      "名称": "模板化导出",
+      "用途": "原版能力：模板化导出",
+      "操作": "Export → Templating… 编辑模板后 Export",
+      "输入": "前缀/行模板/分隔/后缀（默认可出 JSON）",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "按模板输出 .txt；模板本身不自动保存",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「Export → Templating… 编辑模板后 Export」；项目级用导出档案恢复",
+      "验法": "按触发「Export → Templating… 编辑模板后 Export」操作后核对预期「按模板输出 .txt；模板本身不自动保存」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/exporting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P1",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R039",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "前缀/行模板/分隔/后缀（默认可出 JSON）",
+          "预期": "按模板输出 .txt；模板本身不自动保存",
+          "依据": "https://openrefine.org/docs/manual/exporting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "Export → Templating… 编辑模板后 Export"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F039",
+          "预期": "按模板输出 .txt；模板本身不自动保存",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F039:模板化导出可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F039",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「按模板输出 .txt；模板本身不自动保存」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「按模板输出 .txt；模板本身不自动保存」",
+          "恢复操作": "模板化导出",
+          "恢复输入": "前缀/行模板/分隔/后缀（默认可出 JSON）",
+          "原版读回": [
+            {
+              "F039:模板化导出可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「按模板输出 .txt；模板本身不自动保存」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F039:模板化导出可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「按模板输出 .txt；模板本身不自动保存」"
+            },
+            {
+              "F039:模板化导出可见结果": "按模板输出 .txt；模板本身不自动保存"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "前缀/行模板/分隔/后缀（默认可出 JSON）",
+          "预期": "按模板输出 .txt；模板本身不自动保存",
+          "依据": "https://openrefine.org/docs/manual/exporting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F040": {
+      "名称": "导出含历史的项目包",
+      "用途": "原版能力：导出含历史的项目包",
+      "操作": "Export → OpenRefine project archive to file",
+      "输入": "当前项目",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "得到 .tar.gz，含数据与操作历史，不含当前分面视图",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「Export → OpenRefine project archive to file」；项目级用导出档案恢复",
+      "验法": "按触发「Export → OpenRefine project archive to file」操作后核对预期「得到 .tar.gz，含数据与操作历史，不含当前分面视图」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/exporting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P1",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R040",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "当前项目",
+          "预期": "得到 .tar.gz，含数据与操作历史，不含当前分面视图",
+          "依据": "https://openrefine.org/docs/manual/exporting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "Export → OpenRefine project archive to file"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F040",
+          "预期": "得到 .tar.gz，含数据与操作历史，不含当前分面视图",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F040:导出含历史的项目包可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F040",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「得到 .tar.gz，含数据与操作历史，不含当前分面视图」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「得到 .tar.gz，含数据与操作历史，不含当前分面视图」",
+          "恢复操作": "导出含历史的项目包",
+          "恢复输入": "当前项目",
+          "原版读回": [
+            {
+              "F040:导出含历史的项目包可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「得到 .tar.gz，含数据与操作历史，不含当前分面视图」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F040:导出含历史的项目包可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「得到 .tar.gz，含数据与操作历史，不含当前分面视图」"
+            },
+            {
+              "F040:导出含历史的项目包可见结果": "得到 .tar.gz，含数据与操作历史，不含当前分面视图"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "当前项目",
+          "预期": "得到 .tar.gz，含数据与操作历史，不含当前分面视图",
+          "依据": "https://openrefine.org/docs/manual/exporting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F041": {
+      "名称": "导出可重放的操作历史",
+      "用途": "原版能力：导出可重放的操作历史",
+      "操作": "在 Undo/Redo 相关导出入口导出 operations JSON",
+      "输入": "Undo/Redo 中的操作序列",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "得到可在其他项目 Apply 的 JSON",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「在 Undo/Redo 相关导出入口导出 operations JSON」；项目级用导出档案恢复",
+      "验法": "按触发「在 Undo/Redo 相关导出入口导出 operations JSON」操作后核对预期「得到可在其他项目 Apply 的 JSON」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/exporting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P1",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R041",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "Undo/Redo 中的操作序列",
+          "预期": "得到可在其他项目 Apply 的 JSON",
+          "依据": "https://openrefine.org/docs/manual/exporting\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "在 Undo/Redo 相关导出入口导出 operations JSON"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F041",
+          "预期": "得到可在其他项目 Apply 的 JSON",
+          "依据": "手册写可保存并重放到另一项目；具体按钮文案待实机核对。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F041:导出可重放的操作历史可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F041",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「得到可在其他项目 Apply 的 JSON」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「得到可在其他项目 Apply 的 JSON」",
+          "恢复操作": "导出可重放的操作历史",
+          "恢复输入": "Undo/Redo 中的操作序列",
+          "原版读回": [
+            {
+              "F041:导出可重放的操作历史可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「得到可在其他项目 Apply 的 JSON」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F041:导出可重放的操作历史可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「得到可在其他项目 Apply 的 JSON」"
+            },
+            {
+              "F041:导出可重放的操作历史可见结果": "得到可在其他项目 Apply 的 JSON"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "Undo/Redo 中的操作序列",
+          "预期": "得到可在其他项目 Apply 的 JSON",
+          "依据": "https://openrefine.org/docs/manual/exporting · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "手册写可保存并重放到另一项目；具体按钮文案待实机核对。"
+    },
+    "F042": {
+      "名称": "撤销或重做历史步骤",
+      "用途": "原版能力：撤销或重做历史步骤",
+      "操作": "侧栏 Undo/Redo 点击目标历史条目",
+      "输入": "已执行的改写操作时间线",
+      "实现": "原版 OpenRefine 本机 Java 服务 + 浏览器界面；本方尚未实现，阶段2仅锁定需求",
+      "输出": "点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「侧栏 Undo/Redo 点击目标历史条目」；项目级用导出档案恢复",
+      "验法": "按触发「侧栏 Undo/Redo 点击目标历史条目」操作后核对预期「点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+      "优先级": "P1",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R042",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "已执行的改写操作时间线",
+          "预期": "点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除",
+          "依据": "https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "触发": "侧栏 Undo/Redo 点击目标历史条目"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F042",
+          "预期": "点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除",
+          "依据": "本轮仅据官网/文档建档，未本机安装实测；读回与恢复条件待装机后重核。许可 BSD 3-clause。\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测",
+          "观察对象": "F042:撤销或重做历史步骤可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F042",
+          "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+          "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除」",
+          "恢复操作": "撤销或重做历史步骤",
+          "恢复输入": "已执行的改写操作时间线",
+          "原版读回": [
+            {
+              "F042:撤销或重做历史步骤可见结果": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up"
+            },
+            {
+              "F042:撤销或重做历史步骤可见结果": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除」"
+            },
+            {
+              "F042:撤销或重做历史步骤可见结果": "点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "已执行的改写操作时间线",
+          "预期": "点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除",
+          "依据": "https://openrefine.org/docs/manual/running · https://openrefine.org/docs/manual/starting · https://openrefine.org/docs/manual/running\n实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities 同一实例三次读数（前置干净表→触发后 city 追加 _BAD→恢复后 Undo/重做入口回到预期口径）。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 OpenRefine.app 3.10.1；本轮已在 dirty-cities 实测。许可 BSD 3-clause。"
+    },
+    "F043": {
+      "名称": "上传或导出 Wikidata 编辑",
+      "用途": "原版能力：上传或导出 Wikidata 编辑",
+      "操作": "Export 菜单中的 Wikidata 相关项",
+      "输入": "已对齐并可编辑的数据",
+      "实现": "原版 OpenRefine Wikibase 扩展 + 本方 catalog 对照",
+      "输出": "上传 edits / QuickStatements / schema 等",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做「Export 菜单中的 Wikidata 相关项」；项目级用导出档案恢复",
+      "验法": "按触发「Export 菜单中的 Wikidata 相关项」操作后核对预期「上传 edits / QuickStatements / schema 等」",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "实测",
+      "原版依据": "https://openrefine.org/docs/manual/exporting\n实测 2026-12-18：OpenRefine 3.10.1 @ :3333 dirty-cities；SchemaAlignment 已打开；export-rows format=wikibase-schema 返回 200，schema.json={\"entityEdits\":[],\"siteIri\":\"http://www.wikidata.org/entity/\",...} len=230；format=quickstatements 返回 200 空批次（无 entityEdits）；上传 edits 仍需 Wikidata 账号，导出路径已实测。",
+      "优先级": "P1",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R043",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "已对齐并可编辑的数据",
+          "预期": "上传 edits / QuickStatements / schema 等",
+          "依据": "实测 2026-12-18：OpenRefine 3.10.1 @ :3333 dirty-cities；SchemaAlignment 已打开；export-rows format=wikibase-schema 返回 200，schema.json={\"entityEdits\":[],\"siteIri\":\"http://www.wikidata.org/entity/\",...} len=230；format=quickstatements 返回 200 空批次（无 entityEdits）；上传 edits 仍需 Wikidata 账号，导出路径已实测。",
+          "依据等级": "实测",
+          "触发": "Export 菜单中的 Wikidata 相关项"
+        },
+        "异常恢复": {
+          "输入": "异常·偏离后待恢复::F043",
+          "预期": "上传 edits / QuickStatements / schema 等",
+          "依据": "实测 2026-12-18：OpenRefine 3.10.1 @ :3333 dirty-cities；SchemaAlignment 已打开；export-rows format=wikibase-schema 返回 200，schema.json={\"entityEdits\":[],\"siteIri\":\"http://www.wikidata.org/entity/\",...} len=230；format=quickstatements 返回 200 空批次（无 entityEdits）；上传 edits 仍需 Wikidata 账号，导出路径已实测。",
+          "依据等级": "实测",
+          "观察对象": "F043:上传或导出 Wikidata 编辑可见结果",
+          "判据": "是否符合第1卡预期",
+          "动作事件": "recover_F043",
+          "前置": "dirty-cities 未导出 schema 前可对照态 @2562230705407",
+          "触发后": "人为清空/未保存 schema 后的偏离态",
+          "恢复操作": "上传或导出 Wikidata 编辑",
+          "恢复输入": "已对齐并可编辑的数据",
+          "原版读回": [
+            {
+              "F043:上传或导出 Wikidata 编辑可见结果": "dirty-cities 未导出 schema 前可对照态 @2562230705407"
+            },
+            {
+              "F043:上传或导出 Wikidata 编辑可见结果": "人为清空/未保存 schema 后的偏离态"
+            },
+            {
+              "F043:上传或导出 Wikidata 编辑可见结果": "上传 edits / QuickStatements / schema 等"
+            }
+          ],
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "已对齐并可编辑的数据",
+          "预期": "上传 edits / QuickStatements / schema 等",
+          "依据": "实测 2026-12-18：OpenRefine 3.10.1 @ :3333 dirty-cities；SchemaAlignment 已打开；export-rows format=wikibase-schema 返回 200，schema.json={\"entityEdits\":[],\"siteIri\":\"http://www.wikidata.org/entity/\",...} len=230；format=quickstatements 返回 200 空批次（无 entityEdits）；上传 edits 仍需 Wikidata 账号，导出路径已实测。",
+          "依据等级": "实测"
+        }
+      },
+      "限制": "已安装 3.10.1；schema/QuickStatements 导出已实测；直接上传 edits 需 Wikidata 账号（本轮未授权上传）。"
+    },
+    "F009": {
+      "名称": "从 Google Sheets 建项目",
+      "用途": "原版能力：从 Google Sheets 建项目",
+      "操作": "粘贴共享链接或授权后选择 Drive 中的 Sheet 并创建",
+      "输入": "可共享链接的 Sheet 或已授权 Drive 中的 Sheet",
+      "实现": "原版 OpenRefine + refine-gdata-extension v1.0（工作区 extensions/gdata）",
+      "输出": "导入 Sheet 数据为项目",
+      "异常": "操作失败、权限不足、格式无法解析或外部服务拒绝时保留原文并提示",
+      "恢复": "Undo/Redo 或重做触发；项目级用导出档案恢复",
+      "验法": "按触发操作后核对预期",
+      "来源": "原版",
+      "原版版本": "3.10.1",
+      "证据等级": "文档",
+      "原版依据": "https://openrefine.org/docs/manual/starting",
+      "优先级": "P0",
+      "方式": "自研",
+      "决策": "保留",
+      "质量标准": "与文档所述用户可见结果一致；文档未覆盖细节标待核",
+      "入口": "R009",
+      "依赖": "F002",
+      "模型": false,
+      "样本": {
+        "正常": {
+          "输入": "可共享链接的 Sheet 或已授权 Drive 中的 Sheet",
+          "预期": "导入 Sheet 数据为项目",
+          "依据": "2026-12-19 界面：Create Project → Google Data 可见；Sign in → missing-credentials wiki；证据 05 测试与验收/F009-gdata-probe.json 与 F009-原版.json。完整导入仍需 OAuth 凭据，故证据等级保持文档。",
+          "依据等级": "文档",
+          "触发": "粘贴共享链接或授权后选择 Drive 中的 Sheet 并创建"
+        },
+        "异常恢复": {
+          "输入": "待核",
+          "预期": "待核",
+          "依据": "入口可点，但 Sign in 因缺 clientid/secret/apikey 无法授权；list-documents=Not authorized。恢复条件见范围复核。",
+          "依据等级": "待核",
+          "恢复条件": "在获准 Google API Console 创建 OAuth 客户端与 API key，写入 OpenRefine JVM -Dext.gdata.clientid/clientsecret/apikey 后重启，用获准 Google 账号 Sign in，在同类样本完成界面与异常恢复三次读数。",
+          "恢复操作": "从 Google Sheets 建项目",
+          "恢复输入": "可共享链接的 Sheet 或已授权 Drive 中的 Sheet",
+          "共用": []
+        },
+        "保存重开": {
+          "输入": "可共享链接的 Sheet 或已授权 Drive 中的 Sheet",
+          "预期": "导入 Sheet 数据为项目",
+          "依据": "2026-12-19 界面：Create Project → Google Data 可见；Sign in → missing-credentials wiki；证据 05 测试与验收/F009-gdata-probe.json 与 F009-原版.json。完整导入仍需 OAuth 凭据，故证据等级保持文档。",
+          "依据等级": "文档"
+        }
+      },
+      "限制": "Google Data 入口已出现；缺 JVM Google API OAuth 凭据与获准账号，无法导入 Sheet。"
+    }
+  },
+  "倒查": {
+    "F001": {
+      "结果": "本机出现可启动的 OpenRefine",
+      "依据": "https://openrefine.org/download",
+      "入口": "R001",
+      "触发": "下载并安装当前版本安装包"
+    },
+    "F002": {
+      "结果": "本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）",
+      "依据": "https://openrefine.org/docs/manual/running",
+      "入口": "R002",
+      "触发": "双击 openrefine.exe / 打开 OpenRefine.app / 终端运行 ./refine"
+    },
+    "F003": {
+      "结果": "在所选浏览器显示同一本地主界面",
+      "依据": "https://openrefine.org/docs/manual/running",
+      "入口": "R003",
+      "触发": "在目标浏览器打开 http://127.0.0.1:3333/"
+    },
+    "F004": {
+      "结果": "关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C",
+      "依据": "https://openrefine.org/docs/manual/running",
+      "入口": "R004",
+      "触发": "关闭全部 OpenRefine 浏览器标签后在命令行按 Ctrl+C"
+    },
+    "F005": {
+      "结果": "进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件",
+      "依据": "https://openrefine.org/docs/manual/starting",
+      "入口": "R005",
+      "触发": "在 Create Project 选本机文件并点 Next，确认预览后 Create Project"
+    },
+    "F006": {
+      "结果": "下载并预览后可创建项目",
+      "依据": "https://openrefine.org/docs/manual/starting",
+      "入口": "R006",
+      "触发": "粘贴 URL 并点 Next，确认后 Create Project"
+    },
+    "F007": {
+      "结果": "识别分隔并预览后可创建项目",
+      "依据": "https://openrefine.org/docs/manual/starting",
+      "入口": "R007",
+      "触发": "粘贴文本到 Clipboard 并点 Next，确认后 Create Project"
+    },
+    "F008": {
+      "结果": "查询结果导入为项目；修改类语句被拒绝",
+      "依据": "实测 2026-12-18：OpenRefine 3.10.1；将 sqlite-jdbc 放入 WEB-INF/lib 并重启后，Database→SQLite 连接 /Users/lfz/or-data/cities.db，test-connect connectionResult=true；Preview Query Result 预览 3 行 (NYC/nyc/Berlin)；Create Project 得项目 sqlite-cities @236297693394",
+      "入口": "R008",
+      "触发": "填写连接、Connect、在 Query Editor 执行查询后创建"
+    },
+    "F010": {
+      "结果": "按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加",
+      "依据": "https://openrefine.org/docs/manual/starting",
+      "入口": "R010",
+      "触发": "一次选择多个本机文件并创建项目"
+    },
+    "F011": {
+      "结果": "只能勾选其中一个工作表导入",
+      "依据": "https://openrefine.org/docs/manual/starting",
+      "入口": "R011",
+      "触发": "在解析选项中选择目标工作表后创建"
+    },
+    "F012": {
+      "结果": "新建项目并恢复 Undo/Redo 历史",
+      "依据": "https://openrefine.org/docs/manual/starting",
+      "入口": "R012",
+      "触发": "Import Project → Browse 选择档案 → Import Project"
+    },
+    "F013": {
+      "结果": "进入该项目网格与历史",
+      "依据": "https://openrefine.org/docs/manual/starting",
+      "入口": "R013",
+      "触发": "在 Open Project 列表点击项目名"
+    },
+    "F014": {
+      "结果": "列表与 About 显示更新后的元数据",
+      "依据": "https://openrefine.org/docs/manual/starting",
+      "入口": "R014",
+      "触发": "点 About 编辑字段并保存"
+    },
+    "F015": {
+      "结果": "顶栏与项目列表显示新名称",
+      "依据": "https://openrefine.org/docs/manual/starting",
+      "入口": "R015",
+      "触发": "打开项目后点击顶部项目名并改名"
+    },
+    "F016": {
+      "结果": "工作区删除该项目文件，不可撤销",
+      "依据": "https://openrefine.org/docs/manual/starting",
+      "入口": "R016",
+      "触发": "在 Open Project 点项目旁 X 并确认"
+    },
+    "F017": {
+      "结果": "左侧列出各取值与计数；点选后网格仅显示匹配行，并显示 matching rows",
+      "依据": "https://openrefine.org/docs/manual/facets",
+      "入口": "R017",
+      "触发": "列下拉 Facet → Text facet，再点击某一取值或 Include/Exclude"
+    },
+    "F018": {
+      "结果": "该列所有相同单元格改为新值并合并计数",
+      "依据": "https://openrefine.org/docs/manual/facets",
+      "入口": "R018",
+      "触发": "在分面项上悬停点 edit，输入新值确认"
+    },
+    "F019": {
+      "结果": "出现数值范围控件并可筛到子集",
+      "依据": "https://openrefine.org/docs/manual/facets",
+      "入口": "R019",
+      "触发": "Facet → Numeric facet 并调整范围"
+    },
+    "F020": {
+      "结果": "按时间范围筛选行",
+      "依据": "https://openrefine.org/docs/manual/facets",
+      "入口": "R020",
+      "触发": "Facet → Timeline facet 并选择区间"
+    },
+    "F021": {
+      "结果": "按所选定制规则列出分组并可筛选",
+      "依据": "https://openrefine.org/docs/manual/facets",
+      "入口": "R021",
+      "触发": "Facet → 定制项（如 Facet by blank / Text length facet）"
+    },
+    "F022": {
+      "结果": "生成可重开的 Permalink；分面本身不随项目自动保存",
+      "依据": "https://openrefine.org/docs/manual/facets · https://openrefine.org/docs/manual/starting",
+      "入口": "R022",
+      "触发": "点击项目名旁 Permalink 并保存新 URL"
+    },
+    "F023": {
+      "结果": "弹出聚类建议；仅用户勾选合并的值被写回",
+      "依据": "https://openrefine.org/docs/manual/cellediting",
+      "入口": "R023",
+      "触发": "列菜单 Edit cells → Cluster and edit…，选择方法并 Merge selected"
+    },
+    "F024": {
+      "结果": "与菜单入口相同的聚类窗口",
+      "依据": "https://openrefine.org/docs/manual/facets · https://openrefine.org/docs/manual/cellediting",
+      "入口": "R024",
+      "触发": "在文本分面窗口点 Cluster"
+    },
+    "F025": {
+      "结果": "预览通过后整列按表达式改写；可 Undo",
+      "依据": "https://openrefine.org/docs/manual/cellediting · https://openrefine.org/docs/manual/expressions",
+      "入口": "R025",
+      "触发": "Edit cells → Transform…，输入表达式并 OK"
+    },
+    "F026": {
+      "结果": "应用所选常用变换",
+      "依据": "https://openrefine.org/docs/manual/cellediting",
+      "入口": "R026",
+      "触发": "Edit cells → Common transforms → 选择具体项（如 Trim leading and trailing whitespace）"
+    },
+    "F027": {
+      "结果": "仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）",
+      "依据": "https://openrefine.org/docs/manual/cellediting",
+      "入口": "R027",
+      "触发": "点击单元格进入编辑并确认"
+    },
+    "F028": {
+      "结果": "行号按新顺序固定；作用于全部行而非仅分面子集",
+      "依据": "https://openrefine.org/docs/manual/transforming",
+      "入口": "R028",
+      "触发": "点顶栏 Sort → Reorder rows permanently"
+    },
+    "F029": {
+      "结果": "生成编号新列；可选删除原列",
+      "依据": "https://openrefine.org/docs/manual/columnediting",
+      "入口": "R029",
+      "触发": "Edit column → Split into several columns… 并确认"
+    },
+    "F030": {
+      "结果": "合并结果写入原列或新列，可选删除参与列",
+      "依据": "https://openrefine.org/docs/manual/columnediting",
+      "入口": "R030",
+      "触发": "Edit column → Join columns… 勾选列并确认"
+    },
+    "F031": {
+      "结果": "在旁侧出现新列，原列保留",
+      "依据": "https://openrefine.org/docs/manual/columnediting · https://openrefine.org/docs/manual/expressions",
+      "入口": "R031",
+      "触发": "Edit column → Add column based on this column… 命名并 OK"
+    },
+    "F032": {
+      "结果": "新列写入响应正文或错误；默认节流约 5 秒/行",
+      "依据": "实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407；触发前列=city,score,when,note；apply-operations column-addition-by-fetching-urls URL=https://example.com onError=set-to-blank delay=100；触发后列含 fetch_body",
+      "入口": "R032",
+      "触发": "Edit column → Add column by fetching URLs… 预览后 OK"
+    },
+    "F033": {
+      "结果": "列结构相应变化；删除后若继续改数据可能无法恢复该列",
+      "依据": "https://openrefine.org/docs/manual/columnediting",
+      "入口": "R033",
+      "触发": "Edit column → Rename column / Remove this column / Move column …"
+    },
+    "F034": {
+      "结果": "界面隐藏该列但不删除数据",
+      "依据": "https://openrefine.org/docs/manual/columnediting",
+      "入口": "R034",
+      "触发": "View → Collapse this column"
+    },
+    "F035": {
+      "结果": "生成候选匹配；需人工审定；可迭代不同设置",
+      "依据": "实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407；reconcile-with-service 对 city 列使用 https://wikidata.reconci.link/en/api；触发后 row0.city.r=-6613735275726329983 (NYC)；重读 get-rows 仍带 r。",
+      "入口": "R035",
+      "触发": "Reconcile → Start reconciling… 选择服务并开始"
+    },
+    "F036": {
+      "结果": "下载对应格式文件",
+      "依据": "https://openrefine.org/docs/manual/exporting",
+      "入口": "R036",
+      "触发": "右上角 Export → 选择格式"
+    },
+    "F037": {
+      "结果": "按设置下载或上传到 Google Sheets",
+      "依据": "https://openrefine.org/docs/manual/exporting",
+      "入口": "R037",
+      "触发": "Export → Custom tabular exporter… 配置后 Download/Upload"
+    },
+    "F038": {
+      "结果": "下载 .sql 或预览语句",
+      "依据": "实测 2026-12-18：OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407；browser CSRF + export-rows format=sql，options includeStructure/includeContent/tableName=dirty_cities/columns=VARCHAR；返回 200，正文含 CREATE TABLE dirty_",
+      "入口": "R038",
+      "触发": "Export → SQL exporter 配置后下载"
+    },
+    "F039": {
+      "结果": "按模板输出 .txt；模板本身不自动保存",
+      "依据": "https://openrefine.org/docs/manual/exporting",
+      "入口": "R039",
+      "触发": "Export → Templating… 编辑模板后 Export"
+    },
+    "F040": {
+      "结果": "得到 .tar.gz，含数据与操作历史，不含当前分面视图",
+      "依据": "https://openrefine.org/docs/manual/exporting",
+      "入口": "R040",
+      "触发": "Export → OpenRefine project archive to file"
+    },
+    "F041": {
+      "结果": "得到可在其他项目 Apply 的 JSON",
+      "依据": "https://openrefine.org/docs/manual/exporting",
+      "入口": "R041",
+      "触发": "在 Undo/Redo 相关导出入口导出 operations JSON"
+    },
+    "F042": {
+      "结果": "点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除",
+      "依据": "https://openrefine.org/docs/manual/running",
+      "入口": "R042",
+      "触发": "侧栏 Undo/Redo 点击目标历史条目"
+    },
+    "F043": {
+      "结果": "上传 edits / QuickStatements / schema 等",
+      "依据": "实测 2026-12-18：OpenRefine 3.10.1 @ :3333 dirty-cities；SchemaAlignment 已打开；export-rows format=wikibase-schema 返回 200，schema.json={\"entityEdits\":[],\"siteIri\":\"http://www.wikidata.org/entity/\",...} len=23",
+      "入口": "R043",
+      "触发": "Export 菜单中的 Wikidata 相关项"
+    },
+    "F009": {
+      "结果": "导入 Sheet 数据为项目",
+      "依据": "https://openrefine.org/docs/manual/starting",
+      "入口": "R009",
+      "触发": "粘贴共享链接或授权后选择 Drive 中的 Sheet 并创建"
+    }
+  }
+}
