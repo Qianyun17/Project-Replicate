@@ -128,9 +128,10 @@ def transition(before,after):
     if not before:
         return len(progress(after))
     # Post-delivery maintenance: stage stamps unchanged on an already delivered project.
+    # Do not re-hash against current files—archived projects may have intentional post-pass edits.
     if before.get(STATE)==after.get(STATE) and STATE in before:
-        old=progress(before)
-        require(len(old)==7,'未交付完成前改材料须逐步推进或重算阶段')
+        records=read_json(before,STATE).get('完成',[])
+        require(isinstance(records,list) and len(records)==7 and all(r.get('阶段')==i for i,r in enumerate(records,1)),'未交付完成前改材料须逐步推进或重算阶段')
         return 7
     old=progress(before)
     new=progress(after)
