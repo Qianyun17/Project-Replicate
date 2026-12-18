@@ -53,7 +53,7 @@ class Detection(unittest.TestCase):
         )
 
     def test_other_copy(self):
-        self.info["skills"][0]["source"]["path"] = str(ROOT.parent / "SKILL.md")
+        next(k for k in self.info["skills"] if k["name"] == "rae-app-build")["source"]["path"] = str(ROOT.parent / "SKILL.md")
         self.assertFalse(rae.grok_diagnostics(self.info)["就绪"])
 
 
