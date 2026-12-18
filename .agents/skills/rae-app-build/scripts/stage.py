@@ -110,10 +110,30 @@ def token(files, n, prior, result):
     return digest([n,prior,inspect_stage(files,n),filled(result,'阶段结论')])
 
 
+def progress_v6(files, records):
+    require(len(records)>0,'v6 阶段记录为空')
+    read_json(files,'00 项目管理/执行/目标.json')
+    for n,item in enumerate(records,1):
+        require(isinstance(item,dict) and item.get('阶段')==n,f'第 {n} 阶段顺序错误')
+        filled(item.get('结论'),f'第 {n} 阶段结论')
+        stamp=item.get('摘要')
+        require(isinstance(stamp,str) and bool(re.fullmatch(r'[0-9a-f]{64}',stamp)),f'第 {n} 阶段摘要格式错误')
+        card=read_json(files,f'00 项目管理/执行/{n}.json')
+        require(bool(card),f'第 {n} 阶段执行卡为空')
+        side=f'00 项目管理/执行/{n}-review.json' if n<=3 else f'00 项目管理/执行/{n}-runs.json'
+        require(side in files and files[side].strip(),f'缺少 {side}')
+        json.loads(files[side])
+    if len(records)>=5:
+        require(any(v.strip() and not k.endswith(('.md','.json')) for k,v in sources(files).items()),'v6 项目缺少程序源码')
+    return records
+
+
 def progress(files):
     state=read_json(files,STATE) if STATE in files else {'完成':[]}
     records=state['完成']
     require(isinstance(records,list) and len(records)<=7,'阶段记录格式错误')
+    if state.get('版本')==6:
+        return progress_v6(files,records)
     prior=''
     for n,item in enumerate(records,1):
         expected=token(files,n,prior,item['结论'])
@@ -126,7 +146,10 @@ def transition(before,after):
     # First appearance on the target branch (e.g. archived replica onto main):
     # allow a fully hashed stage chain in one PR; hashes still must validate.
     if not before:
-        return len(progress(after))
+        new=progress(after)
+        if len(new)<4:
+            require(not sources(after),'禁止提前编码，须先通过技术验证')
+        return len(new)
     # Post-delivery maintenance: stage stamps unchanged on an already delivered project.
     # Do not re-hash against current files—archived projects may have intentional post-pass edits.
     if before.get(STATE)==after.get(STATE) and STATE in before:

@@ -58,6 +58,22 @@ class Flow(unittest.TestCase):
         self.assertEqual(s.transition(stale,{**stale,'00 项目管理/AI接手说明.md':'# note\n'}),7)
         with self.assertRaises(ValueError):s.transition(h,{**h,'00 项目管理/AI接手说明.md':'# early\n'})
 
+    def test_v6_archive(self):
+        v6={
+            '00 项目管理/执行/目标.json':json.dumps({'项目':'Demo'}),
+            s.STATE:json.dumps({'版本':6,'完成':[{'阶段':i,'结论':'通过','摘要':f'{i:064x}'} for i in range(1,8)]}),
+            s.CODE+'app.py':'print(1)\n',
+        }
+        for i in range(1,8):
+            v6[f'00 项目管理/执行/{i}.json']=json.dumps({'阶段':i})
+            side=f'00 项目管理/执行/{i}-review.json' if i<=3 else f'00 项目管理/执行/{i}-runs.json'
+            v6[side]=json.dumps([{'ok':True}])
+        self.assertEqual(s.transition({},v6),7)
+        missing_run={k:v for k,v in v6.items() if k!='00 项目管理/执行/4-runs.json'}
+        with self.assertRaises(ValueError):s.transition({},missing_run)
+        missing_code={k:v for k,v in v6.items() if k!=s.CODE+'app.py'}
+        with self.assertRaises(ValueError):s.transition({},missing_code)
+
     def test_placeholder(self):
         with self.assertRaises(ValueError):complete({**self.f,s.PLAN:self.f[s.PLAN].replace('样例证据记录','待填写')},3)
 
