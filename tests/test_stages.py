@@ -53,6 +53,9 @@ class Flow(unittest.TestCase):
         self.assertEqual(s.transition({},k),7)
         maintained={**k,'00 项目管理/AI接手说明.md':'# handoff\nupdated\n'}
         self.assertEqual(s.transition(k,maintained),7)
+        # Even if stamps no longer match file digests, identical 阶段.json still allows maintenance.
+        stale={**k,s.CODE+'app.py':'print(2)'}
+        self.assertEqual(s.transition(stale,{**stale,'00 项目管理/AI接手说明.md':'# note\n'}),7)
         with self.assertRaises(ValueError):s.transition(h,{**h,'00 项目管理/AI接手说明.md':'# early\n'})
 
     def test_placeholder(self):
