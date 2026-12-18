@@ -1,0 +1,14 @@
+{
+  "编号": "F043",
+  "端": "原版",
+  "工具": "OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities",
+  "控件": "Export 菜单中的 Wikidata 相关项",
+  "事件": "ui-real-contrast",
+  "读回依据": "会话 2026-12-18 · 原版 Export wikibase-schema → schema.json entityEdits=[] siteIri=wikidata len=230",
+  "输入": "已对齐并可编辑的数据",
+  "操作": "Export 菜单中的 Wikidata 相关项",
+  "操作前": "未执行该触发前的界面初始态",
+  "操作后": "上传 edits / QuickStatements / schema 等",
+  "重开": "上传 edits / QuickStatements / schema 等",
+  "成功": true
+}

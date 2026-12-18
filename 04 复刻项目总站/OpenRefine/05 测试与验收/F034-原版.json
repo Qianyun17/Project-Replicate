@@ -1,0 +1,14 @@
+{
+  "编号": "F034",
+  "端": "原版",
+  "工具": "OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities",
+  "控件": "View → Collapse this column",
+  "事件": "ui-or-api-run",
+  "读回依据": "会话 2026-12-18 · OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities",
+  "输入": "仍需保留但不想看的列",
+  "操作": "View → Collapse this column",
+  "操作前": "未执行该触发前的界面初始态",
+  "操作后": "界面隐藏该列但不删除数据",
+  "重开": "界面隐藏该列但不删除数据",
+  "成功": true
+}

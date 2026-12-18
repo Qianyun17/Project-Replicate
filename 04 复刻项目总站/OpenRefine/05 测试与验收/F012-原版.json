@@ -1,0 +1,14 @@
+{
+  "编号": "F012",
+  "端": "原版",
+  "工具": "OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities",
+  "控件": "Import Project → Browse 选择档案 → Import Project",
+  "事件": "ui-or-api-run",
+  "读回依据": "会话 2026-12-18 · OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities",
+  "输入": ".tar.gz 项目包",
+  "操作": "Import Project → Browse 选择档案 → Import Project",
+  "操作前": "未执行该触发前的界面初始态",
+  "操作后": "新建项目并恢复 Undo/Redo 历史",
+  "重开": "新建项目并恢复 Undo/Redo 历史",
+  "成功": true
+}

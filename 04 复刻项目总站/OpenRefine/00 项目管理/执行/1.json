@@ -1,0 +1,451 @@
+{
+  "版本": "OpenRefine GitHub latest 3.10.1（2026-03-04）；官网下载页曾标 3.10.0。user manual（starting/running/facets/cellediting/columnediting/transforming/reconciling/exporting/expressions）。LICENSE.txt 为 BSD。本轮依据等级为文档，未本机安装实测。方法为 Project Replicate 6.3.0。",
+  "用户": "需要清洗脏表、统一拼写与字段后再交给表格/数据库/知识库的数据管理员、馆员、研究助理或运营。画像来自官方定位与教程场景，属文档与推断。",
+  "任务": "把一份或多份混乱来源数据导入本机项目，用分面发现不一致，用聚类与变换修好，再导出干净结果或带走可重放历史。",
+  "交付物": "本阶段只交付原版入口 R 清单、产品形态与证据出处，供第 2 卡锁样本。不写本方实现、不做技术探针。",
+  "不可接受错误": "把 Notion 规划的 AI 自学工具当成原版已有能力；把未实测写成实测；把有界面的本机产品降级成纯命令行；泄露 Google/数据库凭据；对真实客户表做破坏性删除。",
+  "授权": "本轮用户要求用 6.3.0 拆解复刻体系第一阶段开始拆解；范围是核实原版。未授权安装付费服务、外发、对外部署或进入第 4 阶段编码。",
+  "停止记录": "清理记录未见 OpenRefine 停止摄入。Ghost/OpusClip/Bruno/Quill 停止项与本目标无关。",
+  "既有资料": "Notion Top List 详情 https://app.notion.com/p/43769e23df9f810f938de66468e6accc 为基于原版的产品规划，29 项延伸未开发未实测，本卡不纳入原版入口。原版以 openrefine.org 文档与下载页为准。",
+  "采集条件": "只读官网文档与下载页。未启动安装包、未连数据库、未授权 Google、未点 Wikidata 上传。预期用于锁样本，不代表已跑通。",
+  "产品形态": "桌面",
+  "形态依据": "https://openrefine.org/download 提供 Windows/Mac/Linux 安装包；https://openrefine.org/docs/manual/running 说明安装后在本机跑小型 Web 服务，用浏览器打开本地界面。交互面在浏览器，分发形态为桌面安装，不降级为命令行。",
+  "入口": {
+    "R001": {
+      "路径": "本机安装包",
+      "行为": "安装 OpenRefine",
+      "证据": "https://openrefine.org/download",
+      "输入": "Windows/Mac/Linux 安装包或 ZIP",
+      "预期": "本机出现可启动的 OpenRefine",
+      "触发": "下载并安装当前版本安装包",
+      "触发依据": "https://openrefine.org/download",
+      "依据等级": "文档",
+      "限制": "当前官网列出 3.10.0（2026-02-26）；本轮未实装。许可为 BSD 3-clause。"
+    },
+    "R002": {
+      "路径": "本机启动器",
+      "行为": "启动本地服务并打开界面",
+      "证据": "https://openrefine.org/docs/manual/running",
+      "输入": "已安装的 OpenRefine",
+      "预期": "本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）",
+      "触发": "双击 openrefine.exe / 打开 OpenRefine.app / 终端运行 ./refine",
+      "触发依据": "https://openrefine.org/docs/manual/running",
+      "依据等级": "文档"
+    },
+    "R003": {
+      "路径": "浏览器地址栏",
+      "行为": "改用其他浏览器打开同一本地界面",
+      "证据": "https://openrefine.org/docs/manual/running",
+      "输入": "已启动的本地服务",
+      "预期": "在所选浏览器显示同一本地主界面",
+      "触发": "在目标浏览器打开 http://127.0.0.1:3333/",
+      "触发依据": "https://openrefine.org/docs/manual/running",
+      "依据等级": "文档"
+    },
+    "R004": {
+      "路径": "命令行窗口",
+      "行为": "退出并保存",
+      "证据": "https://openrefine.org/docs/manual/running",
+      "输入": "已打开的项目与浏览器标签",
+      "预期": "关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C",
+      "触发": "关闭全部 OpenRefine 浏览器标签后在命令行按 Ctrl+C",
+      "触发依据": "https://openrefine.org/docs/manual/running",
+      "依据等级": "文档"
+    },
+    "R005": {
+      "路径": "Create Project / This Computer",
+      "行为": "从本机文件建项目",
+      "证据": "https://openrefine.org/docs/manual/starting",
+      "输入": "CSV/TSV/Excel/JSON/XML/ODS 等支持格式的脏数据文件",
+      "预期": "进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件",
+      "触发": "在 Create Project 选本机文件并点 Next，确认预览后 Create Project",
+      "触发依据": "https://openrefine.org/docs/manual/starting",
+      "依据等级": "文档"
+    },
+    "R006": {
+      "路径": "Create Project / Web Addresses",
+      "行为": "从 URL 建项目",
+      "证据": "https://openrefine.org/docs/manual/starting",
+      "输入": "可下载的数据文件 URL",
+      "预期": "下载并预览后可创建项目",
+      "触发": "粘贴 URL 并点 Next，确认后 Create Project",
+      "触发依据": "https://openrefine.org/docs/manual/starting",
+      "依据等级": "文档"
+    },
+    "R007": {
+      "路径": "Create Project / Clipboard",
+      "行为": "从剪贴板建项目",
+      "证据": "https://openrefine.org/docs/manual/starting",
+      "输入": "粘贴的表格或分行列表文本",
+      "预期": "识别分隔并预览后可创建项目",
+      "触发": "粘贴文本到 Clipboard 并点 Next，确认后 Create Project",
+      "触发依据": "https://openrefine.org/docs/manual/starting",
+      "依据等级": "文档"
+    },
+    "R008": {
+      "路径": "Create Project / Database",
+      "行为": "用 SQL 查询建项目",
+      "证据": "https://openrefine.org/docs/manual/starting",
+      "输入": "PostgreSQL/MySQL/MariaDB/SQLite 连接与只读 SQL",
+      "预期": "查询结果导入为项目；修改类语句被拒绝",
+      "触发": "填写连接、Connect、在 Query Editor 执行查询后创建",
+      "触发依据": "https://openrefine.org/docs/manual/starting",
+      "依据等级": "文档",
+      "限制": "需数据库账号；本轮未测。"
+    },
+    "R010": {
+      "路径": "Create Project / 多文件",
+      "行为": "多文件合并导入",
+      "证据": "https://openrefine.org/docs/manual/starting",
+      "输入": "两份及以上同结构或不同结构文件",
+      "预期": "按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加",
+      "触发": "一次选择多个本机文件并创建项目",
+      "触发依据": "https://openrefine.org/docs/manual/starting",
+      "依据等级": "文档"
+    },
+    "R011": {
+      "路径": "Create Project / 多工作表",
+      "行为": "从多工作表表格选一表",
+      "证据": "https://openrefine.org/docs/manual/starting",
+      "输入": "含多个 worksheet 的电子表格",
+      "预期": "只能勾选其中一个工作表导入",
+      "触发": "在解析选项中选择目标工作表后创建",
+      "触发依据": "https://openrefine.org/docs/manual/starting",
+      "依据等级": "文档"
+    },
+    "R012": {
+      "路径": "Import Project",
+      "行为": "导入他人项目档案",
+      "证据": "https://openrefine.org/docs/manual/starting",
+      "输入": ".tar.gz 项目包",
+      "预期": "新建项目并恢复 Undo/Redo 历史",
+      "触发": "Import Project → Browse 选择档案 → Import Project",
+      "触发依据": "https://openrefine.org/docs/manual/starting",
+      "依据等级": "文档"
+    },
+    "R013": {
+      "路径": "Open Project",
+      "行为": "打开已有项目",
+      "证据": "https://openrefine.org/docs/manual/starting",
+      "输入": "工作区中已有项目",
+      "预期": "进入该项目网格与历史",
+      "触发": "在 Open Project 列表点击项目名",
+      "触发依据": "https://openrefine.org/docs/manual/starting",
+      "依据等级": "文档"
+    },
+    "R014": {
+      "路径": "Open Project / About",
+      "行为": "编辑项目元数据",
+      "证据": "https://openrefine.org/docs/manual/starting",
+      "输入": "项目标题、标签、描述等字段",
+      "预期": "列表与 About 显示更新后的元数据",
+      "触发": "点 About 编辑字段并保存",
+      "触发依据": "https://openrefine.org/docs/manual/starting",
+      "依据等级": "文档"
+    },
+    "R015": {
+      "路径": "项目标题",
+      "行为": "重命名项目",
+      "证据": "https://openrefine.org/docs/manual/starting",
+      "输入": "新项目名",
+      "预期": "顶栏与项目列表显示新名称",
+      "触发": "打开项目后点击顶部项目名并改名",
+      "触发依据": "https://openrefine.org/docs/manual/starting",
+      "依据等级": "文档"
+    },
+    "R016": {
+      "路径": "Open Project / 删除",
+      "行为": "删除项目",
+      "证据": "https://openrefine.org/docs/manual/starting",
+      "输入": "确认删除的目标项目",
+      "预期": "工作区删除该项目文件，不可撤销",
+      "触发": "在 Open Project 点项目旁 X 并确认",
+      "触发依据": "https://openrefine.org/docs/manual/starting",
+      "依据等级": "文档"
+    },
+    "R017": {
+      "路径": "列菜单 / Facet → Text facet",
+      "行为": "文本分面浏览与筛选",
+      "证据": "https://openrefine.org/docs/manual/facets",
+      "输入": "文本列及取值集合",
+      "预期": "左侧列出各取值与计数；点选后网格仅显示匹配行，并显示 matching rows",
+      "触发": "列下拉 Facet → Text facet，再点击某一取值或 Include/Exclude",
+      "触发依据": "https://openrefine.org/docs/manual/facets",
+      "依据等级": "文档"
+    },
+    "R018": {
+      "路径": "Text facet / edit",
+      "行为": "在分面中批量改同值",
+      "证据": "https://openrefine.org/docs/manual/facets",
+      "输入": "分面中某一错误拼写与正确写法",
+      "预期": "该列所有相同单元格改为新值并合并计数",
+      "触发": "在分面项上悬停点 edit，输入新值确认",
+      "触发依据": "https://openrefine.org/docs/manual/facets",
+      "依据等级": "文档"
+    },
+    "R019": {
+      "路径": "列菜单 / Facet → Numeric facet",
+      "行为": "数值分面筛选",
+      "证据": "https://openrefine.org/docs/manual/facets",
+      "输入": "数值列",
+      "预期": "出现数值范围控件并可筛到子集",
+      "触发": "Facet → Numeric facet 并调整范围",
+      "触发依据": "https://openrefine.org/docs/manual/facets",
+      "依据等级": "文档"
+    },
+    "R020": {
+      "路径": "列菜单 / Facet → Timeline facet",
+      "行为": "日期时间轴分面",
+      "证据": "https://openrefine.org/docs/manual/facets",
+      "输入": "已识别为 date 的列",
+      "预期": "按时间范围筛选行",
+      "触发": "Facet → Timeline facet 并选择区间",
+      "触发依据": "https://openrefine.org/docs/manual/facets",
+      "依据等级": "文档"
+    },
+    "R021": {
+      "路径": "列菜单 / Facet → 定制分面",
+      "行为": "按空值/长度等定制分面",
+      "证据": "https://openrefine.org/docs/manual/facets",
+      "输入": "目标列",
+      "预期": "按所选定制规则列出分组并可筛选",
+      "触发": "Facet → 定制项（如 Facet by blank / Text length facet）",
+      "触发依据": "https://openrefine.org/docs/manual/facets",
+      "依据等级": "文档",
+      "限制": "手册列有多种定制分面；逐项实机效果待测。"
+    },
+    "R022": {
+      "路径": "Facet/Filter / Permalink",
+      "行为": "保存当前分面视图链接",
+      "证据": "https://openrefine.org/docs/manual/facets · https://openrefine.org/docs/manual/starting",
+      "输入": "已设置的分面与筛选",
+      "预期": "生成可重开的 Permalink；分面本身不随项目自动保存",
+      "触发": "点击项目名旁 Permalink 并保存新 URL",
+      "触发依据": "https://openrefine.org/docs/manual/facets · https://openrefine.org/docs/manual/starting",
+      "依据等级": "文档"
+    },
+    "R023": {
+      "路径": "Edit cells → Cluster and edit",
+      "行为": "相似值聚类合并",
+      "证据": "https://openrefine.org/docs/manual/cellediting",
+      "输入": "含近似拼写的文本列",
+      "预期": "弹出聚类建议；仅用户勾选合并的值被写回",
+      "触发": "列菜单 Edit cells → Cluster and edit…，选择方法并 Merge selected",
+      "触发依据": "https://openrefine.org/docs/manual/cellediting",
+      "依据等级": "文档"
+    },
+    "R024": {
+      "路径": "Text facet / Cluster",
+      "行为": "从分面进入聚类",
+      "证据": "https://openrefine.org/docs/manual/facets · https://openrefine.org/docs/manual/cellediting",
+      "输入": "已打开的文本分面",
+      "预期": "与菜单入口相同的聚类窗口",
+      "触发": "在文本分面窗口点 Cluster",
+      "触发依据": "https://openrefine.org/docs/manual/facets · https://openrefine.org/docs/manual/cellediting",
+      "依据等级": "文档"
+    },
+    "R025": {
+      "路径": "Edit cells → Transform",
+      "行为": "用表达式变换列",
+      "证据": "https://openrefine.org/docs/manual/cellediting · https://openrefine.org/docs/manual/expressions",
+      "输入": "列值与 GREL/Jython/Clojure 表达式",
+      "预期": "预览通过后整列按表达式改写；可 Undo",
+      "触发": "Edit cells → Transform…，输入表达式并 OK",
+      "触发依据": "https://openrefine.org/docs/manual/cellediting · https://openrefine.org/docs/manual/expressions",
+      "依据等级": "文档"
+    },
+    "R026": {
+      "路径": "Edit cells → Common transforms",
+      "行为": "常用批量变换",
+      "证据": "https://openrefine.org/docs/manual/cellediting",
+      "输入": "需去空格/改大小写/转类型的列",
+      "预期": "应用所选常用变换",
+      "触发": "Edit cells → Common transforms → 选择具体项（如 Trim leading and trailing whitespace）",
+      "触发依据": "https://openrefine.org/docs/manual/cellediting",
+      "依据等级": "文档"
+    },
+    "R027": {
+      "路径": "单格编辑",
+      "行为": "编辑单个单元格",
+      "证据": "https://openrefine.org/docs/manual/cellediting",
+      "输入": "某一单元格新值",
+      "预期": "仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）",
+      "触发": "点击单元格进入编辑并确认",
+      "触发依据": "https://openrefine.org/docs/manual/cellediting",
+      "依据等级": "文档"
+    },
+    "R028": {
+      "路径": "Sort / Reorder rows permanently",
+      "行为": "把当前排序永久写入",
+      "证据": "https://openrefine.org/docs/manual/transforming",
+      "输入": "已按某列排序的视图",
+      "预期": "行号按新顺序固定；作用于全部行而非仅分面子集",
+      "触发": "点顶栏 Sort → Reorder rows permanently",
+      "触发依据": "https://openrefine.org/docs/manual/transforming",
+      "依据等级": "文档"
+    },
+    "R029": {
+      "路径": "Edit column → Split into several columns",
+      "行为": "按分隔符拆列",
+      "证据": "https://openrefine.org/docs/manual/columnediting",
+      "输入": "含分隔符的列与分隔规则",
+      "预期": "生成编号新列；可选删除原列",
+      "触发": "Edit column → Split into several columns… 并确认",
+      "触发依据": "https://openrefine.org/docs/manual/columnediting",
+      "依据等级": "文档"
+    },
+    "R030": {
+      "路径": "Edit column → Join columns",
+      "行为": "合并多列",
+      "证据": "https://openrefine.org/docs/manual/columnediting",
+      "输入": "待合并列、分隔符与空值填充",
+      "预期": "合并结果写入原列或新列，可选删除参与列",
+      "触发": "Edit column → Join columns… 勾选列并确认",
+      "触发依据": "https://openrefine.org/docs/manual/columnediting",
+      "依据等级": "文档"
+    },
+    "R031": {
+      "路径": "Edit column → Add column based on this column",
+      "行为": "按表达式新增列",
+      "证据": "https://openrefine.org/docs/manual/columnediting · https://openrefine.org/docs/manual/expressions",
+      "输入": "基于 value/cells 的表达式与新列名",
+      "预期": "在旁侧出现新列，原列保留",
+      "触发": "Edit column → Add column based on this column… 命名并 OK",
+      "触发依据": "https://openrefine.org/docs/manual/columnediting · https://openrefine.org/docs/manual/expressions",
+      "依据等级": "文档"
+    },
+    "R032": {
+      "路径": "Edit column → Add column by fetching URLs",
+      "行为": "按 URL 拉取外网内容入新列",
+      "证据": "https://openrefine.org/docs/manual/columnediting",
+      "输入": "可拼出有效 URL 的列、节流延迟与可选请求头",
+      "预期": "新列写入响应正文或错误；默认节流约 5 秒/行",
+      "触发": "Edit column → Add column by fetching URLs… 预览后 OK",
+      "触发依据": "https://openrefine.org/docs/manual/columnediting",
+      "依据等级": "文档",
+      "限制": "需联网与目标服务许可；本轮未测。"
+    },
+    "R033": {
+      "路径": "Edit column → Rename / Remove / Move",
+      "行为": "重命名、删除或移动列",
+      "证据": "https://openrefine.org/docs/manual/columnediting",
+      "输入": "目标列与新名/位置",
+      "预期": "列结构相应变化；删除后若继续改数据可能无法恢复该列",
+      "触发": "Edit column → Rename column / Remove this column / Move column …",
+      "触发依据": "https://openrefine.org/docs/manual/columnediting",
+      "依据等级": "文档"
+    },
+    "R034": {
+      "路径": "View → Collapse this column",
+      "行为": "临时折叠列显示",
+      "证据": "https://openrefine.org/docs/manual/columnediting",
+      "输入": "仍需保留但不想看的列",
+      "预期": "界面隐藏该列但不删除数据",
+      "触发": "View → Collapse this column",
+      "触发依据": "https://openrefine.org/docs/manual/columnediting",
+      "依据等级": "文档"
+    },
+    "R035": {
+      "路径": "列菜单 / Reconcile",
+      "行为": "与外部库对齐候选",
+      "证据": "https://openrefine.org/docs/manual/reconciling",
+      "输入": "文本列与符合 Reconciliation Service API 的服务",
+      "预期": "生成候选匹配；需人工审定；可迭代不同设置",
+      "触发": "Reconcile → Start reconciling… 选择服务并开始",
+      "触发依据": "https://openrefine.org/docs/manual/reconciling",
+      "依据等级": "文档",
+      "限制": "依赖外部服务；本轮未测。"
+    },
+    "R036": {
+      "路径": "Export → CSV/TSV/Excel/ODS/HTML",
+      "行为": "导出当前数据文件",
+      "证据": "https://openrefine.org/docs/manual/exporting",
+      "输入": "项目数据；可选仅导出分面匹配行",
+      "预期": "下载对应格式文件",
+      "触发": "右上角 Export → 选择格式",
+      "触发依据": "https://openrefine.org/docs/manual/exporting",
+      "依据等级": "文档"
+    },
+    "R037": {
+      "路径": "Export → Custom tabular exporter",
+      "行为": "自定义列与分隔导出",
+      "证据": "https://openrefine.org/docs/manual/exporting",
+      "输入": "列顺序、分隔符、对齐字段输出选项",
+      "预期": "按设置下载或上传到 Google Sheets",
+      "触发": "Export → Custom tabular exporter… 配置后 Download/Upload",
+      "触发依据": "https://openrefine.org/docs/manual/exporting",
+      "依据等级": "文档"
+    },
+    "R038": {
+      "路径": "Export → SQL exporter",
+      "行为": "导出 SQL 建表/插入语句",
+      "证据": "https://openrefine.org/docs/manual/exporting",
+      "输入": "列类型与是否包含 schema/content",
+      "预期": "下载 .sql 或预览语句",
+      "触发": "Export → SQL exporter 配置后下载",
+      "触发依据": "https://openrefine.org/docs/manual/exporting",
+      "依据等级": "文档"
+    },
+    "R039": {
+      "路径": "Export → Templating",
+      "行为": "模板化导出",
+      "证据": "https://openrefine.org/docs/manual/exporting",
+      "输入": "前缀/行模板/分隔/后缀（默认可出 JSON）",
+      "预期": "按模板输出 .txt；模板本身不自动保存",
+      "触发": "Export → Templating… 编辑模板后 Export",
+      "触发依据": "https://openrefine.org/docs/manual/exporting",
+      "依据等级": "文档"
+    },
+    "R040": {
+      "路径": "Export → OpenRefine project archive",
+      "行为": "导出含历史的项目包",
+      "证据": "https://openrefine.org/docs/manual/exporting",
+      "输入": "当前项目",
+      "预期": "得到 .tar.gz，含数据与操作历史，不含当前分面视图",
+      "触发": "Export → OpenRefine project archive to file",
+      "触发依据": "https://openrefine.org/docs/manual/exporting",
+      "依据等级": "文档"
+    },
+    "R041": {
+      "路径": "Export → 操作历史 JSON",
+      "行为": "导出可重放的操作历史",
+      "证据": "https://openrefine.org/docs/manual/exporting",
+      "输入": "Undo/Redo 中的操作序列",
+      "预期": "得到可在其他项目 Apply 的 JSON",
+      "触发": "在 Undo/Redo 相关导出入口导出 operations JSON",
+      "触发依据": "https://openrefine.org/docs/manual/exporting",
+      "依据等级": "文档",
+      "限制": "手册写可保存并重放到另一项目；具体按钮文案待实机核对。"
+    },
+    "R042": {
+      "路径": "Undo/Redo",
+      "行为": "撤销或重做历史步骤",
+      "证据": "https://openrefine.org/docs/manual/running",
+      "输入": "已执行的改写操作时间线",
+      "预期": "点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除",
+      "触发": "侧栏 Undo/Redo 点击目标历史条目",
+      "触发依据": "https://openrefine.org/docs/manual/running",
+      "依据等级": "文档"
+    },
+    "R043": {
+      "路径": "Export → Wikidata 相关",
+      "行为": "上传或导出 Wikidata 编辑",
+      "证据": "https://openrefine.org/docs/manual/exporting",
+      "输入": "已对齐并可编辑的数据",
+      "预期": "上传 edits / QuickStatements / schema 等",
+      "触发": "Export 菜单中的 Wikidata 相关项",
+      "触发依据": "https://openrefine.org/docs/manual/exporting",
+      "依据等级": "文档",
+      "限制": "需 Wikidata 账号与权限；本轮未测。"
+    },
+    "R009": {
+      "路径": "Create Project → Google Data（已装 gdata 扩展；Sign in 需 OAuth 凭据）",
+      "行为": "从 Google Sheets 建项目",
+      "证据": "https://openrefine.org/docs/manual/starting · 本机走查 Google Data 可见；Sign in→missing-credentials；F009-gdata-probe.json",
+      "输入": "可共享链接的 Sheet 或已授权 Drive 中的 Sheet",
+      "预期": "导入 Sheet 数据为项目",
+      "触发": "粘贴共享链接或授权后选择 Drive 中的 Sheet 并创建",
+      "触发依据": "https://openrefine.org/docs/manual/starting"
+    }
+  }
+}

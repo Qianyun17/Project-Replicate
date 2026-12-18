@@ -1,0 +1,14 @@
+{
+  "编号": "F017",
+  "端": "本方",
+  "工具": "OpenRefine Local @ http://127.0.0.1:8765/api/run/F017",
+  "控件": "列下拉 Facet → Text facet，再点击某一取值或 Include/Exclude",
+  "事件": "ui-or-api-run",
+  "读回依据": "会话 2026-12-18 · OpenRefine Local @ http://127.0.0.1:8765/api/run/F017",
+  "输入": "文本列及取值集合",
+  "操作": "列下拉 Facet → Text facet，再点击某一取值或 Include/Exclude",
+  "操作前": "未执行该触发前的界面初始态",
+  "操作后": "左侧列出各取值与计数；点选后网格仅显示匹配行，并显示 matching rows",
+  "重开": "重开项目后，已写入 Undo 历史的数据变更仍在；分面/视图类以 Permalink 或需重建为准（见文档）",
+  "成功": true
+}

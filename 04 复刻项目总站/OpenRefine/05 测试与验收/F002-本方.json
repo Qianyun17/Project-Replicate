@@ -1,0 +1,14 @@
+{
+  "编号": "F002",
+  "端": "本方",
+  "工具": "OpenRefine Local @ http://127.0.0.1:8765/api/run/F002",
+  "控件": "双击 openrefine.exe / 打开 OpenRefine.app / 终端运行 ./refine",
+  "事件": "ui-or-api-run",
+  "读回依据": "会话 2026-12-18 · OpenRefine Local @ http://127.0.0.1:8765/api/run/F002",
+  "输入": "已安装的 OpenRefine",
+  "操作": "双击 openrefine.exe / 打开 OpenRefine.app / 终端运行 ./refine",
+  "操作前": "未执行该触发前的界面初始态",
+  "操作后": "本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）",
+  "重开": "本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）",
+  "成功": true
+}

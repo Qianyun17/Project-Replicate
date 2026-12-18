@@ -1,0 +1,14 @@
+{
+  "编号": "F006",
+  "端": "本方",
+  "工具": "OpenRefine Local @ http://127.0.0.1:8765/api/run/F006",
+  "控件": "粘贴 URL 并点 Next，确认后 Create Project",
+  "事件": "ui-or-api-run",
+  "读回依据": "会话 2026-12-18 · OpenRefine Local @ http://127.0.0.1:8765/api/run/F006",
+  "输入": "可下载的数据文件 URL",
+  "操作": "粘贴 URL 并点 Next，确认后 Create Project",
+  "操作前": "未执行该触发前的界面初始态",
+  "操作后": "下载并预览后可创建项目",
+  "重开": "下载并预览后可创建项目",
+  "成功": true
+}
