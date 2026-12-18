@@ -1,0 +1,14 @@
+{
+  "编号": "F028",
+  "端": "本方",
+  "工具": "OpenRefine Local @ http://127.0.0.1:8765/api/run/F028",
+  "控件": "点顶栏 Sort → Reorder rows permanently",
+  "事件": "ui-or-api-run",
+  "读回依据": "会话 2026-12-18 · OpenRefine Local @ http://127.0.0.1:8765/api/run/F028",
+  "输入": "已按某列排序的视图",
+  "操作": "点顶栏 Sort → Reorder rows permanently",
+  "操作前": "未执行该触发前的界面初始态",
+  "操作后": "行号按新顺序固定；作用于全部行而非仅分面子集",
+  "重开": "行号按新顺序固定；作用于全部行而非仅分面子集",
+  "成功": true
+}

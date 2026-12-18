@@ -1,0 +1,14 @@
+{
+  "编号": "F035",
+  "端": "原版",
+  "工具": "OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407",
+  "控件": "Reconcile → Start reconciling… 选择服务并开始",
+  "事件": "ui-real-contrast",
+  "读回依据": "会话 2026-12-18 · 原版 Wikidata reconcile：city=NYC 的 cell.r=-6613735275726329983 · OpenRefine 3.10.1 @ http://127.0.0.1:3333/ project dirty-cities @2562230705407",
+  "输入": "文本列与符合 Reconciliation Service API 的服务",
+  "操作": "Reconcile → Start reconciling… 选择服务并开始",
+  "操作前": "未执行该触发前的界面初始态",
+  "操作后": "生成候选匹配；需人工审定；可迭代不同设置",
+  "重开": "生成候选匹配；需人工审定；可迭代不同设置",
+  "成功": true
+}

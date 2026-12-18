@@ -1,0 +1,14 @@
+{
+  "编号": "F005",
+  "端": "本方",
+  "工具": "OpenRefine Local @ http://127.0.0.1:8765/api/run/F005",
+  "控件": "在 Create Project 选本机文件并点 Next，确认预览后 Create Project",
+  "事件": "ui-or-api-run",
+  "读回依据": "会话 2026-12-18 · OpenRefine Local @ http://127.0.0.1:8765/api/run/F005",
+  "输入": "CSV/TSV/Excel/JSON/XML/ODS 等支持格式的脏数据文件",
+  "操作": "在 Create Project 选本机文件并点 Next，确认预览后 Create Project",
+  "操作前": "未执行该触发前的界面初始态",
+  "操作后": "进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件",
+  "重开": "进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件",
+  "成功": true
+}

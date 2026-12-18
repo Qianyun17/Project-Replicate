@@ -1,0 +1,14 @@
+{
+  "编号": "F009",
+  "端": "原版",
+  "工具": "OpenRefine 3.10.1 @ http://127.0.0.1:3333/ + refine-gdata-extension v1.0 + Google OAuth (OpenRefine GData)",
+  "控件": "Create Project → Google Data → Sign in / Authorized Documents",
+  "事件": "ui-real-contrast",
+  "读回依据": "2026-12-19 · GCP 配 OAuth Web 客户端+API key+测试用户；启动带Google.command 注入 JVM 三项；Sign in→同意→authorized；list-documents 返回 1 份 Sheet；initialize-parser-ui status=ok，工作表「地址」2696 行；见 F009-gdata-probe.json",
+  "输入": "已授权 Drive 中的 Sheet「Shopify 评论客户」",
+  "操作": "Sign in 授权后选择 Drive 中的 Sheet 并 initialize-parser-ui",
+  "操作前": "Create Project 源含 This Computer / Web Addresses / Clipboard / Database / Google Data；未登录时需 Sign in",
+  "操作后": "Sign out 可见；Authorized Documents 列出 Sheet；initialize-parser-ui 可读工作表元数据与行数",
+  "重开": "凭据在 gdata-credentials.env；oauth2_token cookie 会话内有效；扩展仍在",
+  "成功": true
+}

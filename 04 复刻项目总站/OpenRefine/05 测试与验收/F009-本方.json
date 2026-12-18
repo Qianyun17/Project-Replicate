@@ -1,0 +1,15 @@
+{
+  "编号": "F009",
+  "端": "本方",
+  "工具": "本方 server.py @ http://127.0.0.1:8765/ · create_from_sheet 仅接受粘贴文本，非 Google OAuth",
+  "控件": "Create Project → Google Data → Sign in / 公开 URL",
+  "事件": "ui-real-contrast",
+  "读回依据": "2026-12-19 · 原版已完成 OAuth Sign in + list-documents + initialize-parser-ui；本方仍无 Google OAuth / Drive 选择器，仅粘贴文本建项",
+  "输入": "可共享链接的 Sheet 或已授权 Drive 中的 Sheet",
+  "操作": "粘贴共享链接或授权后选择 Drive 中的 Sheet 并创建",
+  "操作前": "本方无 Google OAuth / Drive 选择器",
+  "操作后": "本方仅能用粘贴文本模拟建项，不能完成原版 Google Sheets 授权导入",
+  "重开": "同左；真实 Google Sheets OAuth 导入仍为本方缺口",
+  "成功": false,
+  "对照说明": "原版 F009 已实测通过；本方功能差距仍在"
+}

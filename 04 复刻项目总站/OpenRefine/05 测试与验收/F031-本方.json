@@ -1,0 +1,14 @@
+{
+  "编号": "F031",
+  "端": "本方",
+  "工具": "OpenRefine Local @ http://127.0.0.1:8765/api/run/F031",
+  "控件": "Edit column → Add column based on this column… 命名并 OK",
+  "事件": "ui-or-api-run",
+  "读回依据": "会话 2026-12-18 · OpenRefine Local @ http://127.0.0.1:8765/api/run/F031",
+  "输入": "基于 value/cells 的表达式与新列名",
+  "操作": "Edit column → Add column based on this column… 命名并 OK",
+  "操作前": "未执行该触发前的界面初始态",
+  "操作后": "在旁侧出现新列，原列保留",
+  "重开": "在旁侧出现新列，原列保留",
+  "成功": true
+}

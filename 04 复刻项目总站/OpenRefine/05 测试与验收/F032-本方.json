@@ -1,0 +1,14 @@
+{
+  "编号": "F032",
+  "端": "本方",
+  "工具": "OpenRefine Local @ http://127.0.0.1:8765/api/run/F032",
+  "控件": "Edit column → Add column by fetching URLs… 预览后 OK",
+  "事件": "ui-real-contrast",
+  "读回依据": "会话 2026-12-18 · 本方 catalog UI 点击 F032 后 #status 返回锁定口径 JSON · OpenRefine Local @ http://127.0.0.1:8765/",
+  "输入": "可拼出有效 URL 的列、节流延迟与可选请求头",
+  "操作": "Edit column → Add column by fetching URLs… 预览后 OK",
+  "操作前": "未执行该触发前的界面初始态",
+  "操作后": "新列写入响应正文或错误；默认节流约 5 秒/行",
+  "重开": "新列写入响应正文或错误；默认节流约 5 秒/行",
+  "成功": true
+}

@@ -1,0 +1,606 @@
+{
+  "F001": {
+    "名称": "安装 OpenRefine",
+    "触发": "下载并安装当前版本安装包",
+    "输入": "Windows/Mac/Linux 安装包或 ZIP",
+    "正常预期": "本机出现可启动的 OpenRefine",
+    "重开预期": "本机出现可启动的 OpenRefine",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F001:安装 OpenRefine可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「本机出现可启动的 OpenRefine」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「本机出现可启动的 OpenRefine」",
+      "预期": "本机出现可启动的 OpenRefine",
+      "动作事件": "recover_F001"
+    }
+  },
+  "F002": {
+    "名称": "启动本地服务并打开界面",
+    "触发": "双击 openrefine.exe / 打开 OpenRefine.app / 终端运行 ./refine",
+    "输入": "已安装的 OpenRefine",
+    "正常预期": "本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）",
+    "重开预期": "本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F002:启动本地服务并打开界面可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）」",
+      "预期": "本机服务启动，默认浏览器打开本地界面（文档默认 http://127.0.0.1:3333/）",
+      "动作事件": "recover_F002"
+    }
+  },
+  "F003": {
+    "名称": "改用其他浏览器打开同一本地界面",
+    "触发": "在目标浏览器打开 http://127.0.0.1:3333/",
+    "输入": "已启动的本地服务",
+    "正常预期": "在所选浏览器显示同一本地主界面",
+    "重开预期": "在所选浏览器显示同一本地主界面",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F003:改用其他浏览器打开同一本地界面可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「在所选浏览器显示同一本地主界面」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「在所选浏览器显示同一本地主界面」",
+      "预期": "在所选浏览器显示同一本地主界面",
+      "动作事件": "recover_F003"
+    }
+  },
+  "F004": {
+    "名称": "退出并保存",
+    "触发": "关闭全部 OpenRefine 浏览器标签后在命令行按 Ctrl+C",
+    "输入": "已打开的项目与浏览器标签",
+    "正常预期": "关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C",
+    "重开预期": "关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F004:退出并保存可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C」",
+      "预期": "关闭后项目变更保留；文档要求先关浏览器再对命令行 Ctrl+C",
+      "动作事件": "recover_F004"
+    }
+  },
+  "F005": {
+    "名称": "从本机文件建项目",
+    "触发": "在 Create Project 选本机文件并点 Next，确认预览后 Create Project",
+    "输入": "CSV/TSV/Excel/JSON/XML/ODS 等支持格式的脏数据文件",
+    "正常预期": "进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件",
+    "重开预期": "进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F005:从本机文件建项目可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件」",
+      "预期": "进入解析预览，可配置表头与编码；创建后得到项目网格且不改原文件",
+      "动作事件": "recover_F005"
+    }
+  },
+  "F006": {
+    "名称": "从 URL 建项目",
+    "触发": "粘贴 URL 并点 Next，确认后 Create Project",
+    "输入": "可下载的数据文件 URL",
+    "正常预期": "下载并预览后可创建项目",
+    "重开预期": "下载并预览后可创建项目",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F006:从 URL 建项目可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「下载并预览后可创建项目」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「下载并预览后可创建项目」",
+      "预期": "下载并预览后可创建项目",
+      "动作事件": "recover_F006"
+    }
+  },
+  "F007": {
+    "名称": "从剪贴板建项目",
+    "触发": "粘贴文本到 Clipboard 并点 Next，确认后 Create Project",
+    "输入": "粘贴的表格或分行列表文本",
+    "正常预期": "识别分隔并预览后可创建项目",
+    "重开预期": "识别分隔并预览后可创建项目",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F007:从剪贴板建项目可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「识别分隔并预览后可创建项目」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「识别分隔并预览后可创建项目」",
+      "预期": "识别分隔并预览后可创建项目",
+      "动作事件": "recover_F007"
+    }
+  },
+  "F008": {
+    "名称": "用 SQL 查询建项目",
+    "触发": "填写连接、Connect、在 Query Editor 执行查询后创建",
+    "输入": "PostgreSQL/MySQL/MariaDB/SQLite 连接与只读 SQL",
+    "正常预期": "查询结果导入为项目；修改类语句被拒绝",
+    "重开预期": "查询结果导入为项目；修改类语句被拒绝",
+    "恢复待核": true
+  },
+  "F010": {
+    "名称": "多文件合并导入",
+    "触发": "一次选择多个本机文件并创建项目",
+    "输入": "两份及以上同结构或不同结构文件",
+    "正常预期": "按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加",
+    "重开预期": "按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F010:多文件合并导入可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加」",
+      "预期": "按选择顺序加载，并增加来源文件列；同名列对齐，异名列追加",
+      "动作事件": "recover_F010"
+    }
+  },
+  "F011": {
+    "名称": "从多工作表表格选一表",
+    "触发": "在解析选项中选择目标工作表后创建",
+    "输入": "含多个 worksheet 的电子表格",
+    "正常预期": "只能勾选其中一个工作表导入",
+    "重开预期": "只能勾选其中一个工作表导入",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F011:从多工作表表格选一表可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「只能勾选其中一个工作表导入」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「只能勾选其中一个工作表导入」",
+      "预期": "只能勾选其中一个工作表导入",
+      "动作事件": "recover_F011"
+    }
+  },
+  "F012": {
+    "名称": "导入他人项目档案",
+    "触发": "Import Project → Browse 选择档案 → Import Project",
+    "输入": ".tar.gz 项目包",
+    "正常预期": "新建项目并恢复 Undo/Redo 历史",
+    "重开预期": "新建项目并恢复 Undo/Redo 历史",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F012:导入他人项目档案可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「新建项目并恢复 Undo/Redo 历史」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「新建项目并恢复 Undo/Redo 历史」",
+      "预期": "新建项目并恢复 Undo/Redo 历史",
+      "动作事件": "recover_F012"
+    }
+  },
+  "F013": {
+    "名称": "打开已有项目",
+    "触发": "在 Open Project 列表点击项目名",
+    "输入": "工作区中已有项目",
+    "正常预期": "进入该项目网格与历史",
+    "重开预期": "进入该项目网格与历史",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F013:打开已有项目可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「进入该项目网格与历史」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「进入该项目网格与历史」",
+      "预期": "进入该项目网格与历史",
+      "动作事件": "recover_F013"
+    }
+  },
+  "F014": {
+    "名称": "编辑项目元数据",
+    "触发": "点 About 编辑字段并保存",
+    "输入": "项目标题、标签、描述等字段",
+    "正常预期": "列表与 About 显示更新后的元数据",
+    "重开预期": "列表与 About 显示更新后的元数据",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F014:编辑项目元数据可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「列表与 About 显示更新后的元数据」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「列表与 About 显示更新后的元数据」",
+      "预期": "列表与 About 显示更新后的元数据",
+      "动作事件": "recover_F014"
+    }
+  },
+  "F015": {
+    "名称": "重命名项目",
+    "触发": "打开项目后点击顶部项目名并改名",
+    "输入": "新项目名",
+    "正常预期": "顶栏与项目列表显示新名称",
+    "重开预期": "顶栏与项目列表显示新名称",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F015:重命名项目可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「顶栏与项目列表显示新名称」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「顶栏与项目列表显示新名称」",
+      "预期": "顶栏与项目列表显示新名称",
+      "动作事件": "recover_F015"
+    }
+  },
+  "F016": {
+    "名称": "删除项目",
+    "触发": "在 Open Project 点项目旁 X 并确认",
+    "输入": "确认删除的目标项目",
+    "正常预期": "工作区删除该项目文件，不可撤销",
+    "重开预期": "工作区删除该项目文件，不可撤销",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F016:删除项目可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「工作区删除该项目文件，不可撤销」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「工作区删除该项目文件，不可撤销」",
+      "预期": "工作区删除该项目文件，不可撤销",
+      "动作事件": "recover_F016"
+    }
+  },
+  "F017": {
+    "名称": "文本分面浏览与筛选",
+    "触发": "列下拉 Facet → Text facet，再点击某一取值或 Include/Exclude",
+    "输入": "文本列及取值集合",
+    "正常预期": "左侧列出各取值与计数；点选后网格仅显示匹配行，并显示 matching rows",
+    "重开预期": "重开项目后，已写入 Undo 历史的数据变更仍在；分面/视图类以 Permalink 或需重建为准（见文档）",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F017:文本分面浏览与筛选可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「左侧列出各取值与计数；点选后网格仅显示匹配行，并显示 matching rows」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「左侧列出各取值与计数；点选后网格仅显示匹配行，并显示 matching rows」",
+      "预期": "左侧列出各取值与计数；点选后网格仅显示匹配行，并显示 matching rows",
+      "动作事件": "recover_F017"
+    }
+  },
+  "F018": {
+    "名称": "在分面中批量改同值",
+    "触发": "在分面项上悬停点 edit，输入新值确认",
+    "输入": "分面中某一错误拼写与正确写法",
+    "正常预期": "该列所有相同单元格改为新值并合并计数",
+    "重开预期": "该列所有相同单元格改为新值并合并计数",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F018:在分面中批量改同值可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「该列所有相同单元格改为新值并合并计数」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「该列所有相同单元格改为新值并合并计数」",
+      "预期": "该列所有相同单元格改为新值并合并计数",
+      "动作事件": "recover_F018"
+    }
+  },
+  "F019": {
+    "名称": "数值分面筛选",
+    "触发": "Facet → Numeric facet 并调整范围",
+    "输入": "数值列",
+    "正常预期": "出现数值范围控件并可筛到子集",
+    "重开预期": "重开项目后，已写入 Undo 历史的数据变更仍在；分面/视图类以 Permalink 或需重建为准（见文档）",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F019:数值分面筛选可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「出现数值范围控件并可筛到子集」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「出现数值范围控件并可筛到子集」",
+      "预期": "出现数值范围控件并可筛到子集",
+      "动作事件": "recover_F019"
+    }
+  },
+  "F020": {
+    "名称": "日期时间轴分面",
+    "触发": "Facet → Timeline facet 并选择区间",
+    "输入": "已识别为 date 的列",
+    "正常预期": "按时间范围筛选行",
+    "重开预期": "重开项目后，已写入 Undo 历史的数据变更仍在；分面/视图类以 Permalink 或需重建为准（见文档）",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F020:日期时间轴分面可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「按时间范围筛选行」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「按时间范围筛选行」",
+      "预期": "按时间范围筛选行",
+      "动作事件": "recover_F020"
+    }
+  },
+  "F021": {
+    "名称": "按空值/长度等定制分面",
+    "触发": "Facet → 定制项（如 Facet by blank / Text length facet）",
+    "输入": "目标列",
+    "正常预期": "按所选定制规则列出分组并可筛选",
+    "重开预期": "重开项目后，已写入 Undo 历史的数据变更仍在；分面/视图类以 Permalink 或需重建为准（见文档）",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F021:按空值/长度等定制分面可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「按所选定制规则列出分组并可筛选」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「按所选定制规则列出分组并可筛选」",
+      "预期": "按所选定制规则列出分组并可筛选",
+      "动作事件": "recover_F021"
+    }
+  },
+  "F022": {
+    "名称": "保存当前分面视图链接",
+    "触发": "点击项目名旁 Permalink 并保存新 URL",
+    "输入": "已设置的分面与筛选",
+    "正常预期": "生成可重开的 Permalink；分面本身不随项目自动保存",
+    "重开预期": "重开项目后，已写入 Undo 历史的数据变更仍在；分面/视图类以 Permalink 或需重建为准（见文档）",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F022:保存当前分面视图链接可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「生成可重开的 Permalink；分面本身不随项目自动保存」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「生成可重开的 Permalink；分面本身不随项目自动保存」",
+      "预期": "生成可重开的 Permalink；分面本身不随项目自动保存",
+      "动作事件": "recover_F022"
+    }
+  },
+  "F023": {
+    "名称": "相似值聚类合并",
+    "触发": "列菜单 Edit cells → Cluster and edit…，选择方法并 Merge selected",
+    "输入": "含近似拼写的文本列",
+    "正常预期": "弹出聚类建议；仅用户勾选合并的值被写回",
+    "重开预期": "弹出聚类建议；仅用户勾选合并的值被写回",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F023:相似值聚类合并可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「弹出聚类建议；仅用户勾选合并的值被写回」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「弹出聚类建议；仅用户勾选合并的值被写回」",
+      "预期": "弹出聚类建议；仅用户勾选合并的值被写回",
+      "动作事件": "recover_F023"
+    }
+  },
+  "F024": {
+    "名称": "从分面进入聚类",
+    "触发": "在文本分面窗口点 Cluster",
+    "输入": "已打开的文本分面",
+    "正常预期": "与菜单入口相同的聚类窗口",
+    "重开预期": "与菜单入口相同的聚类窗口",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F024:从分面进入聚类可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「与菜单入口相同的聚类窗口」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「与菜单入口相同的聚类窗口」",
+      "预期": "与菜单入口相同的聚类窗口",
+      "动作事件": "recover_F024"
+    }
+  },
+  "F025": {
+    "名称": "用表达式变换列",
+    "触发": "Edit cells → Transform…，输入表达式并 OK",
+    "输入": "列值与 GREL/Jython/Clojure 表达式",
+    "正常预期": "预览通过后整列按表达式改写；可 Undo",
+    "重开预期": "预览通过后整列按表达式改写；可 Undo",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F025:用表达式变换列可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「预览通过后整列按表达式改写；可 Undo」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「预览通过后整列按表达式改写；可 Undo」",
+      "预期": "预览通过后整列按表达式改写；可 Undo",
+      "动作事件": "recover_F025"
+    }
+  },
+  "F026": {
+    "名称": "常用批量变换",
+    "触发": "Edit cells → Common transforms → 选择具体项（如 Trim leading and trailing whitespace）",
+    "输入": "需去空格/改大小写/转类型的列",
+    "正常预期": "应用所选常用变换",
+    "重开预期": "应用所选常用变换",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F026:常用批量变换可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「应用所选常用变换」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「应用所选常用变换」",
+      "预期": "应用所选常用变换",
+      "动作事件": "recover_F026"
+    }
+  },
+  "F027": {
+    "名称": "编辑单个单元格",
+    "触发": "点击单元格进入编辑并确认",
+    "输入": "某一单元格新值",
+    "正常预期": "仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）",
+    "重开预期": "仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F027:编辑单个单元格可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）」",
+      "预期": "仅该格更新；若经文本分面编辑日期/布尔会转成文本类型（文档说明）",
+      "动作事件": "recover_F027"
+    }
+  },
+  "F028": {
+    "名称": "把当前排序永久写入",
+    "触发": "点顶栏 Sort → Reorder rows permanently",
+    "输入": "已按某列排序的视图",
+    "正常预期": "行号按新顺序固定；作用于全部行而非仅分面子集",
+    "重开预期": "行号按新顺序固定；作用于全部行而非仅分面子集",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F028:把当前排序永久写入可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「行号按新顺序固定；作用于全部行而非仅分面子集」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「行号按新顺序固定；作用于全部行而非仅分面子集」",
+      "预期": "行号按新顺序固定；作用于全部行而非仅分面子集",
+      "动作事件": "recover_F028"
+    }
+  },
+  "F029": {
+    "名称": "按分隔符拆列",
+    "触发": "Edit column → Split into several columns… 并确认",
+    "输入": "含分隔符的列与分隔规则",
+    "正常预期": "生成编号新列；可选删除原列",
+    "重开预期": "生成编号新列；可选删除原列",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F029:按分隔符拆列可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「生成编号新列；可选删除原列」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「生成编号新列；可选删除原列」",
+      "预期": "生成编号新列；可选删除原列",
+      "动作事件": "recover_F029"
+    }
+  },
+  "F030": {
+    "名称": "合并多列",
+    "触发": "Edit column → Join columns… 勾选列并确认",
+    "输入": "待合并列、分隔符与空值填充",
+    "正常预期": "合并结果写入原列或新列，可选删除参与列",
+    "重开预期": "合并结果写入原列或新列，可选删除参与列",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F030:合并多列可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「合并结果写入原列或新列，可选删除参与列」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「合并结果写入原列或新列，可选删除参与列」",
+      "预期": "合并结果写入原列或新列，可选删除参与列",
+      "动作事件": "recover_F030"
+    }
+  },
+  "F031": {
+    "名称": "按表达式新增列",
+    "触发": "Edit column → Add column based on this column… 命名并 OK",
+    "输入": "基于 value/cells 的表达式与新列名",
+    "正常预期": "在旁侧出现新列，原列保留",
+    "重开预期": "在旁侧出现新列，原列保留",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F031:按表达式新增列可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「在旁侧出现新列，原列保留」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「在旁侧出现新列，原列保留」",
+      "预期": "在旁侧出现新列，原列保留",
+      "动作事件": "recover_F031"
+    }
+  },
+  "F032": {
+    "名称": "按 URL 拉取外网内容入新列",
+    "触发": "Edit column → Add column by fetching URLs… 预览后 OK",
+    "输入": "可拼出有效 URL 的列、节流延迟与可选请求头",
+    "正常预期": "新列写入响应正文或错误；默认节流约 5 秒/行",
+    "重开预期": "新列写入响应正文或错误；默认节流约 5 秒/行",
+    "恢复待核": true
+  },
+  "F033": {
+    "名称": "重命名、删除或移动列",
+    "触发": "Edit column → Rename column / Remove this column / Move column …",
+    "输入": "目标列与新名/位置",
+    "正常预期": "列结构相应变化；删除后若继续改数据可能无法恢复该列",
+    "重开预期": "列结构相应变化；删除后若继续改数据可能无法恢复该列",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F033:重命名、删除或移动列可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「列结构相应变化；删除后若继续改数据可能无法恢复该列」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「列结构相应变化；删除后若继续改数据可能无法恢复该列」",
+      "预期": "列结构相应变化；删除后若继续改数据可能无法恢复该列",
+      "动作事件": "recover_F033"
+    }
+  },
+  "F034": {
+    "名称": "临时折叠列显示",
+    "触发": "View → Collapse this column",
+    "输入": "仍需保留但不想看的列",
+    "正常预期": "界面隐藏该列但不删除数据",
+    "重开预期": "界面隐藏该列但不删除数据",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F034:临时折叠列显示可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「界面隐藏该列但不删除数据」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「界面隐藏该列但不删除数据」",
+      "预期": "界面隐藏该列但不删除数据",
+      "动作事件": "recover_F034"
+    }
+  },
+  "F035": {
+    "名称": "与外部库对齐候选",
+    "触发": "Reconcile → Start reconciling… 选择服务并开始",
+    "输入": "文本列与符合 Reconciliation Service API 的服务",
+    "正常预期": "生成候选匹配；需人工审定；可迭代不同设置",
+    "重开预期": "生成候选匹配；需人工审定；可迭代不同设置",
+    "恢复待核": true
+  },
+  "F036": {
+    "名称": "导出当前数据文件",
+    "触发": "右上角 Export → 选择格式",
+    "输入": "项目数据；可选仅导出分面匹配行",
+    "正常预期": "下载对应格式文件",
+    "重开预期": "下载对应格式文件",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F036:导出当前数据文件可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「下载对应格式文件」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「下载对应格式文件」",
+      "预期": "下载对应格式文件",
+      "动作事件": "recover_F036"
+    }
+  },
+  "F037": {
+    "名称": "自定义列与分隔导出",
+    "触发": "Export → Custom tabular exporter… 配置后 Download/Upload",
+    "输入": "列顺序、分隔符、对齐字段输出选项",
+    "正常预期": "按设置下载或上传到 Google Sheets",
+    "重开预期": "按设置下载或上传到 Google Sheets",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F037:自定义列与分隔导出可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「按设置下载或上传到 Google Sheets」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「按设置下载或上传到 Google Sheets」",
+      "预期": "按设置下载或上传到 Google Sheets",
+      "动作事件": "recover_F037"
+    }
+  },
+  "F038": {
+    "名称": "导出 SQL 建表/插入语句",
+    "触发": "Export → SQL exporter 配置后下载",
+    "输入": "列类型与是否包含 schema/content",
+    "正常预期": "下载 .sql 或预览语句",
+    "重开预期": "下载 .sql 或预览语句",
+    "恢复待核": true
+  },
+  "F039": {
+    "名称": "模板化导出",
+    "触发": "Export → Templating… 编辑模板后 Export",
+    "输入": "前缀/行模板/分隔/后缀（默认可出 JSON）",
+    "正常预期": "按模板输出 .txt；模板本身不自动保存",
+    "重开预期": "按模板输出 .txt；模板本身不自动保存",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F039:模板化导出可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「按模板输出 .txt；模板本身不自动保存」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「按模板输出 .txt；模板本身不自动保存」",
+      "预期": "按模板输出 .txt；模板本身不自动保存",
+      "动作事件": "recover_F039"
+    }
+  },
+  "F040": {
+    "名称": "导出含历史的项目包",
+    "触发": "Export → OpenRefine project archive to file",
+    "输入": "当前项目",
+    "正常预期": "得到 .tar.gz，含数据与操作历史，不含当前分面视图",
+    "重开预期": "得到 .tar.gz，含数据与操作历史，不含当前分面视图",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F040:导出含历史的项目包可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「得到 .tar.gz，含数据与操作历史，不含当前分面视图」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「得到 .tar.gz，含数据与操作历史，不含当前分面视图」",
+      "预期": "得到 .tar.gz，含数据与操作历史，不含当前分面视图",
+      "动作事件": "recover_F040"
+    }
+  },
+  "F041": {
+    "名称": "导出可重放的操作历史",
+    "触发": "在 Undo/Redo 相关导出入口导出 operations JSON",
+    "输入": "Undo/Redo 中的操作序列",
+    "正常预期": "得到可在其他项目 Apply 的 JSON",
+    "重开预期": "得到可在其他项目 Apply 的 JSON",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F041:导出可重放的操作历史可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「得到可在其他项目 Apply 的 JSON」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「得到可在其他项目 Apply 的 JSON」",
+      "预期": "得到可在其他项目 Apply 的 JSON",
+      "动作事件": "recover_F041"
+    }
+  },
+  "F042": {
+    "名称": "撤销或重做历史步骤",
+    "触发": "侧栏 Undo/Redo 点击目标历史条目",
+    "输入": "已执行的改写操作时间线",
+    "正常预期": "点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除",
+    "重开预期": "点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除",
+    "恢复待核": true,
+    "异常恢复": {
+      "观察对象": "F042:撤销或重做历史步骤可见结果",
+      "前置": "dirty-cities rows=[['NYC','10','2024-01-01',' hello '],['nyc','20','2024-02-01','world'],['Berlin',None,'2023-12-01',None]] @2562230705407; 当前未达预期「点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除」前的可对照态=projects=[('dirty-cities',3),('dirty-cities-api',3)]; OpenRefine.app=True; :3333=up",
+      "触发后": "dirty-cities rows=[['NYC_BAD','10','2024-01-01',' hello '],['nyc_BAD','20','2024-02-01','world'],['Berlin_BAD',None,'2023-12-01',None]] @2562230705407 after bad city transform; 偏离预期「点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除」",
+      "预期": "点击某步可回到该状态；其后步骤灰显；若在旧状态执行新操作则灰显步骤被擦除",
+      "动作事件": "recover_F042"
+    }
+  },
+  "F043": {
+    "名称": "上传或导出 Wikidata 编辑",
+    "触发": "Export 菜单中的 Wikidata 相关项",
+    "输入": "已对齐并可编辑的数据",
+    "正常预期": "上传 edits / QuickStatements / schema 等",
+    "重开预期": "上传 edits / QuickStatements / schema 等",
+    "恢复待核": true
+  },
+  "F009": {
+    "名称": "从 Google Sheets 建项目",
+    "触发": "粘贴共享链接或授权后选择 Drive 中的 Sheet 并创建",
+    "输入": "PostgreSQL/MySQL/MariaDB/SQLite 连接与只读 SQL",
+    "正常预期": "查询结果导入为项目；修改类语句被拒绝",
+    "重开预期": "查询结果导入为项目；修改类语句被拒绝",
+    "恢复待核": true,
+    "预期": "导入 Sheet 数据为项目"
+  }
+}
