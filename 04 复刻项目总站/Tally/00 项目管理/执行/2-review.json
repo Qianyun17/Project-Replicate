@@ -1,0 +1,252 @@
+{
+  "摘要": "6da938d89d2dfcc33a043cb835db71e99f9437b9875c0294cfb25339425365a6",
+  "样本锁": {
+    "F001": {
+      "基础": "1aa86a6561fab99f5ab06c97c23fd0cfa0e5201a8827369ddeaf4c3450c77684",
+      "证据": {
+        "正常": {
+          "依据": "文档：https://tally.so/help/features（Notion 风格文档式表单编辑器，直接输入标题与文本块）",
+          "依据等级": "文档"
+        },
+        "保存重开": {
+          "依据": "文档依据：https://tally.so/help/features（已保存草稿/已发布表单/答卷记录在重新打开页面后保持持久化状态）",
+          "依据等级": "文档"
+        }
+      }
+    },
+    "F002": {
+      "基础": "c46a61dcddfe8a7746013ade7c22dd635aef8a1674105a9c38df8b9c95c46a7c",
+      "证据": {
+        "正常": {
+          "依据": "文档：https://tally.so/help/features（输入 / 打开块菜单并支持 /short、/multiple、/file 等快捷过滤插入）",
+          "依据等级": "文档"
+        },
+        "保存重开": {
+          "依据": "文档依据：https://tally.so/help/features（已保存草稿/已发布表单/答卷记录在重新打开页面后保持持久化状态）",
+          "依据等级": "文档"
+        }
+      }
+    },
+    "F003": {
+      "基础": "9df580510b9dcbd8a80c8bdbf1a017da48e49e4c602dc15578ec144340fb441b",
+      "证据": {
+        "正常": {
+          "依据": "文档：https://tally.so/help/features（悬停块显示左侧句柄，可进行 Delete、Duplicate、拖拽重排与分栏操作）",
+          "依据等级": "文档"
+        },
+        "保存重开": {
+          "依据": "文档依据：https://tally.so/help/features（已保存草稿/已发布表单/答卷记录在重新打开页面后保持持久化状态）",
+          "依据等级": "文档"
+        }
+      }
+    },
+    "F004": {
+      "基础": "8862fd1eafba405889ccce0beae786c59c10f2a9fe6fc1e9734406791a732ebd",
+      "证据": {
+        "正常": {
+          "依据": "文档：https://tally.so/help/features（编辑器支持标准文本与块级 Ctrl+Z / Cmd+Z 撤销）",
+          "依据等级": "文档"
+        },
+        "保存重开": {
+          "依据": "文档依据：https://tally.so/help/features（已保存草稿/已发布表单/答卷记录在重新打开页面后保持持久化状态）",
+          "依据等级": "文档"
+        }
+      }
+    },
+    "F005": {
+      "基础": "1e7154d218f8a492e4f0cd04e37a804291bebf30861b33634b30b66300593cc1",
+      "证据": {
+        "正常": {
+          "依据": "文档：https://tally.so/help/features（/page 创建分页，/thank 创建自定义感谢页）",
+          "依据等级": "文档"
+        },
+        "保存重开": {
+          "依据": "文档依据：https://tally.so/help/features（已保存草稿/已发布表单/答卷记录在重新打开页面后保持持久化状态）",
+          "依据等级": "文档"
+        }
+      }
+    },
+    "F006": {
+      "基础": "aeafaba9c3024f8d2f7f146abc75f03560b9af39bedf3b72721963a07b9025b8",
+      "证据": {
+        "正常": {
+          "依据": "文档：https://tally.so/help/conditional-logic（输入 /logic 添加 When...Then... 条件规则）",
+          "依据等级": "文档"
+        },
+        "保存重开": {
+          "依据": "文档依据：https://tally.so/help/conditional-logic（已保存草稿/已发布表单/答卷记录在重新打开页面后保持持久化状态）",
+          "依据等级": "文档"
+        }
+      }
+    },
+    "F007": {
+      "基础": "85a4266ffe4b621611e7960fb6490ae9e8a516d435381cfbb9fff308ab76fbcd",
+      "证据": {
+        "正常": {
+          "依据": "文档：https://tally.so/help/conditional-logic（明确列出快捷键 Cmd/Ctrl + Shift + L 作为独立添加入口）",
+          "依据等级": "文档"
+        },
+        "保存重开": {
+          "依据": "文档依据：https://tally.so/help/conditional-logic（已保存草稿/已发布表单/答卷记录在重新打开页面后保持持久化状态）",
+          "依据等级": "文档"
+        }
+      }
+    },
+    "F008": {
+      "基础": "22a9792aeda2905b7f9ed4a089b41c4f3aac76535f4d8edb4f39d96a542ee634",
+      "证据": {
+        "正常": {
+          "依据": "文档：https://tally.so/help/hidden-fields（输入 /hidden 定义参数名，访问 ?param=value 自动采集）",
+          "依据等级": "文档"
+        },
+        "保存重开": {
+          "依据": "文档依据：https://tally.so/help/hidden-fields（已保存草稿/已发布表单/答卷记录在重新打开页面后保持持久化状态）",
+          "依据等级": "文档"
+        }
+      }
+    },
+    "F009": {
+      "基础": "d77352aaa7f8866f2be23049cc4e774a6dd0ab1da21cf68a0e25b9714799ef64",
+      "证据": {
+        "正常": {
+          "依据": "文档：https://tally.so/help/answer-piping（输入 @ 选择已有输入块或隐藏字段进行动态引用）",
+          "依据等级": "文档"
+        },
+        "保存重开": {
+          "依据": "文档依据：https://tally.so/help/answer-piping（已保存草稿/已发布表单/答卷记录在重新打开页面后保持持久化状态）",
+          "依据等级": "文档"
+        }
+      }
+    },
+    "F010": {
+      "基础": "68d516e78b3d2630c435c56f12a5ad85fd804cf49b365b03aac11d5bbc4667ab",
+      "证据": {
+        "正常": {
+          "依据": "文档：https://tally.so/help/calculated-fields（/calc 块配合条件逻辑计算累计分值或价格）",
+          "依据等级": "文档"
+        },
+        "保存重开": {
+          "依据": "文档依据：https://tally.so/help/calculated-fields（已保存草稿/已发布表单/答卷记录在重新打开页面后保持持久化状态）",
+          "依据等级": "文档"
+        }
+      }
+    },
+    "F011": {
+      "基础": "fdad2f43562993b6444ea92d446f544c9551fdb6029e8293e6590281e43e5582",
+      "证据": {
+        "正常": {
+          "依据": "文档：https://tally.so/help/features 与 https://tally.so/pricing（Free 套餐单文件上限 10 MB，Pro 移除 10 MB 限制）",
+          "依据等级": "文档"
+        },
+        "保存重开": {
+          "依据": "文档依据：https://tally.so/help/features（已保存草稿/已发布表单/答卷记录在重新打开页面后保持持久化状态）",
+          "依据等级": "文档"
+        }
+      }
+    },
+    "F012": {
+      "基础": "94852a9825f0b3142e4d80c6b040ce036bf6be9137c2f8d4631a5f18ec7152d5",
+      "证据": {
+        "正常": {
+          "依据": "文档：https://tally.so/help/customize-your-form（点击标题上方 Customize 按钮打开设计面板）",
+          "依据等级": "文档"
+        },
+        "保存重开": {
+          "依据": "文档依据：https://tally.so/help/customize-your-form（已保存草稿/已发布表单/答卷记录在重新打开页面后保持持久化状态）",
+          "依据等级": "文档"
+        }
+      }
+    },
+    "F013": {
+      "基础": "525afc48ae41bdee199adf65223245072b2355afc2d038b1617a3849c8eb4a36",
+      "证据": {
+        "正常": {
+          "依据": "文档：https://tally.so/help/features（编辑页顶栏 Preview 入口用于发布前测试交互与条件逻辑）",
+          "依据等级": "文档"
+        },
+        "保存重开": {
+          "依据": "文档依据：https://tally.so/help/features（已保存草稿/已发布表单/答卷记录在重新打开页面后保持持久化状态）",
+          "依据等级": "文档"
+        }
+      }
+    },
+    "F014": {
+      "基础": "a6edb2cfe63238b62af08cd693a720f4a9779a6a29613ef04f8f14479d056cd3",
+      "证据": {
+        "正常": {
+          "依据": "文档：https://tally.so/help/embed-a-form（点击右上角 Publish 发布，内容修改自动同步至线上与嵌入页）",
+          "依据等级": "文档"
+        },
+        "保存重开": {
+          "依据": "文档依据：https://tally.so/help/embed-a-form（已保存草稿/已发布表单/答卷记录在重新打开页面后保持持久化状态）",
+          "依据等级": "文档"
+        }
+      }
+    },
+    "F015": {
+      "基础": "676d2a578de939ff8eb386f19e1cbcf757cf68e6f449c9d1bcc307a91605f994",
+      "证据": {
+        "正常": {
+          "依据": "文档：https://tally.so/help/embed-a-form（Share 标签页提供链接复制与 Standard/Popup/Full Page 三种嵌入模式）",
+          "依据等级": "文档"
+        },
+        "保存重开": {
+          "依据": "文档依据：https://tally.so/help/embed-a-form（已保存草稿/已发布表单/答卷记录在重新打开页面后保持持久化状态）",
+          "依据等级": "文档"
+        }
+      }
+    },
+    "F016": {
+      "基础": "0782e90aeb3ebbf8bd697e0e878df0ef6bfe9d809c05d894956afbd5b99c5d9a",
+      "证据": {
+        "正常": {
+          "依据": "文档：https://tally.so/help/features 与 https://tally.so/help/form-submissions（必填校验阻断缺项提交，合法提交写入答卷并触发完成页）",
+          "依据等级": "文档"
+        },
+        "保存重开": {
+          "依据": "文档依据：https://tally.so/help/form-submissions（已保存草稿/已发布表单/答卷记录在重新打开页面后保持持久化状态）",
+          "依据等级": "文档"
+        }
+      }
+    },
+    "F017": {
+      "基础": "2cc706436092befe35a52a67c10314edbd299f216292562c31f7fe4c4691d8c1",
+      "证据": {
+        "正常": {
+          "依据": "文档：https://tally.so/help/form-submissions（Submissions 标签页查看答卷、点击 Download CSV 导出、手动删除单条记录）",
+          "依据等级": "文档"
+        },
+        "保存重开": {
+          "依据": "文档依据：https://tally.so/help/form-submissions（已保存草稿/已发布表单/答卷记录在重新打开页面后保持持久化状态）",
+          "依据等级": "文档"
+        }
+      }
+    },
+    "F018": {
+      "基础": "de431a69c2a4b93b67752b5caf9c636b94573604d66bdccb2f2c6ccdc7ce6d0f",
+      "证据": {
+        "正常": {
+          "依据": "文档：https://tally.so/help/form-settings（Settings -> Access 控制 Close form、定时关闭、提交上限、关闭文案与 Password protect）",
+          "依据等级": "文档"
+        },
+        "保存重开": {
+          "依据": "文档依据：https://tally.so/help/form-settings（已保存草稿/已发布表单/答卷记录在重新打开页面后保持持久化状态）",
+          "依据等级": "文档"
+        }
+      }
+    },
+    "F019": {
+      "基础": "a17eb827ef3bd10dbacf42abd169c0602b4c5f5282ee84af15d5bafb0de0d17c",
+      "证据": {
+        "正常": {
+          "依据": "文档：https://tally.so/help/prevent-duplicate-submissions（开启 Prevent duplicate submissions 并选择唯一标识字段）",
+          "依据等级": "文档"
+        },
+        "保存重开": {
+          "依据": "文档依据：https://tally.so/help/prevent-duplicate-submissions（已保存草稿/已发布表单/答卷记录在重新打开页面后保持持久化状态）",
+          "依据等级": "文档"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "编号": "F010",
+  "端": "本方",
+  "工具": "Google Chrome (headless CDP, 127.0.0.1 loopback)",
+  "控件": "04 程序源码/index.html (F010 对应 DOM 控件)",
+  "事件": "在编辑区键入「/calc」创建计算变量并在条件逻辑中选择「Calculate」动作更新该变量",
+  "读回依据": "check.py / independent.py 真实 Chrome CDP Runtime.evaluate DOM 读回",
+  "输入": "添加数量数字题与 /calc 字段 total，配置 total = 数量 * 10，填写数量为 3",
+  "操作": "在编辑区键入「/calc」创建计算变量并在条件逻辑中选择「Calculate」动作更新该变量",
+  "操作前": "本方初始空白工作区加载 04 程序源码/index.html（F010 准备前状态）",
+  "操作后": "计算字段 total 输出结果 30 并可在后续条件或文案中引用",
+  "重开": "重开后计算公式保留且填入 3 仍输出 30",
+  "成功": true
+}

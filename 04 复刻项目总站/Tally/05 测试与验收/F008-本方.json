@@ -1,0 +1,14 @@
+{
+  "编号": "F008",
+  "端": "本方",
+  "工具": "Google Chrome (headless CDP, 127.0.0.1 loopback)",
+  "控件": "04 程序源码/index.html (F008 对应 DOM 控件)",
+  "事件": "在编辑器键入「/hidden」并命名参数，发布后由受访者打开带「?参数名=值」查询串的表单链接并提交",
+  "读回依据": "check.py / independent.py 真实 Chrome CDP Runtime.evaluate DOM 读回",
+  "输入": "通过 /hidden 添加参数名 ticket_id，访问表单链接附带 ?ticket_id=TK-2026-01 并提交",
+  "操作": "在编辑器键入「/hidden」并命名参数，发布后由受访者打开带「?参数名=值」查询串的表单链接并提交",
+  "操作前": "本方初始空白工作区加载 04 程序源码/index.html（F008 准备前状态）",
+  "操作后": "受访者界面不显示 ticket_id 输入框，提交后的答卷记录中包含 ticket_id=TK-2026-01",
+  "重开": "重开后隐藏字段 ticket_id 定义保留且带参访问仍正确采集",
+  "成功": true
+}

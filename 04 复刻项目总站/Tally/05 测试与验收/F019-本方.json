@@ -1,0 +1,14 @@
+{
+  "编号": "F019",
+  "端": "本方",
+  "工具": "Google Chrome (headless CDP, 127.0.0.1 loopback)",
+  "控件": "04 程序源码/index.html (F019 对应 DOM 控件)",
+  "事件": "进入「Settings」标签页 Access 区域，开启「Prevent duplicate submissions」开关并选择去重字段",
+  "读回依据": "check.py / independent.py 真实 Chrome CDP Runtime.evaluate DOM 读回",
+  "输入": "开启防重并选择「Email」字段，使用 test@example.com 连续提交两次",
+  "操作": "进入「Settings」标签页 Access 区域，开启「Prevent duplicate submissions」开关并选择去重字段",
+  "操作前": "本方初始空白工作区加载 04 程序源码/index.html（F019 准备前状态）",
+  "操作后": "首次提交成功入库；第二次提交被拦截并展示重复提交错误页，答卷总数保持为 1",
+  "重开": "重开后重复提交 test@example.com 仍被拦截",
+  "成功": true
+}

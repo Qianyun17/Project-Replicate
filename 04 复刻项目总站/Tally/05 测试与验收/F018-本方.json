@@ -1,0 +1,14 @@
+{
+  "编号": "F018",
+  "端": "本方",
+  "工具": "Google Chrome (headless CDP, 127.0.0.1 loopback)",
+  "控件": "04 程序源码/index.html (F018 对应 DOM 控件)",
+  "事件": "进入表单顶部「Settings」标签页，在 Access 区域切换对应开关并填写上限/日期/密码/关闭提示后保存",
+  "读回依据": "check.py / independent.py 真实 Chrome CDP Runtime.evaluate DOM 读回",
+  "输入": "在 Settings 开启「Limit number of submissions」设为 1 并自定义关闭提示「本批次已收满」；提交 1 次后再次打开表单链接",
+  "操作": "进入表单顶部「Settings」标签页，在 Access 区域切换对应开关并填写上限/日期/密码/关闭提示后保存",
+  "操作前": "本方初始空白工作区加载 04 程序源码/index.html（F018 准备前状态）",
+  "操作后": "第 1 次提交成功，第 2 次访问时表单显示「本批次已收满」且不再接受新提交",
+  "重开": "重开后提交上限与关闭状态持久化保持拦截",
+  "成功": true
+}

@@ -1,0 +1,23 @@
+[
+  {
+    "版本": "55640e75f2f690e5b77e2c1859dcf845d28738197d869b662c5d4be5775aac46",
+    "执行依据": "a1170a8b2ea919a0602524e430260aa48e2c61a9eb8b0d0a2eeba4927e4ff600",
+    "样本锁": {},
+    "退出码": 0,
+    "日志摘要": "ea04cc9458475890878f415a2ff9e715b2e0e99bd78e674825de5b1fa42158c3",
+    "实得": {
+      "F001": "case_id=PO-2026-01|items=3|reopened=true",
+      "F002": "valid=true|case_id=PO-2026-01|scoped=true",
+      "F003": "file_saved=true|over_10mb_blocked=true|idempotent_count=1",
+      "F004": "conflicts=2|unit_mismatch=true|entity_mismatch=true",
+      "F005": "approved_locked=true|remaining_conflicts=0|unit_price=10.00",
+      "F006": "tampered_status=403|expired_status=410|leaked=false"
+    },
+    "通过": true,
+    "撤除成品": "不适用",
+    "时间": 1797609281388369000,
+    "修复": "",
+    "复测自": "",
+    "过早源码": []
+  }
+]

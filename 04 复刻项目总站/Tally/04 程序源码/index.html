@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tally Local · 文档式条件表单工作台</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-theme="light">
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <span class="brand-badge">T</span>
+      <span>Tally Local</span>
+      <select id="form-select" class="select" style="width:auto;padding:4px 8px;font-size:13px;" aria-label="切换表单"></select>
+      <button id="btn-new-form" class="btn btn-sm" type="button">+ 新建表单</button>
+    </div>
+
+    <nav class="nav-tabs" aria-label="主视图导航">
+      <button id="tab-build" class="nav-tab active" data-route="build" type="button">Build</button>
+      <button id="tab-preview" class="nav-tab" data-route="preview" type="button">Preview</button>
+      <button id="tab-share" class="nav-tab" data-route="share" type="button">Share</button>
+      <button id="tab-submissions" class="nav-tab" data-route="submissions" type="button">Submissions <span id="sub-count-badge" class="tag">0</span></button>
+      <button id="tab-settings" class="nav-tab" data-route="settings" type="button">Settings</button>
+    </nav>
+
+    <div class="top-actions">
+      <span id="publish-status-tag" class="tag">草稿</span>
+      <button id="btn-preview" class="btn" type="button">Preview</button>
+      <button id="btn-publish" class="btn btn-primary" type="button">Publish</button>
+    </div>
+  </header>
+
+  <main class="container" id="main-container">
+    <div id="global-toast" class="banner hidden" role="status"></div>
+
+    <!-- BUILD VIEW -->
+    <section id="view-build" class="view-section">
+      <div class="builder-toolbar">
+        <div class="row-inline">
+          <button id="btn-customize" class="btn btn-sm" type="button">Customize</button>
+          <button id="btn-undo" class="btn btn-sm" type="button" title="Cmd/Ctrl + Z">撤销</button>
+        </div>
+        <span class="tag">提示：键入 / 插入块 · Cmd/Ctrl+Shift+L 加条件 · Cmd/Ctrl+Z 撤销</span>
+      </div>
+
+      <div id="customize-drawer" class="drawer hidden" aria-label="样式定制面板">
+        <div>
+          <label for="style-theme">主题（Theme）</label>
+          <select id="style-theme" class="select">
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </div>
+        <div>
+          <label for="style-accent">按钮主色（Accent Color）</label>
+          <input id="style-accent" class="input" type="text" value="#111827" placeholder="#2563EB" />
+        </div>
+        <div>
+          <label for="style-width">页面最大宽度（px）</label>
+          <input id="style-width" class="input" type="number" min="480" max="1080" value="720" />
+        </div>
+      </div>
+
+      <input id="title-input" class="title-input" type="text" placeholder="输入表单标题..." aria-label="表单标题" />
+      <textarea id="desc-input" class="desc-input" placeholder="输入表单说明文字..." aria-label="表单说明"></textarea>
+
+      <div id="block-list" class="block-list" aria-label="表单块列表"></div>
+
+      <div class="slash-box">
+        <input id="slash-input" class="input" type="text" placeholder="键入 / 插入块（例如 /short、/multiple、/logic、/hidden、/calc、/file、/page、/thank）" aria-label="斜杠命令输入框" autocomplete="off" />
+        <div id="slash-menu" class="slash-menu hidden" role="listbox" aria-label="斜杠命令菜单"></div>
+      </div>
+    </section>
+
+    <!-- PREVIEW VIEW -->
+    <section id="view-preview" class="view-section hidden">
+      <div class="banner">预览模式（Preview）：实时执行条件逻辑与校验，不会写入正式 Submissions 记录。</div>
+      <div id="preview-runner"></div>
+    </section>
+
+    <!-- SHARE VIEW -->
+    <section id="view-share" class="view-section hidden">
+      <div class="card">
+        <h3>分享链接</h3>
+        <div class="row-inline" style="margin-bottom:10px;">
+          <input id="share-link-input" class="input" type="text" readonly style="flex:1;" aria-label="分享链接" />
+          <button id="btn-copy-link" class="btn" type="button">复制链接</button>
+          <button id="btn-open-published" class="btn btn-primary" type="button">打开填写页</button>
+        </div>
+        <div class="row-inline">
+          <input id="share-query-input" class="input" type="text" placeholder="可选附加隐藏参数，例如 ticket_id=TK-2026-01" style="flex:1;" />
+          <button id="btn-open-with-query" class="btn" type="button">带参打开</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>嵌入代码（Embed）</h3>
+        <div class="row-inline" style="margin-bottom:12px;">
+          <label><input type="radio" name="embed-mode" value="standard" checked /> Standard（内联）</label>
+          <label><input type="radio" name="embed-mode" value="popup" /> Popup（弹窗）</label>
+          <label><input type="radio" name="embed-mode" value="fullpage" /> Full Page（全屏）</label>
+        </div>
+        <div class="row-inline" style="margin-bottom:12px;">
+          <label><input id="embed-dynamic-height" type="checkbox" /> 动态高度（Dynamic height）</label>
+          <label><input id="embed-transparent" type="checkbox" /> 透明背景（Transparent background）</label>
+        </div>
+        <textarea id="embed-code" class="code-box" readonly aria-label="嵌入代码"></textarea>
+        <div style="margin-top:8px;">
+          <button id="btn-copy-embed" class="btn" type="button">复制嵌入代码</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUBMISSIONS VIEW -->
+    <section id="view-submissions" class="view-section hidden">
+      <div class="builder-toolbar">
+        <div>
+          <strong id="submissions-summary">共 0 条已完成答卷</strong>
+        </div>
+        <div class="row-inline">
+          <button id="btn-download-csv" class="btn btn-primary" type="button">Download CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap" id="submissions-table-wrap"></div>
+    </section>
+
+    <!-- SETTINGS VIEW -->
+    <section id="view-settings" class="view-section hidden">
+      <div class="card">
+        <h3>Access（访问控制）</h3>
+        <div class="form-question">
+          <label><input id="set-closed" type="checkbox" /> Close form（手动关闭表单）</label>
+        </div>
+        <div class="form-question">
+          <label class="q-label" for="set-close-at">定时关闭时间（Close form on a scheduled date）</label>
+          <input id="set-close-at" class="input" type="datetime-local" />
+        </div>
+        <div class="form-question">
+          <label class="q-label" for="set-max-sub">最大提交数上限（Limit number of submissions，0 为不限）</label>
+          <input id="set-max-sub" class="input" type="number" min="0" value="0" />
+        </div>
+        <div class="form-question">
+          <label class="q-label" for="set-closed-msg">关闭提示语（Closed form message）</label>
+          <input id="set-closed-msg" class="input" type="text" value="此表单已关闭，不再接受新提交。" />
+        </div>
+        <div class="form-question">
+          <label><input id="set-password-enabled" type="checkbox" /> Password protect（启用访问密码）</label>
+          <input id="set-password" class="input" type="text" placeholder="设置访问密码" style="margin-top:6px;" />
+        </div>
+        <div class="form-question">
+          <label><input id="set-prevent-dup" type="checkbox" /> Prevent duplicate submissions（防重复提交）</label>
+          <select id="set-unique-field" class="select" style="margin-top:6px;" aria-label="去重字段"></select>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>General（通用设置 · 外部发信为受限登记项）</h3>
+        <div class="form-question">
+          <label class="q-label" for="set-redirect-url">完成重定向 URL（Redirect on completion，留空展示感谢页）</label>
+          <input id="set-redirect-url" class="input" type="text" placeholder="https://example.com/done" />
+        </div>
+        <div class="form-question">
+          <label><input id="set-self-email" type="checkbox" /> Self email notifications（本地仅保存配置，不外发邮件）</label>
+        </div>
+        <button id="btn-save-settings" class="btn btn-primary" type="button">保存设置</button>
+      </div>
+    </section>
+
+    <!-- PUBLISHED RESPONDENT FILL VIEW -->
+    <section id="view-fill" class="view-section hidden">
+      <div id="fill-runner"></div>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

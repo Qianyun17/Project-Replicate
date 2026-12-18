@@ -1,0 +1,31 @@
+{
+  "风险": "1) SQLite 案件与必交项持久化及重启读回一致性；2) HMAC-SHA256 签名令牌防篡改（403）与过期拦截（410）；3) 本地附件真实落盘、10 MB 上限校验与 submission_key 幂等去重；4) 报价按箱/规格按件矛盾与证书主体名称冲突确定性检出；5) 二次补件锁定已通过项并归回同一案件清零冲突。",
+  "阈值": "6 项 P0 隔离探针全部在 10 秒内通过，0 异常、0 外部网络依赖，所有输出与预期字符串逐字一致。",
+  "失败后备": "若 SQLite 在受限环境异常，切回原子写入本地 JSON 文件并回退第 3 阶段重审。",
+  "探针": {
+    "F001": {
+      "输入": "在隔离临时目录初始化 SQLite 并写入案件 PO-2026-01 及 3 项必交材料后重新打开连接读回",
+      "预期": "case_id=PO-2026-01|items=3|reopened=true"
+    },
+    "F002": {
+      "输入": "对 PO-2026-01 签发 24h HMAC-SHA256 令牌并验签解出载荷",
+      "预期": "valid=true|case_id=PO-2026-01|scoped=true"
+    },
+    "F003": {
+      "输入": "真实写入测试附件至 uploads/，校验 11 MB 超限拦截，并以相同 submission_key 重复提交两次",
+      "预期": "file_saved=true|over_10mb_blocked=true|idempotent_count=1"
+    },
+    "F004": {
+      "输入": "对报价单位=箱、规格单位=件、证书主体=华星贸易有限公司、供应商=华星精密运行核验器",
+      "预期": "conflicts=2|unit_mismatch=true|entity_mismatch=true"
+    },
+    "F005": {
+      "输入": "将报价标为 approved 后过滤二次补件可编辑项，补交每箱=12 与证书主体=华星精密后重跑核验",
+      "预期": "approved_locked=true|remaining_conflicts=0|unit_price=10.00"
+    },
+    "F006": {
+      "输入": "分别验证篡改末位字符的令牌与 ttl=-1 过期令牌",
+      "预期": "tampered_status=403|expired_status=410|leaked=false"
+    }
+  }
+}
