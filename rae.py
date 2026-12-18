@@ -37,6 +37,7 @@ def write(p, x):
 def installation():
     paths = [
         ROOT / "rae.py",
+        ROOT / "issue_workflow.py",
         ROOT / "start.py",
         ROOT / "AGENTS.md",
         ROOT / ".github/copilot-instructions.md",
@@ -296,6 +297,8 @@ def run_setup(client):
         s.require(probe.read() == b"rae", "目录读写失败")
     snapshot = installation()
     release(snapshot)
+    import issue_workflow
+    issue_workflow.setup(ROOT)
     for mode in ["product", "both", "build"]:
         out = subprocess.check_output(
             [
