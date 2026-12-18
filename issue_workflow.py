@@ -137,10 +137,15 @@ def setup(root):
     return {'configured': targets, 'actual_client_loading': '未验证，须各客户端新会话实测', 'storage': '.local/issue-workflow/issues.db', 'background': False}
 
 
-def share(root, issue, kind, summary):
+def share(root, issue, kind, summary, public_project=None):
     """Export an intentionally selected public summary, never raw local notes."""
     if kind not in ('体系问题', '复刻问题') or not summary.strip():
         raise ValueError('需要问题类别及已核对可公开的摘要')
+    if kind == '复刻问题':
+        if not public_project or public_project != public_project.strip() or public_project in ('.', '..') or any(c in public_project for c in '/\\') or any(ord(c) < 32 for c in public_project):
+            raise ValueError('复刻问题需要明确的单层公开项目名；不从本机项目名自动推断')
+    elif public_project is not None:
+        raise ValueError('体系问题不使用公开项目名')
     with connect(root) as db:
         rows = [json.loads(x[0]) for x in db.execute('SELECT data FROM events WHERE issue=? ORDER BY revision', (issue,))]
     if not rows:
@@ -149,9 +154,11 @@ def share(root, issue, kind, summary):
     if not re.fullmatch(r'I-[0-9a-f]{12}', issue):
         raise ValueError('问题编号格式错误')
     row = rows[-1]
-    folder = root / '05 问题与改进' / kind / issue
+    category = root / '05 问题与改进' / kind
+    project_folder = category / public_project if kind == '复刻问题' else category
+    folder = project_folder / issue
     folder.resolve().relative_to(root.resolve())
-    if any(p.is_symlink() for p in (root / '05 问题与改进', folder.parent, folder)):
+    if any(p.is_symlink() for p in (root / '05 问题与改进', category, project_folder, folder)):
         raise ValueError('公开目录为符号链接')
     folder.mkdir(parents=True, exist_ok=True)
     text = '# ' + issue + '\n\n状态：' + row['state'] + ' · 版本：' + str(row['revision']) + '\n\n' + summary.strip() + '\n\n## 状态历史\n\n'
@@ -173,13 +180,13 @@ def main():
     s = sub.add_parser('list'); s.add_argument('--project')
     s = sub.add_parser('add'); s.add_argument('--project', required=True); s.add_argument('--title', required=True); s.add_argument('--detail', required=True); s.add_argument('--evidence', action='append', default=[])
     s = sub.add_parser('update'); s.add_argument('id'); s.add_argument('--revision', type=int, required=True); s.add_argument('--state', required=True); s.add_argument('--note', required=True); s.add_argument('--evidence', action='append', default=[])
-    s = sub.add_parser('share'); s.add_argument('id'); s.add_argument('--kind', choices=['体系问题', '复刻问题'], required=True); s.add_argument('--summary', required=True)
+    s = sub.add_parser('share'); s.add_argument('id'); s.add_argument('--kind', choices=['体系问题', '复刻问题'], required=True); s.add_argument('--summary', required=True); s.add_argument('--public-project')
     s = sub.add_parser('history'); s.add_argument('id')
     a = p.parse_args()
     try:
         if a.command == 'setup': result = setup(ROOT)
         elif a.command == 'list': result = status(ROOT, a.project)
-        elif a.command == 'share': result = share(ROOT, a.id, a.kind, a.summary)
+        elif a.command == 'share': result = share(ROOT, a.id, a.kind, a.summary, a.public_project)
         elif a.command == 'add': result = record(ROOT, a.project, a.title, a.detail, a.evidence)
         elif a.command == 'update': result = transition(ROOT, a.id, a.revision, a.state, a.note, a.evidence)
         else:

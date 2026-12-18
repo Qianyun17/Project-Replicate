@@ -83,3 +83,29 @@ class IssueWorkflowTests(unittest.TestCase):
         second = w.share(self.root, row['id'], '体系问题', 'Public fix')
         self.assertTrue((self.root / result['path']).exists())
         self.assertNotEqual(second['path'], result['path'])
+
+    def test_replica_summary_uses_explicit_public_project(self):
+        row = w.record(self.root, 'PRIVATE PROJECT', 'PRIVATE TITLE', 'SECRET NOTE', ['proof.txt'])
+        with self.assertRaises(ValueError):
+            w.share(self.root, row['id'], '复刻问题', 'Public summary')
+        result = w.share(self.root, row['id'], '复刻问题', 'Public summary', '公开项目 A')
+        self.assertEqual(result['path'], '05 问题与改进/复刻问题/公开项目 A/' + row['id'] + '/1.md')
+        original = (self.root / result['path']).read_bytes()
+        self.assertNotIn(b'PRIVATE', original)
+        self.assertNotIn(b'SECRET', original)
+        self.assertEqual(w.share(self.root, row['id'], '复刻问题', 'Public summary', '公开项目 A'), result)
+        with self.assertRaises(ValueError):
+            w.share(self.root, row['id'], '复刻问题', 'changed summary', '公开项目 A')
+        self.assertEqual((self.root / result['path']).read_bytes(), original)
+
+    def test_replica_project_path_cannot_escape_or_redirect(self):
+        row = self.add()
+        for name in ('../outside', 'a/b', 'a\\b', '.', '..', ' leading', 'trailing ', 'line\nbreak'):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                w.share(self.root, row['id'], '复刻问题', 'Public', name)
+        category = self.root / '05 问题与改进/复刻问题'
+        category.mkdir(parents=True)
+        (category / 'linked').symlink_to(self.root, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            w.share(self.root, row['id'], '复刻问题', 'Public', 'linked')
+        self.assertFalse((self.root / row['id']).exists())
