@@ -1,0 +1,22 @@
+param([switch]$Install, [string]$Project, [switch]$Run)
+$ErrorActionPreference='Stop'
+Set-Location $PSScriptRoot
+foreach ($python in @('py','python','python3')) {
+    if (Get-Command $python -ErrorAction SilentlyContinue) {
+        & $python -c 'import sys; assert sys.version_info >= (3,11)' 2>$null
+        if ($LASTEXITCODE -eq 0) {
+            $opts=@('-B','-X','utf8','start.py')
+            if (!$Project -and !$Run) { $opts=@('-B','-X','utf8','rae.py','setup') }
+            if ($Project) { $opts+=$Project }
+            if ($Run) { $opts+='--run' }
+            & $python @opts
+            exit $LASTEXITCODE
+        }
+    }
+}
+if ($Install -and (Get-Command winget -ErrorAction SilentlyContinue)) {
+    winget install --exact --id Python.Python.3.12 --scope user
+    Write-Host 'Reopen this window and retry.'
+    exit $LASTEXITCODE
+}
+throw 'Install Python 3.11+ from https://www.python.org/downloads/ and retry.'
