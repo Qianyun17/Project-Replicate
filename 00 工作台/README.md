@@ -1,5 +1,3 @@
-# Project Replicate · 当前分支
+# Project Replicate · 本机工作台
 
-[查看开发操作](../.agents/skills/rae-app-build/references/tools.md) · [打开项目总站](../04%20复刻项目总站/README.md)
-
-暂无已登记的本方应用。切换到实际开发分支查看最新进度。
+[新项目入口](../02%20应用复刻与开发/全流程执行.md)

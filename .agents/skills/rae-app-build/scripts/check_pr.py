@@ -1,10 +1,24 @@
 """Read Git objects only. Run this program from the trusted base revision."""
 import sys
 from pathlib import Path
-from stage import BASE, folder, git, snapshot, transition, require
+from continuity import CATALOG, validate
+from stage import BOARD_HOLDS, paused_projects, BASE, folder, git, snapshot, transition, require
 
 
 def check(base,head):
+    def blob(path):
+        mode = git('ls-tree','-z',head,'--',path)
+        require(mode.startswith((b'100644 blob ',b'100755 blob ')), '缺少普通文件 '+path)
+        return git('show',head+':'+path)
+    if git('ls-tree',base,'--',CATALOG):
+        entries = validate(blob(CATALOG), blob)
+        print('可供复核的改进', len(entries))
+    holds = set()
+    for rev in (base,head):
+        if git('ls-tree',rev,'--',BOARD_HOLDS):
+            holds.update(paused_projects(git('show',rev+':'+BOARD_HOLDS)))
+        elif rev == head:
+            raise ValueError('缺少暂停清单')
     names=git("diff","--no-renames","--name-only","-z",base,head,"--",BASE).decode().split("\0")
     projects=set()
     for name in filter(None,names):
@@ -19,7 +33,10 @@ def check(base,head):
         old=snapshot(project,base)
         new=snapshot(project,head)
         require(new,"整项删除须另行处理")
-        print(project, "已核对阶段", transition(old,new))
+        import verified, stage
+        if not verified.is_current(new) and old.get(stage.STATE)!=new.get(stage.STATE):
+            require(len(stage.progress(new))<len(stage.progress(old)),'新验收必须采用 6.0 证据')
+        print(project, "已核对阶段", transition(old,new,stage.paused(project.name,holds)))
     print("Checked projects:",len(projects))
 
 
