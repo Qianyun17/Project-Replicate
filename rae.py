@@ -728,7 +728,10 @@ def prepare(p, f, records):
                     "# "
                     + p.name
                     + "\n"
-                    + "".join("## " + k + "\n待填写\n" for k in fields),
+                    + "".join(
+                        "## " + k + "\n" + (continuity.report_prompt(k) if name == s.REPORT else "待填写") + "\n"
+                        for k in fields
+                    ),
                 )
 
 
@@ -784,7 +787,8 @@ RECOVERY_REVIEW = (
 
 TEMPLATE_DESIGN = "第三卡逐项对照第二卡模板与版本。改选时在方案的选型、取舍和测试位置中注明变更、原因和验证办法，保留原声明。"
 TEMPLATE_REVIEW = ("第七卡复盘逐项对照二卡声明、三卡改选与实际组件、版本、实现位置及使用证据。"
-                   "另列二卡后用户人工增量和依据，中控操作分列。缺证写待核，已锁卡不回填。")
+                   "按编号列二卡后用户人工增量和依据，中控操作分列。共用须核实后分组，列明编号及例外。"
+                   "样本未见调用不推断从未使用。未知写待核，不填零。已锁卡不回填。")
 
 
 def recovery_review(files, report):
@@ -975,8 +979,6 @@ def advance(p, action, fix="", *, custody=None, status_files=None):
         ans["依赖反查"] = DEPENDENCY_REVIEW
     if n == 3:
         ans["模板复核"] = TEMPLATE_DESIGN
-    if n in (7, 8):
-        ans["模板复核"] = TEMPLATE_REVIEW
     if n in (3, 5):
         recovery_review(f, ans)
     out = guide(f, records, ans, p.name)
@@ -1065,6 +1067,8 @@ def guide(f, records, ans, name):
             action = "next"
     if n >= 3:
         tasks = v.checklist(f, n - 1, ans)
+        if n in (7, 8):
+            details["模板复核"] = TEMPLATE_REVIEW + " 功能编号 " + "、".join(tasks)
         if "差异" in details:
             for label, fields in details["差异"].items():
                 for field in fields:

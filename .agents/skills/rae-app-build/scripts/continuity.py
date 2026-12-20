@@ -94,6 +94,14 @@ def brief(root):
             print(key, json.dumps(item, ensure_ascii=False, sort_keys=True))
 
 
+def report_prompt(heading):
+    if heading == '采用与排除依据':
+        return '待填写：按功能编号列实际组件、版本、位置和样本证据。共用须核实，列出例外。'
+    if heading == '失败与人工原因':
+        return '待填写：按功能编号列二卡后用户人工增量及依据，中控另列，未知不填零。'
+    return '待填写'
+
+
 def review(name, prepare=False):
     p = folder(name)
     rows = read(p/DATA)
@@ -106,7 +114,7 @@ def review(name, prepare=False):
     safe(path)
     if prepare and not path.exists():
         with path.open('x', encoding='utf8') as f:
-            f.write('# 流程复盘\n'+''.join(f'\n## {h}\n\n待填写\n' for h in FIELDS))
+            f.write('# 流程复盘\n'+''.join(f'\n## {h}\n\n{report_prompt(h)}\n' for h in FIELDS))
     print(path.read_text(encoding='utf8') if path.exists() else '尚未建立流程复盘')
     print('请独立复核记录、原始证据与未解决事项。输出不代表审核通过。')
 
