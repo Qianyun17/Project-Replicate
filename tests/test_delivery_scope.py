@@ -165,6 +165,94 @@ class DeliveryScopeTest(unittest.TestCase):
         item = dict(rows[-1], id=key, path=key + "/" + versions[-1].name, published_revisions=rows)
         self.write(directory + "index.json", json.dumps(dict(public_project="Example", issues=[item])))
 
+    def test_batch_history_and_exact_set(self):
+        import hashlib
+        base, directory, key = self.published_base()
+        self.commit()
+
+        def check(*rows):
+            return scope.inspect(self.work, "Example", base=base,
+                                 expected=dict(public_project="Example", issues=list(rows)))
+
+        def row(n, raw):
+            return dict(id=key, revision=n, sha256=hashlib.sha256(raw).hexdigest())
+
+        old = row(1, b"first")
+        nxt = row(6, b"next")
+        self.assertEqual(check()["expected_checked"], 0)
+        self.assertEqual(check(old)["expected_checked"], 1)
+        with self.assertRaises(ValueError):
+            check(nxt)
+        self.write(directory + key + "/6.md", "next")
+        self.reindex(directory, key)
+        self.commit()
+        self.assertEqual(check(old, nxt)["expected_checked"], 2)
+        self.assertEqual(check(nxt)["expected_checked"], 1)
+        with self.assertRaises(ValueError):
+            check()
+        with self.assertRaises(ValueError):
+            check(nxt, row(1, b"not first"))
+        with self.assertRaises(ValueError):
+            check(nxt, nxt)
+        with self.assertRaises(ValueError):
+            check(row(6, b"next\n"))
+        self.write(directory + key + "/6.md", "replacement")
+        self.reindex(directory, key)
+        self.commit()
+        with self.assertRaises(ValueError):
+            check(nxt)
+
+    def test_batch_cli_and_index(self):
+        import hashlib
+        import json
+        import sys
+        key = "I-0123456789ab"
+        directory = "05 问题与改进/复刻问题/Example/"
+        self.write("04 复刻项目总站/Example/test", "ok")
+        self.commit()
+
+        def run(expected, code):
+            args = [sys.executable, "-B", "-X", "utf8", SOURCE, self.work, "Example"]
+            if expected is not None:
+                args.extend(["--expected-public", "-"])
+            result = subprocess.run(args, input=expected, capture_output=True, env=self.env)
+            self.assertEqual(result.returncode, code, result.stderr)
+            self.assertNotIn(b"DO_NOT_ECHO", result.stdout + result.stderr)
+            return result.stdout.decode()
+
+        self.assertIn("完整性未核", run(None, 0))
+        manifest = dict(public_project="Example", issues=[])
+        self.assertIn("已核本批", run(json.dumps(manifest).encode(), 0))
+        for bad in (b"", b"null", b"DO_NOT_ECHO", b"\xff", b'{"issues":[],"issues":[],"public_project":"Example"}'):
+            run(bad, 1)
+        issue = dict(id=key, revision=2, sha256=hashlib.sha256(b"ok").hexdigest())
+        manifest["issues"].append(issue)
+        payload = json.dumps(manifest).encode()
+        run(payload, 1)
+        self.write(directory + key + "/2.md", "ok")
+        self.reindex(directory, key)
+        self.commit()
+        run(payload, 0)
+        for invalid in (None, dict(manifest, public_project="Other"), dict(manifest, extra=True),
+                        *[dict(manifest, issues=[dict(issue, **change)]) for change in
+                          (dict(revision=True), dict(revision=0), dict(id="../"), dict(sha256=""), dict(extra=True))]):
+            with self.assertRaises(ValueError):
+                scope.inspect(self.work, "Example", expected=invalid)
+        path = directory + "index.json"
+        self.write(path, '{"public_project":"DO_NOT_ECHO",' + (self.work / path).read_text()[1:])
+        self.commit()
+        run(payload, 1)
+
+    def test_batch_rejects_same_blob_as_link(self):
+        base, directory, key = self.published_base()
+        self.commit()
+        name = directory + key + "/1.md"
+        oid = self.git_run("git", "rev-parse", "HEAD:" + name).decode().strip()
+        self.git_run("git", "update-index", "--cacheinfo", "120000", oid, name)
+        self.git_run("git", "commit", "-m", "link mode only")
+        with self.assertRaisesRegex(ValueError, "链接"):
+            scope.inspect(self.work, "Example", base=base, expected=dict(public_project="Example", issues=[]))
+
     def test_reject_reindexed_rewrite_and_removal(self):
         base, directory, key = self.published_base()
         name = directory + key + "/1.md"
