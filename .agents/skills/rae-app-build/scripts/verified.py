@@ -375,7 +375,7 @@ def template(n, files):
                     if target(files)["恢复核验"] in (2, 3):
                         r["样本"]["异常恢复"].update(观察对象="", 判据="", 动作事件="")
                     recovery = r["样本"]["异常恢复"]
-                    if target(files)["恢复核验"] == 3 and kind(files) == "网页":
+                    if target(files)["恢复核验"] == 3 and kind(files) in ("网页", "命令行"):
                         recovery.update(输入="待核", 预期="待核", 恢复操作="", 恢复输入="", 恢复条件="",
                                         前置="", 触发后="", 共用=[])
                     else:
