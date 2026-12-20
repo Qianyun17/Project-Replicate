@@ -60,6 +60,10 @@ def packet(rows, groups):
         '各自冻结后向中控独立交回逐件原字节 SHA256，有拼接摘要另报确切顺序。'
         '不得互看答案、代填、派单或签收。异常恢复经中控另核无触发时才可按不适用办理。'
     )
+    if any(row['case'] == '异常恢复' for row in rows):
+        common += ('恢复须留原任务受阻、同一实例纠正后解除、略去纠正的对照。'
+                   '正常边界、退出重开或仅继续处理下一条均不算恢复。'
+                   '与原锁或独审意见冲突时退回该动作，不能直接改判不适用。')
     if groups:
         common += ('组样行号：' + '、'.join(groups) + '（从1起，仅这些行）。按输入矩阵逐行取 trace 数组，'
                    '每行 id、argv、started、ended、pid、stdout、stderr、code，双流为小写十六进制，'

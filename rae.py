@@ -749,7 +749,7 @@ def display_runs(files, n):
 DISPATCH_GUIDE = (
     "受托主控核原委托、账头、停撤、实际依赖与两角色候命后，优先用 controller.run 办 prepare 并回读。"
     "仅双方均未发且获准时取 packet，逐方核实占位、发送并回读原生回合，已发或不明不重发。"
-    "按清单 collect，重开 status 核累计。详见全流程执行「逐项派收」。"
+    "收件先核恢复是否解决原任务，冲突退该动作，其余按清单 collect，重开 status 核累计。详见全流程执行「逐项派收」。"
 )
 
 
@@ -773,6 +773,25 @@ DEPENDENCY_REVIEW = (
     "不调序、不占位、不改旧锁。停撤先核，缺可信方不自派自签，条件未齐可按授权走整批。"
     "正式开发后逐样本核实际调用。漏项先退修，重审复验前不沿用受影响结论。"
 )
+
+
+RECOVERY_REVIEW = (
+    "正常边界不算异常。退出后另启只证重开，出错后仅能处理下一条只证继续处理。"
+    "逐项核原任务如何受阻、同一实例如何纠正并解除原故障、略去纠正有何不同。"
+    "不凭退出码、历史诊断或第三次正常输出判恢复。缺证列待核。"
+)
+
+
+def recovery_review(files, report):
+    if v.kind(files) != "命令行" or v.target(files).get("恢复核验") != 3:
+        return
+    features = v.read(files, v.card(2))["功能"]
+    review = dict(审阅=RECOVERY_REVIEW + "设计和独审记依据与异议，未核清不签该动作。",
+                  已登记=[], 待核=[])
+    for key, feature in features.items():
+        pending = feature["样本"]["异常恢复"].get("依据等级", "待核") == "待核"
+        review["待核" if pending else "已登记"].append(key)
+    report["恢复反查"] = review
 
 
 def entry_references(task, rows):
@@ -949,6 +968,8 @@ def advance(p, action, fix="", *, custody=None, status_files=None):
                          "单独 run 项目 --feature 功能编号。符合条件立即分项派收，不代替第五至七阶段全量回归。" + DISPATCH_GUIDE)
     if n in (3, 5) and v.target(f).get("实现位置核验") == 1:
         ans["依赖反查"] = DEPENDENCY_REVIEW
+    if n in (3, 5):
+        recovery_review(f, ans)
     out = guide(f, records, ans, p.name)
     return intake.handoff(Path.cwd(), p.name, f, out, custody), ok
 
@@ -975,6 +996,8 @@ def guide(f, records, ans, name):
                             "相同触发输入共用填全部相关 F 编号，独用填 []。无可比依据或事件时输入、预期、依据等级填待核，"
                             "依据写原因并填恢复条件，正常和重开继续。脚本对照不能证明业务恢复。"
                             "补证保留原依据，另起一行追加实测出处后再改等级。重新审核并全量回归。")
+        if v.kind(f) == "命令行":
+            details["异常核对"] = RECOVERY_REVIEW + details["异常核对"]
     if n == 2 and v.target(f).get("恢复核验") == 2:
         details["异常核对"] = ("异常恢复的输入填异常触发，填观察对象、判据（同一对象是否符合第1卡预期）、动作事件（可从真实调用观察到的一个处理事件名）。"
                             "前置、触发后只填满足或不满足。拒绝、取消后可保持满足。恢复操作、恢复输入、预期沿用第1卡。"
@@ -1226,6 +1249,7 @@ def main(*, read_custody=None):
                             核验="仅供本地定位。由未参与设计和实现的独立 Codex 审阅同版方案，主控核实原始回执并裁决。其他厂商审核可选，未接通时记录原因并继续可办事项。裁决通过后才能验证技术。")
             if not intake.withdrawal(files):
                 task = v.target(files)
+                recovery_review(files, report)
                 if task.get("实现位置核验") == 1:
                     report["依赖反查"] = DEPENDENCY_REVIEW
                     refs = entry_references(task, plan["方案"])
