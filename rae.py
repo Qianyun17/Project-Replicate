@@ -1094,6 +1094,14 @@ def advance(p, action, fix="", *, custody=None, status_files=None):
     if n == 3:
         ans["模板复核"] = TEMPLATE_DESIGN
     out = guide(f, records, ans, p.name)
+    if n == 6 and out["有效阶段"] == 5 and action in ("run", "next"):
+        out["下一步"] = (
+            "按功能号和动作先核原委托、在办、回件与停撤。已派或不明不重派。"
+            "仅受托主控对已核未派且获准的缺项确认双角色候命，先预锁再派。"
+            "条件不足按本单逐项请受托主控核实并回传可办范围。"
+            "无可信来源留待核，并行继续已授权无冲突步骤。"
+            + out["下一步"]
+        )
     return intake.handoff(Path.cwd(), p.name, f, out, custody), ok
 
 
