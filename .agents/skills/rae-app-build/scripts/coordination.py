@@ -43,7 +43,7 @@ def metric_line(rows, stats=None):
     return metrics(rows)
 
 
-def metrics(rows, *, pending=()):
+def metrics(rows, *, pending=(), declared=False):
     n = len(rows)
     if not n:
         return "模板化目标 ≥90% · 暂无功能，未统计"
@@ -51,6 +51,11 @@ def metrics(rows, *, pending=()):
     gap = max(0, (9*n+9)//10 - hits)
     counts = [r.get("人工次数") for r in rows.values()]
     human = "人工次数未记全" if None in counts else f"每十项人工 {10*sum(counts)/n:.1f} 次"
+    if declared:
+        human = "二卡登记 · " + human
+        if pending:
+            return f"按声明计入 {hits}/{n} · 待核 {'、'.join(sorted(pending))} · {human}"
+        return f"按声明计入 {hits}/{n}（{100*hits/n:.2f}%） · 声明距 90% 差 {gap} 项 · {human}"
     if pending:
         return f"按记录模板化已确认 {hits}/{n} · 待核 {'、'.join(sorted(pending))} · {human}"
     return f"按记录模板化 {hits}/{n}（{100*hits/n:.2f}%） · 距 90% 差 {gap} 项 · {human}"
@@ -88,7 +93,8 @@ def views(rows, stats=None):
         template = row["方式"] in ("配置", "复用")
         reason = row.get("改进")
         if template and stats is not None and ("未统计" in stats or key in stats["待核"]):
-            reason = "待核 · 先核验收依据、模板版本及人工记录" + (" · " + reason if reason else "")
+            why = stats.get("待核原因", {}).get(key, "先核验收依据、模板版本及人工记录")
+            reason = "待核 · " + why + (" · " + reason if reason else "")
         elif not reason:
             reason = "核对模块与实测记录" if template else "评估可复用部分"
             if template and stats is not None and count:
