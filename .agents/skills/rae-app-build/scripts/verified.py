@@ -701,30 +701,34 @@ def interface_entry(files, n):
     return item["入口文件"] if page == DOM else page
 
 
+def development_expected(files):
+    outputs = {}
+    for key, row in read(files, card(2))["功能"].items():
+        outputs[key] = {kind: row["样本"][kind]["预期"] for kind in CASES}
+        if triggers(files):
+            outputs[key]["正常"] = {row["样本"]["正常"]["触发"]: outputs[key]["正常"]}
+        if target(files).get("恢复核验"):
+            case = row["样本"]["异常恢复"]
+            if case["依据等级"] == "待核":
+                del outputs[key]["异常恢复"]
+            elif target(files)["恢复核验"] == 3:
+                obj = case["观察对象"]
+                outputs[key]["异常恢复"] = dict(前置={obj: case["前置"]}, 触发后={obj: case["触发后"]},
+                    恢复后={obj: case["预期"]}, 事件=[case["动作事件"]])
+            elif target(files)["恢复核验"] == 2:
+                outputs[key]["异常恢复"] = dict(前置=case["前置"], 触发后=case["触发后"],
+                    恢复后="满足", 实得=case["预期"], 事件=[case["动作事件"]])
+            else:
+                outputs[key]["异常恢复"] = dict(前置=case["前置"], 触发后=case["触发后"], 恢复后=case["预期"])
+    return outputs
+
+
 def expected(files, n):
     a = read(files, card(n))
     if n == 4:
         return {k: v["预期"] for k, v in a["探针"].items()}
     if n == 5:
-        outputs = {}
-        for key, row in read(files, card(2))["功能"].items():
-            outputs[key] = {kind: row["样本"][kind]["预期"] for kind in CASES}
-            if triggers(files):
-                outputs[key]["正常"] = {row["样本"]["正常"]["触发"]: outputs[key]["正常"]}
-            if target(files).get("恢复核验"):
-                case = row["样本"]["异常恢复"]
-                if case["依据等级"] == "待核":
-                    del outputs[key]["异常恢复"]
-                elif target(files)["恢复核验"] == 3:
-                    obj = case["观察对象"]
-                    outputs[key]["异常恢复"] = dict(前置={obj: case["前置"]}, 触发后={obj: case["触发后"]},
-                        恢复后={obj: case["预期"]}, 事件=[case["动作事件"]])
-                elif target(files)["恢复核验"] == 2:
-                    outputs[key]["异常恢复"] = dict(前置=case["前置"], 触发后=case["触发后"],
-                        恢复后="满足", 实得=case["预期"], 事件=[case["动作事件"]])
-                else:
-                    outputs[key]["异常恢复"] = dict(前置=case["前置"], 触发后=case["触发后"], 恢复后=case["预期"])
-        return outputs
+        return development_expected(files)
     if n == 6:
         if triggers(files):
             return {k: {v["触发"]: v["预期"]} for k, v in a["新样本"].items()}

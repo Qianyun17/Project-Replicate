@@ -732,6 +732,9 @@ DEPENDENCY_REVIEW = (
     "设计者和独审各自从原样本逐样本反查正常、异常前置/触发/纠正/省略、保存重开和获准新样本的直接与间接调用。"
     "规划说明记依据、例外和待核，不披露盲样。实现位置逐行列文件并集，反查首行被谁调用。"
     "仅按已列路径同名比对，空表不证明独占，另核别名和漏项。命令行独占入口才可按条件预检，共用入口走整批。"
+    "规划说明逐项记提前预检或整批的理由。提前预检须第四已过、第五整批未过，"
+    "第五卡启动入口真实存在，驱动按 RAE_FEATURE 只返回该项并保留整批模式。"
+    "不调序、不占位、不改旧锁。停撤先核，缺可信方不自派自签，条件未齐可按授权走整批。"
     "正式开发后逐样本核实际调用。漏项先退修，重审复验前不沿用受影响结论。"
 )
 
@@ -745,6 +748,20 @@ def entry_references(task, rows):
             users.setdefault(path, []).append(key)
     return {key: [other for other in users[path] if other != key]
             for key, path in entries.items() if len(users[path]) > 1}
+
+
+def trial_choices(files, references):
+    task = v.target(files)
+    if v.kind(files) != "命令行" or task.get("恢复核验") != 3 or task.get("实现位置核验") != 1:
+        return {}
+    choices = {}
+    for key, cases in v.development_expected(files).items():
+        if key in references:
+            choices[key] = "首行共用，走整批"
+        else:
+            extra = "另做省略恢复" if "异常恢复" in cases else "恢复待核，本次不做省略对照"
+            choices[key] = "候选，核实独占且可单撤后测正常（含保存重开）和单撤首行，" + extra
+    return choices
 
 
 def advance(p, action, fix="", *, custody=None, status_files=None):
@@ -1172,7 +1189,10 @@ def main(*, read_custody=None):
                 task = v.target(files)
                 if task.get("实现位置核验") == 1:
                     report["依赖反查"] = DEPENDENCY_REVIEW
-                    report["首行被其他项列用"] = entry_references(task, plan["方案"])
+                    refs = entry_references(task, plan["方案"])
+                    report["首行被其他项列用"] = refs
+                    if len(records) < 5 and (choices := trial_choices(files, refs)):
+                        report["分项预检规划"] = choices
                 report["经验参考"] = continuity.advice(ROOT)
             print(dump(report).decode())
             return
