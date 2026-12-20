@@ -782,6 +782,11 @@ RECOVERY_REVIEW = (
 )
 
 
+TEMPLATE_DESIGN = "第三卡逐项对照第二卡模板与版本。改选时在方案的选型、取舍和测试位置中注明变更、原因和验证办法，保留原声明。"
+TEMPLATE_REVIEW = ("第七卡复盘逐项对照二卡声明、三卡改选与实际组件、版本、实现位置及使用证据。"
+                   "另列二卡后用户人工增量和依据，中控操作分列。缺证写待核，已锁卡不回填。")
+
+
 def recovery_review(files, report):
     if v.kind(files) != "命令行" or v.target(files).get("恢复核验") != 3:
         return
@@ -968,6 +973,10 @@ def advance(p, action, fix="", *, custody=None, status_files=None):
                          "单独 run 项目 --feature 功能编号。符合条件立即分项派收，不代替第五至七阶段全量回归。" + DISPATCH_GUIDE)
     if n in (3, 5) and v.target(f).get("实现位置核验") == 1:
         ans["依赖反查"] = DEPENDENCY_REVIEW
+    if n == 3:
+        ans["模板复核"] = TEMPLATE_DESIGN
+    if n in (7, 8):
+        ans["模板复核"] = TEMPLATE_REVIEW
     if n in (3, 5):
         recovery_review(f, ans)
     out = guide(f, records, ans, p.name)
@@ -984,7 +993,7 @@ def guide(f, records, ans, name):
     details = {}
     step = ans["下一步"]
     if n == 2:
-        details["模板登记"] = "复用或配置时，在第二卡相应功能下登记模板、模板版本（固定版本或提交号）、人工次数（整数）。待办写入人工字段，未知次数省略，不填零。"
+        details["模板登记"] = "第二卡逐项登记截至本卡的用户人工次数（整数），未知省略，不填零。待办写入人工字段。复用或配置另记模板和模板版本（固定版本或提交号）。"
     if n == 2 and v.target(f).get("恢复核验") == 1:
         details["异常核对"] = ("异常恢复填前置（状态读数）、输入（异常触发）、触发后读数，再按第1卡行为、输入、预期填恢复操作、恢复输入、预期。"
                               "同一前置和触发后读数的各项共用填全部相关 F 编号数组，独用填 []。逐项断言恢复结果。"
@@ -1249,6 +1258,7 @@ def main(*, read_custody=None):
                             核验="仅供本地定位。由未参与设计和实现的独立 Codex 审阅同版方案，主控核实原始回执并裁决。其他厂商审核可选，未接通时记录原因并继续可办事项。裁决通过后才能验证技术。")
             if not intake.withdrawal(files):
                 task = v.target(files)
+                report["模板复核"] = TEMPLATE_DESIGN
                 recovery_review(files, report)
                 if task.get("实现位置核验") == 1:
                     report["依赖反查"] = DEPENDENCY_REVIEW

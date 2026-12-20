@@ -1188,47 +1188,61 @@ def template_stats(files, report):
     two = read(files, card(2))
     declarations = two["功能"]
     excluded = two.get("排除", {}).keys() - rows.keys()
-    gaps = (set(report["原版未覆盖"]) - excluded) | set(report["界面未覆盖"])
+    reasons = {}
+
+    def note(keys, reason):
+        for key in keys:
+            reasons.setdefault(key, []).append(reason)
+
+    note(set(report["原版未覆盖"]) - excluded, "原版未覆盖")
+    note(report["界面未覆盖"], "界面未覆盖")
     recovery = report.get("异常恢复核对", {})
     for field in ("待核", "业务待核", "省略恢复仍未区分"):
-        gaps.update(recovery.get(field, ()))
+        note(recovery.get(field, ()), "异常恢复" + field)
     for item in report["范围待核"]:
         affected = {k for k, r in declarations.items() if r["入口"] == item.get("入口")}
         if not affected:
             return {"未统计": "范围待核，无法定位具体功能"}
-        gaps.update(affected)
-    if gaps - rows.keys():
+        note(affected, "范围待核")
+    if reasons.keys() - rows.keys():
         return {"未统计": "未覆盖范围无法定位到功能"}
 
-    hits, pending = [], []
+    hits, pending = [], {}
     for key, row in rows.items():
         if row["方式"] not in ("复用", "配置"):
             continue
         entry = declarations[key]
         count = entry.get("人工次数")
-        if key in gaps or type(count) is not int or entry.get("人工", "") != "" or row["人工"]:
-            pending.append(key)
+        if type(count) is not int:
+            note([key], "人工次数未核")
+        if entry.get("人工", "") != "" or row["人工"]:
+            note([key], "人工待办未清")
+        if key not in reasons and count != 0:
             continue
-        if count != 0:
-            continue
-        try:
-            strings(entry, ["模板", "模板版本"])
-        except ValueError:
-            pending.append(key)
+        for field in ("模板", "模板版本"):
+            try:
+                strings(entry, [field])
+            except ValueError:
+                note([key], field + "缺失或占位")
+                continue
+            value = entry[field].strip()
+            if (not any(c.isalnum() for c in value)
+                    or re.match(r"待核|待填|未填|未验证|未确定|未知|占位|待定|待补|待确认|待验证", value)
+                    or value.casefold() in {"n/a", "none", "null", "unknown", "tbd", "todo", "fixme"}):
+                note([key], field + "缺失或占位")
+            elif field == "模板版本" and value.casefold() in {
+                    "head", "latest", "main", "master", "develop", "当前版本", "当前", "最新版", "最新"}:
+                note([key], "模板版本未固定")
+        if key in reasons:
+            pending[key] = "、".join(dict.fromkeys(reasons[key]))
             continue
         name, version = (entry[f].strip() for f in ("模板", "模板版本"))
-        if any(not any(c.isalnum() for c in x) or
-               re.match(r"待核|待填|未填|未验证|未确定|未知|占位|待定|待补|待确认|待验证", x)
-               or x.casefold() in {"n/a", "none", "null", "unknown", "tbd", "todo", "fixme"}
-               for x in (name, version)) or version.casefold() in {
-                   "head", "latest", "main", "master", "develop", "当前版本", "当前", "最新版", "最新"}:
-            pending.append(key)
-            continue
         row.update(模板=name, 模板版本=version)
         if reusable(row):
             hits.append(key)
-    return {"口径": "按第二卡声明和程序验收统计，限明确零次人工。比例是有据下限，待核项仍在分母。独审另列。",
-            "计入": sorted(hits), "待核": sorted(pending), "总数": len(rows), "统计": metrics(rows, pending=pending)}
+    return {"口径": "按第二卡声明和程序验收统计，限登记零次人工。待核项仍在分母。声明比例不证明实际采用，也不能作为实际采用率的下限，后续人工增量与独审另核。",
+            "计入": sorted(hits), "待核": sorted(pending), "待核原因": pending,
+            "总数": len(rows), "统计": metrics(rows, pending=pending, declared=True)}
 
 
 def verdict(files):
