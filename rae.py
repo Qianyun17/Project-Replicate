@@ -743,6 +743,12 @@ def advance(p, action, fix="", *, custody=None, status_files=None):
         except (TypeError, ValueError, KeyError, IndexError, AttributeError):
             pass  # judge returns the exact missing requirement below
         else:
+            if n == 2:
+                import correction
+                conflicts = correction.exit_pairs(f)
+                s.require(not conflicts, '、'.join(conflicts) +
+                          ' 的非零 process_exit 不能直接登记为同实例恢复。核实是否同一进程，另启不是恢复。'
+                          '缺同实例证据将异常恢复输入、预期、依据等级列待核并填依据和恢复条件。')
             write(p / v.review(n), v.approval(f, n, stamp))
             f = s.snapshot(p)
             records, reason = v.judge(f)

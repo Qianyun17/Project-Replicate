@@ -76,13 +76,62 @@ def preview(files, observations, *, current_grant):
     return dict(范围="仅内存预览，原锁不变，不授权推进", 前像=before, 变动=changes, 拟审摘要=prior)
 
 
-def cli_successor(files, observations, *, current_grant):
+def exit_pairs(files):
+    """Identify a conflicting recovery declaration, not a finding of non-applicability."""
+    if v.kind(files) != '命令行':
+        return {}
+    pairs = {}
+    for key, feature in v.read(files, v.card(2))['功能'].items():
+        sample = feature['样本']['异常恢复']
+        event = sample.get('动作事件')
+        if sample.get('依据等级') != '实测' or not isinstance(event, str) or event.strip() != 'process_exit':
+            continue
+        try:
+            args = json.loads(sample['输入'])
+            result = json.loads(sample.get('触发后', ''))
+        except (TypeError, ValueError):
+            continue
+        if (isinstance(args, list) and all(isinstance(a, str) for a in args)
+                and isinstance(result, list) and len(result) == 3
+                and all(isinstance(x, str) for x in result[:2])
+                and type(result[2]) is int and result[2] != 0):
+            pairs[key] = (args, result)
+    return pairs
+
+
+def _check_exit_evidence(files, features, observations):
+    pairs = exit_pairs(files)
+    s.require(set(pairs) == set(observations), '须逐项核实本次所有异常退出')
+    pids, traces = set(), set()
+    for key, (args, _) in pairs.items():
+        sample = features[key]['样本']['异常恢复']
+        group = {k for k, (argv, _) in pairs.items() if argv == args}
+        s.require(set(sample.get('共用', [])) == (group if len(group) > 1 else set()),
+                  '同一参数的共用范围不符')
+        proof = observations[key]
+        s.require(proof.get('files') == {} and proof.get('stdin') == ''
+                  and proof.get('event') == sample['动作事件']
+                  and proof.get('pid') not in pids and proof.get('trace_sha256') not in traces,
+                  '须核无文件、未写入标准输入及逐项独立进程和原件')
+        pids.add(proof['pid'])
+        traces.add(proof['trace_sha256'])
+        s.require(sample.get('原版读回') == [{sample['观察对象']: sample[field]}
+                  for field in ('前置', '触发后', '预期')], '三段原版读回与旧卡不符')
+    return pairs
+
+
+def cli_successor(files, observations, *, current_grant, argv_only=False):
     """Return three draft files only. Host retains the frozen source, approvals and
     failed runs, verifies native actors, original identity and full raw traces, and
     supplies a one-task grant. Never install this draft over an existing project.
     """
     before = s.digest(files)
-    pin = s.digest([before, observations])
+    s.require(type(argv_only) is bool, '须明确输入格式')
+
+    def binding(snapshot):
+        return s.digest((['cli-exit-argv-v1'] if argv_only else []) + [snapshot, observations])
+
+    pin = binding(before)
     s.require(current_grant() == pin, '须核本次纠错授权和独立原版实测')
     s.require(not s.held(files) and not intake.withdrawal(files), '先核停撤')
     records = v.validate(files)
@@ -110,17 +159,21 @@ def cli_successor(files, observations, *, current_grant):
     expected = v.expected(files, 5)
     s.require(isinstance(observations, dict) and observations and set(observations) <= set(expected),
               '缺独立触发依据或多余功能')
+    pairs = _check_exit_evidence(files, two['功能'], observations) if argv_only else {}
     changes = {}
     for key, proof in observations.items():
         feature = two['功能'][key]
         sample = feature['样本']['异常恢复']
-        trigger = json.loads(sample['输入'], object_pairs_hook=v.unique)
-        after = json.loads(sample['触发后'])
-        s.require(isinstance(trigger, list) and len(trigger) == 3 and isinstance(trigger[0], list)
-                  and all(isinstance(a, str) for a in trigger[0]) and isinstance(trigger[1], dict)
-                  and isinstance(trigger[2], str) and isinstance(after, list) and len(after) == 3
-                  and type(after[0]) is int and after[0] != 0 and all(isinstance(x, str) for x in after[1:]),
-                  '缺命令行三要素或异常退出读数')
+        if argv_only:
+            trigger, after = pairs[key]
+        else:
+            trigger = json.loads(sample['输入'], object_pairs_hook=v.unique)
+            after = json.loads(sample['触发后'])
+            s.require(isinstance(trigger, list) and len(trigger) == 3 and isinstance(trigger[0], list)
+                      and all(isinstance(a, str) for a in trigger[0]) and isinstance(trigger[1], dict)
+                      and isinstance(trigger[2], str) and isinstance(after, list) and len(after) == 3
+                      and type(after[0]) is int and after[0] != 0 and all(isinstance(x, str) for x in after[1:]),
+                      '缺命令行三要素或异常退出读数')
         s.require(proof['feature'] == key and proof['entry'] == feature['入口']
                   and proof['version'] == feature['原版版本'] and proof['source'] == feature['来源']
                   and proof['event'] == sample['动作事件'] and sample['依据等级'] == '实测'
@@ -148,6 +201,6 @@ def cli_successor(files, observations, *, current_grant):
     new = v.sample_lock(draft, 5)
     s.require(old.keys() == new.keys() and all(old[k]['基础'] == new[k]['基础'] for k in old)
               and all('恢复' in old[k] and '恢复' not in new[k] for k in changes), '基础锁或纠错范围不符')
-    s.require(current_grant() == pin == s.digest([s.digest(files), observations]), '期间发生变化')
+    s.require(current_grant() == pin == binding(s.digest(files)), '期间发生变化')
     return dict(草稿=draft, 前像=before, 变动=changes, 拟审摘要=stamp,
                 范围='仅新隔离安装同目标草稿。保留原件与旧失败，重新核一至七阶段，恢复仍待核。')
