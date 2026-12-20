@@ -163,31 +163,50 @@ def continuation(rae, rpc, *, trusted_read):
         settled = b.get('settled', {})
         require(type(settled) is dict and not {parent, current}.intersection(settled),
                 '无关窗口登记冲突')
-        expected = {parent, current}.union(settled)
+        archived = 'archived_parent' in b
+        expected = {current}.union(settled)
+        if archived:
+            saved = b['archived_parent']
+            require(type(saved) is dict and saved.get('id') == parent
+                    and all(type(saved.get(k)) is int for k in ('createdAt', 'updatedAt'))
+                    and 0 < saved['createdAt'] <= saved['updatedAt'], '原主窗归档绑定不符')
+        else:
+            expected.add(parent)
         rows, cursors = {}, set()
+
+        def collect(row, allowed):
+            key = row['id']
+            require(key in allowed and key not in rows and row['cwd'] == root
+                    and row['projectId'] == b['native_project_id'] and not row.get('parentThreadId')
+                    and not row.get('forkedFromId'), '窗口冲突，先核在办')
+            status = row['status']['type']
+            if key != current:
+                require(status in ('idle', 'notLoaded'), '窗口仍在办理或状态不明')
+            if key in settled:
+                closed = settled[key]
+                require(closed['status'] == 'completed' and closed['busy'] is False
+                        and closed['createdAt'] == row['createdAt']
+                        and closed['updatedAt'] == row['updatedAt'], '旧窗变化，重核在办')
+            rows[key] = (row['createdAt'], row['updatedAt'] if key != current else None, status)
+
+        live = args.copy()
         while True:
-            page = rpc('thread/list', args.copy())
+            page = rpc('thread/list', live.copy())
             for row in page['data']:
-                key = row['id']
-                require(key in expected and key not in rows and row['cwd'] == root
-                        and row['projectId'] == b['native_project_id'] and not row.get('parentThreadId')
-                        and not row.get('forkedFromId'), '窗口冲突，先核在办')
-                status = row['status']['type']
-                if key != current:
-                    require(status in ('idle', 'notLoaded'), '窗口仍在办理或状态不明')
-                if key in settled:
-                    closed = settled[key]
-                    require(closed['status'] == 'completed' and closed['busy'] is False
-                            and closed['createdAt'] == row['createdAt']
-                            and closed['updatedAt'] == row['updatedAt'], '旧窗变化，重核在办')
-                rows[key] = (row['createdAt'], row['updatedAt'] if key != current else None, status)
+                collect(row, expected)
             cursor = page['nextCursor']
             if cursor is None:
                 break
             require(cursor and cursor not in cursors and len(rows) < len(expected), '分页未核')
             cursors.add(cursor)
-            args['cursor'] = cursor
+            live['cursor'] = cursor
         require(set(rows) == expected, '索引未齐，先核在办')
+        if archived:
+            confirm()
+            page = rpc('thread/list', dict(args, archived=True, includedThreadIds=[parent]))
+            require(page['nextCursor'] is None and len(page['data']) == 1, '归档索引未唯一命中')
+            collect(page['data'][0], {parent})
+            require(rows[parent][:2] == (saved['createdAt'], saved['updatedAt']), '归档主窗已变化')
         return rows
 
     def terminal(rows):
@@ -199,6 +218,8 @@ def continuation(rae, rpc, *, trusted_read):
                 and thread['status']['type'] in ('idle', 'notLoaded')
                 and thread['turns'] and thread['createdAt'] == rows[parent][0],
                 '原主窗状态冲突')
+        if 'archived_parent' in b:
+            require(thread.get('updatedAt') == rows[parent][1], '归档主窗更新时间不符')
         turn = thread['turns'][-1]
         start, end = turn.get('startedAt'), turn.get('completedAt')
         require(turn['id'] == b['turn'] and turn['itemsView'] == 'full'
