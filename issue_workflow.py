@@ -3,6 +3,9 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
+import stat
+from urllib.parse import quote, urlsplit
 import sqlite3
 import time
 import uuid
@@ -115,9 +118,95 @@ def local_index(root, db=None):
     return result
 
 
-def record(root, project, title, detail, files, category='未分类', candidate_confirmation=False):
+def registered(root, name):
+    """Local classification hint only. Never authorize a project or follow its links."""
+    if name in ('体系', '未知', '未分类') or not re.fullmatch(r'[A-Za-z0-9一-鿿][ A-Za-z0-9一-鿿_-]{0,70}', name) or name.endswith(' '):
+        return False
+
+    def regular(rel):
+        p = root
+        for part in rel.parts:
+            p = p / part
+            info = p.lstat()
+            if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                raise ValueError('登记路径不可重定向')
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError('登记文件缺失')
+        return p
+
+    def unique(pairs):
+        if len(dict(pairs)) != len(pairs):
+            raise ValueError('目标字段重复')
+        return dict(pairs)
+
+    try:
+        folder = Path('04 复刻项目总站') / name
+        progress = folder / '00 项目管理/当前进度.md'
+        board = regular(Path('00 工作台/README.md')).read_text(encoding='utf8')
+        lines = [line for line in board.splitlines() if line.strip().casefold().startswith(f'- [{name.casefold()}]')]
+        if len(lines) != 1 or not lines[0].startswith(f'- [{name}](../{quote(progress.as_posix())}) · '):
+            return False
+        regular(progress)
+        if [p.name for p in (root / folder.parent).iterdir() if p.name.casefold() == name.casefold()] != [name]:
+            return False
+        target = regular(folder / '00 项目管理/执行/目标.json')
+        data = json.loads(target.read_text(encoding='utf8'), object_pairs_hook=unique)
+        if not isinstance(data, dict) or data.get('名称') != name or data.get('版本') != 6:
+            return False
+        if not all(isinstance(data.get(k), str) and data[k].strip() for k in ('请求', '链接')):
+            return False
+        url = urlsplit(data['链接'])
+        if url.scheme == 'file':
+            return not url.netloc and url.path.startswith('/')
+        return (url.scheme in ('http', 'https') and bool(url.hostname) and url.username is None
+                and url.password is None and url.port != 0)
+    except (OSError, ValueError, RecursionError):
+        return False
+
+
+def append_event(root, db, row):
+    db.execute('INSERT INTO events(issue,revision,data) VALUES(?,?,?)',
+               (row['id'], row['revision'], json.dumps(row, ensure_ascii=False)))
+    try:
+        local_index(root, db)
+    except (OSError, ValueError) as exc:
+        raise ValueError('本机索引写入失败；事件事务未提交，先用 list 查回再决定是否重试: ' + str(exc)) from exc
+
+
+def classify(root, issue, revision, category, note, files):
+    if category not in ('体系问题', '复刻问题') or not note.strip() or not files:
+        raise ValueError('补分类须说明类别、依据并附分类证据')
+    with connect(root) as db:
+        db.execute('BEGIN IMMEDIATE')
+        found = db.execute('SELECT data FROM events WHERE issue=? ORDER BY seq DESC LIMIT 1', (issue,)).fetchone()
+        old = json.loads(found[0]) if found else None
+        if not old or old['revision'] != revision:
+            raise ValueError('问题不存在或版本已变，请先查回最新记录')
+        if old.get('category', '未分类') != '未分类':
+            raise ValueError('只可补未分类的问题')
+        if category == '复刻问题' and not registered(root, old['project']):
+            raise ValueError('复刻项目登记待核')
+        if (not old['evidence'] and old['state'] != 'open') or evidence(root, old['evidence']) != old['evidence']:
+            raise ValueError('原业务证据待核')
+        proof = evidence(root, files)
+        if not proof:
+            raise ValueError('缺少分类证据')
+        outputs = (root / '05 问题与改进/.local/issue-index.json', root / '.local/issue-workflow/issues.db')
+        for name in proof.keys() | old['evidence'].keys():
+            if any(path.is_file() and (root / name).samefile(path) for path in outputs):
+                raise ValueError('分类不能以即将写入的问题库或索引为依据')
+        row = dict(old, revision=revision+1, category=category, category_evidence=proof,
+                   time=time.time_ns(), note='补分类为' + category + '，' + note.strip())
+        row.pop('progress_from', None)
+        append_event(root, db, row)
+    return row
+
+
+def record(root, project, title, detail, files, category=None, candidate_confirmation=False):
     if not all(x.strip() for x in (project, title, detail)):
         raise ValueError('项目、问题、影响与关闭条件不得为空')
+    if category is None:
+        category = '复刻问题' if registered(root, project) else '未分类'
     if category not in ('未分类', '体系问题', '复刻问题'):
         raise ValueError('问题分类无效')
     row = dict(id='I-' + uuid.uuid4().hex[:12], revision=1, project=project, title=title,
@@ -125,11 +214,7 @@ def record(root, project, title, detail, files, category='未分类', candidate_
                category=category, candidate_confirmation=bool(candidate_confirmation))
     with connect(root) as db:
         db.execute('BEGIN IMMEDIATE')
-        db.execute('INSERT INTO events(issue,revision,data) VALUES(?,?,?)', (row['id'], 1, json.dumps(row, ensure_ascii=False)))
-        try:
-            local_index(root, db)
-        except (OSError, ValueError) as exc:
-            raise ValueError('本机索引写入失败；事件事务未提交，先用 list 查回再决定是否重试: ' + str(exc)) from exc
+        append_event(root, db, row)
     return row
 
 
@@ -165,11 +250,7 @@ def transition(root, issue, revision, state, note, files, *, candidate_confirmat
         row.pop('progress_from', None)
         if progress:
             row['progress_from'] = revision
-        db.execute('INSERT INTO events(issue,revision,data) VALUES(?,?,?)', (issue, row['revision'], json.dumps(row, ensure_ascii=False)))
-        try:
-            local_index(root, db)
-        except (OSError, ValueError) as exc:
-            raise ValueError('本机索引写入失败；事件事务未提交，先用 list 查回再决定是否重试: ' + str(exc)) from exc
+        append_event(root, db, row)
     return row
 
 
@@ -182,6 +263,15 @@ def status(root, project=None):
         except (OSError, ValueError):
             row['evidence_current'] = False
         row['attention'] = row['state'] != 'closed' or not row['evidence_current']
+        if 'category_evidence' in row:
+            proof = row['category_evidence']
+            try:
+                row['category_evidence_current'] = bool(proof) and evidence(root, proof) == proof
+            except (OSError, ValueError):
+                row['category_evidence_current'] = False
+            if not row['category_evidence_current']:
+                row['attention'] = True
+                row['category'] = '分类依据待核'
     return rows
 
 
@@ -245,7 +335,6 @@ def share(root, issue, kind, summary, public_project=None):
         rows = [json.loads(x[0]) for x in db.execute('SELECT data FROM events WHERE issue=? ORDER BY revision', (issue,))]
     if not rows:
         raise ValueError('问题不存在')
-    import re
     if not re.fullmatch(r'I-[0-9a-f]{12}', issue):
         raise ValueError('问题编号格式错误')
     row = rows[-1]
@@ -373,9 +462,15 @@ def main():
     sub = p.add_subparsers(dest='command', required=True)
     sub.add_parser('setup')
     s = sub.add_parser('list'); s.add_argument('--project')
-    s = sub.add_parser('add'); s.add_argument('--project', required=True); s.add_argument('--title', required=True); s.add_argument('--detail', required=True); s.add_argument('--evidence', action='append', default=[]); s.add_argument('--category', choices=['未分类', '体系问题', '复刻问题'], default='未分类'); s.add_argument('--candidate-confirmation', action='store_true')
+    s = sub.add_parser('add'); s.add_argument('--project', required=True); s.add_argument('--title', required=True); s.add_argument('--detail', required=True); s.add_argument('--evidence', action='append', default=[]); s.add_argument('--category', choices=['未分类', '体系问题', '复刻问题']); s.add_argument('--candidate-confirmation', action='store_true')
     s = sub.add_parser('update'); s.add_argument('id'); s.add_argument('--revision', type=int, required=True); s.add_argument('--state', required=True); s.add_argument('--note', required=True); s.add_argument('--evidence', action='append', default=[])
     s.add_argument('--candidate-confirmation', action='store_true')
+    s = sub.add_parser('classify', help='仅追加未分类问题的归类依据，不改变业务状态')
+    s.add_argument('id')
+    s.add_argument('--revision', type=int, required=True)
+    s.add_argument('--category', choices=['体系问题', '复刻问题'], required=True)
+    s.add_argument('--note', required=True)
+    s.add_argument('--evidence', action='append', required=True)
     s = sub.add_parser('share'); s.add_argument('id'); s.add_argument('--kind', choices=['体系问题', '复刻问题'], required=True); s.add_argument('--summary', required=True); s.add_argument('--public-project')
     s = sub.add_parser('history'); s.add_argument('id')
     s = sub.add_parser('public-list'); s.add_argument('--public-project', required=True)
@@ -388,6 +483,7 @@ def main():
         elif a.command == 'public-list': result = public_list(ROOT, a.public_project)
         elif a.command == 'reindex': result = local_index(ROOT)
         elif a.command == 'add': result = record(ROOT, a.project, a.title, a.detail, a.evidence, a.category, a.candidate_confirmation)
+        elif a.command == 'classify': result = classify(ROOT, a.id, a.revision, a.category, a.note, a.evidence)
         elif a.command == 'update': result = transition(ROOT, a.id, a.revision, a.state, a.note, a.evidence, candidate_confirmation=a.candidate_confirmation)
         else:
             with read_db(ROOT) as db: result = [json.loads(x[0]) for x in db.execute('SELECT data FROM events WHERE issue=? ORDER BY revision', (a.id,))]
