@@ -6,21 +6,50 @@ from pathlib import Path
 import sqlite3
 import time
 import uuid
+import os
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
+    import msvcrt
 
 ROOT = Path(__file__).resolve().parent
 RULE = '02 应用复刻与开发/问题记录与续作.md'
 MARK = '<!-- RAE issue workflow v1 -->'
 
 
+class _Connection(sqlite3.Connection):
+    """One transaction per context. Release the Windows file handle even on rollback."""
+    def __exit__(self, *args):
+        try:
+            return super().__exit__(*args)
+        finally:
+            self.close()
+
+
 def connect(root):
     folder = root / '.local' / 'issue-workflow'
-    folder.resolve().relative_to(root.resolve())
-    if folder.is_symlink() or (root / '.local').is_symlink() or (folder / 'issues.db').is_symlink():
+    base = root.resolve(strict=True)
+    # Windows may retain a device prefix when a missing component appears mid-resolve.
+    for part in (folder.parent, folder):
+        if part.is_symlink():
+            raise ValueError('记录路径为符号链接，保留现场并核对')
+        part.mkdir(exist_ok=True)
+        part.resolve(strict=True).relative_to(base)
+    if (folder / 'issues.db').is_symlink():
         raise ValueError('记录路径为符号链接，保留现场并核对')
-    folder.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(folder / 'issues.db', timeout=10)
+    db = sqlite3.connect(folder / 'issues.db', timeout=10, factory=_Connection)
     db.execute('CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY, issue TEXT, revision INTEGER, data TEXT, UNIQUE(issue,revision))')
     return db
+
+
+def read_db(root):
+    path = root / '.local/issue-workflow/issues.db'
+    if (root / '.local').is_symlink() or path.parent.is_symlink() or path.is_symlink():
+        raise ValueError('记录路径为符号链接')
+    if not path.is_file():
+        raise ValueError('本机问题库不存在，状态未知；由 setup 初始化')
+    return sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=10, factory=_Connection)
 
 
 def evidence(root, names):
@@ -38,21 +67,73 @@ def evidence(root, names):
 
 
 def latest(db, project=None):
-    rows = db.execute('SELECT data FROM events WHERE seq IN (SELECT MAX(seq) FROM events GROUP BY issue) ORDER BY seq').fetchall()
-    return [r for (raw,) in rows if (r := json.loads(raw)) and (project is None or r['project'] == project)]
+    if project is None:
+        rows = db.execute('SELECT e.data FROM events e JOIN (SELECT issue, MIN(seq) first_seq, MAX(seq) last_seq FROM events GROUP BY issue) m ON e.seq=m.last_seq ORDER BY m.first_seq').fetchall()
+    else:
+        rows = db.execute("SELECT e.data FROM events e JOIN (SELECT issue, MIN(seq) first_seq, MAX(seq) last_seq FROM events WHERE json_extract(data,'$.project')=? GROUP BY issue) m ON e.seq=m.last_seq ORDER BY m.first_seq", (project,)).fetchall()
+    return [json.loads(raw) for (raw,) in rows]
 
 
-def record(root, project, title, detail, files):
+def _write_json(path, value):
+    if path.is_symlink() or path.parent.is_symlink():
+        raise ValueError('索引路径为符号链接')
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + '.' + uuid.uuid4().hex + '.tmp')
+    try:
+        with tmp.open('x', encoding='utf8', newline='\n') as handle:
+            json.dump(value, handle, ensure_ascii=False, indent=2)
+            handle.write('\n')
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def local_index(root, db=None):
+    """Rebuild the ignored, local-only index from committed events."""
+    folder = root / '05 问题与改进' / '.local'
+    if (root / '05 问题与改进').is_symlink() or folder.is_symlink():
+        raise ValueError('本机索引目录为符号链接')
+    if db is None:
+        with connect(root) as owned:
+            owned.execute('BEGIN IMMEDIATE')
+            result = local_index(root, owned)
+        return result
+    rows = [json.loads(raw) for (raw,) in db.execute('SELECT data FROM events ORDER BY seq')]
+    groups = {}
+    for row in rows:
+        key = row['project']
+        entry = groups.setdefault(key, {}).setdefault(row['id'], {'id': row['id'], 'revisions': []})
+        entry['revisions'].append({'revision': row['revision'], 'state': row['state'], 'note': row['note']})
+        entry['state'] = row['state']
+        entry['revision'] = row['revision']
+        entry['category'] = row.get('category', '未分类')
+        entry['candidate_confirmation'] = row.get('candidate_confirmation', False)
+    result = {'local_only': True, 'projects': {k: list(v.values()) for k, v in groups.items()}}
+    _write_json(folder / 'issue-index.json', result)
+    return result
+
+
+def record(root, project, title, detail, files, category='未分类', candidate_confirmation=False):
     if not all(x.strip() for x in (project, title, detail)):
         raise ValueError('项目、问题、影响与关闭条件不得为空')
+    if category not in ('未分类', '体系问题', '复刻问题'):
+        raise ValueError('问题分类无效')
     row = dict(id='I-' + uuid.uuid4().hex[:12], revision=1, project=project, title=title,
-               detail=detail, state='open', note='发现', evidence=evidence(root, files), time=time.time_ns())
+               detail=detail, state='open', note='发现', evidence=evidence(root, files), time=time.time_ns(),
+               category=category, candidate_confirmation=bool(candidate_confirmation))
     with connect(root) as db:
+        db.execute('BEGIN IMMEDIATE')
         db.execute('INSERT INTO events(issue,revision,data) VALUES(?,?,?)', (row['id'], 1, json.dumps(row, ensure_ascii=False)))
+        try:
+            local_index(root, db)
+        except (OSError, ValueError) as exc:
+            raise ValueError('本机索引写入失败；事件事务未提交，先用 list 查回再决定是否重试: ' + str(exc)) from exc
     return row
 
 
-def transition(root, issue, revision, state, note, files):
+def transition(root, issue, revision, state, note, files, *, candidate_confirmation=False):
     if state not in ('open', 'fixed', 'verified', 'closed') or not note.strip():
         raise ValueError('需要有效状态和处理/复验说明')
     with connect(root) as db:
@@ -64,9 +145,14 @@ def transition(root, issue, revision, state, note, files):
         if old['revision'] != revision:
             raise ValueError('版本已变，请先查回最新记录')
         allowed = {'open': {'fixed'}, 'fixed': {'verified', 'open'}, 'verified': {'closed', 'open'}, 'closed': {'open'}}
-        if state not in allowed[old['state']]:
+        progress = old['state'] == state == 'open'
+        if not progress and state not in allowed[old['state']]:
             raise ValueError('须按发现→修复→复验→关闭顺序；失败可重开')
         proof = evidence(root, files)
+        if candidate_confirmation and (state == 'closed' or not proof):
+            raise ValueError('后补经验须在未结、修复或复验时提供本次证据')
+        if progress and not proof:
+            raise ValueError('未结进度必须附本次实际文件证据')
         if state in ('fixed', 'verified') and not proof:
             raise ValueError('修复与复验必须附实际文件证据')
         if state == 'closed':
@@ -74,12 +160,21 @@ def transition(root, issue, revision, state, note, files):
                 raise ValueError('复验证据已变，必须重开并重新复验')
             proof = old['evidence']
         row = {**old, 'revision': revision + 1, 'state': state, 'note': note, 'evidence': proof, 'time': time.time_ns()}
+        if candidate_confirmation:
+            row['candidate_confirmation'] = True
+        row.pop('progress_from', None)
+        if progress:
+            row['progress_from'] = revision
         db.execute('INSERT INTO events(issue,revision,data) VALUES(?,?,?)', (issue, row['revision'], json.dumps(row, ensure_ascii=False)))
+        try:
+            local_index(root, db)
+        except (OSError, ValueError) as exc:
+            raise ValueError('本机索引写入失败；事件事务未提交，先用 list 查回再决定是否重试: ' + str(exc)) from exc
     return row
 
 
 def status(root, project=None):
-    with connect(root) as db:
+    with read_db(root) as db:
         rows = latest(db, project)
     for row in rows:
         try:
@@ -146,7 +241,7 @@ def share(root, issue, kind, summary, public_project=None):
             raise ValueError('复刻问题需要明确的单层公开项目名；不从本机项目名自动推断')
     elif public_project is not None:
         raise ValueError('体系问题不使用公开项目名')
-    with connect(root) as db:
+    with read_db(root) as db:
         rows = [json.loads(x[0]) for x in db.execute('SELECT data FROM events WHERE issue=? ORDER BY revision', (issue,))]
     if not rows:
         raise ValueError('问题不存在')
@@ -168,9 +263,109 @@ def share(root, issue, kind, summary, public_project=None):
         if path.is_symlink() or path.read_text(encoding='utf8') != text:
             raise ValueError('公开快照已有不同内容，保留旧件；追加本机处理记录后发布新版本')
     else:
-        with path.open('x', encoding='utf8') as handle:
+        with path.open('x', encoding='utf8', newline='\n') as handle:
             handle.write(text)
+    if kind == '复刻问题':
+        public_index = project_folder / 'index.json'
+        if public_index.is_symlink():
+            raise ValueError('公开索引为符号链接')
+        lock = root / '.local/issue-workflow/public-index.lock'
+        if lock.is_symlink():
+            raise ValueError('公开索引锁为符号链接')
+        with lock.open('a+b') as held:
+            if fcntl is not None:
+                fcntl.flock(held, fcntl.LOCK_EX)
+            else:
+                held.seek(0)
+                held.write(b'0')
+                held.flush()
+                held.seek(0)
+                msvcrt.locking(held.fileno(), msvcrt.LK_LOCK, 1)
+            entries = []
+            for issue_folder in project_folder.iterdir():
+                if issue_folder.is_symlink():
+                    raise ValueError('公开问题目录为符号链接')
+                if not issue_folder.is_dir() or not re.fullmatch(r'I-[0-9a-f]{12}', issue_folder.name):
+                    continue
+                snapshots = []
+                for item in issue_folder.glob('*.md'):
+                    if item.is_symlink():
+                        raise ValueError('公开快照为符号链接')
+                    if item.stem.isdecimal():
+                        snapshots.append(int(item.stem))
+                if snapshots:
+                    n = max(snapshots)
+                    current = issue_folder / (str(n) + '.md')
+                    entries.append({'id': issue_folder.name, 'revision': n, 'path': issue_folder.name + '/' + str(n) + '.md',
+                                    'sha256': hashlib.sha256(current.read_bytes()).hexdigest(),
+                                    'published_revisions': [{'revision': k, 'sha256': hashlib.sha256((issue_folder / (str(k) + '.md')).read_bytes()).hexdigest()} for k in sorted(snapshots)]})
+            _write_json(public_index, {'public_project': public_project, 'issues': sorted(entries, key=lambda x: x['id'])})
     return {'path': path.relative_to(root).as_posix(), 'github': '尚未推送；AI审阅具体差异并按已有授权提交到使用者自己的仓库'}
+
+
+def public_list(root, public_project):
+    if not public_project or public_project != public_project.strip() or public_project in ('.', '..') or any(c in public_project for c in '/\\') or any(ord(c) < 32 for c in public_project):
+        raise ValueError('需要单层公开项目名')
+    base = root / '05 问题与改进' / '复刻问题'
+    folder = base / public_project
+    path = folder / 'index.json'
+    if any(p.is_symlink() for p in (root / '05 问题与改进', base, folder, path)):
+        raise ValueError('公开索引路径为符号链接')
+    legacy = base / (public_project + '.md')
+    if legacy.is_symlink():
+        raise ValueError('旧记录为符号链接')
+    history = {'legacy': legacy.name} if legacy.is_file() else {}
+    if not path.is_file():
+        if history or folder.is_dir() and any(folder.glob('I-*/*.md')):
+            return {'public_project': public_project, 'state': 'unknown_missing_index', 'issues': [], **history}
+        return {'public_project': public_project, 'state': 'empty', 'issues': []}
+    data = json.loads(path.read_text(encoding='utf8'))
+    snapshots = {}
+    for directory in folder.glob('I-*'):
+        if directory.is_symlink():
+            raise ValueError('公开问题目录为符号链接')
+        for item in directory.glob('*.md'):
+            if item.is_symlink():
+                raise ValueError('公开快照为符号链接')
+            if item.stem.isdecimal():
+                snapshots[item.relative_to(folder).as_posix()] = hashlib.sha256(item.read_bytes()).hexdigest()
+    check_public_index(data, public_project, snapshots)
+    return {**data, **history, 'state': 'indexed'}
+
+
+def check_public_index(data, public_project, snapshots):
+    """Compare the index with the actual public snapshots, never the private issue DB."""
+    import re
+    if not isinstance(data, dict) or data.get('public_project') != public_project or not isinstance(data.get('issues'), list):
+        raise ValueError('公开索引与项目不符')
+    seen = set()
+    listed = {}
+    for item in data['issues']:
+        if not isinstance(item, dict):
+            raise ValueError('公开索引条目无效')
+        key, latest = item.get('id'), item.get('revision')
+        if not isinstance(key, str) or not re.fullmatch(r'I-[0-9a-f]{12}', key) or key in seen or type(latest) is not int or latest < 1:
+            raise ValueError('公开索引编号或修订无效')
+        seen.add(key)
+        path = f'{key}/{latest}.md'
+        if item.get('path') != path or path not in snapshots or snapshots[path] != item.get('sha256'):
+            raise ValueError('公开索引快照缺失或摘要不符，需复核')
+        revisions = item.get('published_revisions', [item])
+        if not isinstance(revisions, list):
+            raise ValueError('公开历史修订无效')
+        for revision in revisions:
+            number = revision.get('revision') if isinstance(revision, dict) else None
+            if type(number) is not int or not 1 <= number <= latest:
+                raise ValueError('公开历史修订无效')
+            name = f'{key}/{number}.md'
+            if name in listed or name not in snapshots or snapshots[name] != revision.get('sha256'):
+                raise ValueError('公开历史快照重复、缺失或摘要不符，需复核')
+            listed[name] = snapshots[name]
+        if path not in listed:
+            raise ValueError('公开历史缺少当前修订')
+    if listed != snapshots:
+        raise ValueError('公开索引未覆盖全部已公开快照，需复核')
+
 
 
 def main():
@@ -178,19 +373,24 @@ def main():
     sub = p.add_subparsers(dest='command', required=True)
     sub.add_parser('setup')
     s = sub.add_parser('list'); s.add_argument('--project')
-    s = sub.add_parser('add'); s.add_argument('--project', required=True); s.add_argument('--title', required=True); s.add_argument('--detail', required=True); s.add_argument('--evidence', action='append', default=[])
+    s = sub.add_parser('add'); s.add_argument('--project', required=True); s.add_argument('--title', required=True); s.add_argument('--detail', required=True); s.add_argument('--evidence', action='append', default=[]); s.add_argument('--category', choices=['未分类', '体系问题', '复刻问题'], default='未分类'); s.add_argument('--candidate-confirmation', action='store_true')
     s = sub.add_parser('update'); s.add_argument('id'); s.add_argument('--revision', type=int, required=True); s.add_argument('--state', required=True); s.add_argument('--note', required=True); s.add_argument('--evidence', action='append', default=[])
+    s.add_argument('--candidate-confirmation', action='store_true')
     s = sub.add_parser('share'); s.add_argument('id'); s.add_argument('--kind', choices=['体系问题', '复刻问题'], required=True); s.add_argument('--summary', required=True); s.add_argument('--public-project')
     s = sub.add_parser('history'); s.add_argument('id')
+    s = sub.add_parser('public-list'); s.add_argument('--public-project', required=True)
+    sub.add_parser('reindex')
     a = p.parse_args()
     try:
         if a.command == 'setup': result = setup(ROOT)
         elif a.command == 'list': result = status(ROOT, a.project)
         elif a.command == 'share': result = share(ROOT, a.id, a.kind, a.summary, a.public_project)
-        elif a.command == 'add': result = record(ROOT, a.project, a.title, a.detail, a.evidence)
-        elif a.command == 'update': result = transition(ROOT, a.id, a.revision, a.state, a.note, a.evidence)
+        elif a.command == 'public-list': result = public_list(ROOT, a.public_project)
+        elif a.command == 'reindex': result = local_index(ROOT)
+        elif a.command == 'add': result = record(ROOT, a.project, a.title, a.detail, a.evidence, a.category, a.candidate_confirmation)
+        elif a.command == 'update': result = transition(ROOT, a.id, a.revision, a.state, a.note, a.evidence, candidate_confirmation=a.candidate_confirmation)
         else:
-            with connect(ROOT) as db: result = [json.loads(x[0]) for x in db.execute('SELECT data FROM events WHERE issue=? ORDER BY revision', (a.id,))]
+            with read_db(ROOT) as db: result = [json.loads(x[0]) for x in db.execute('SELECT data FROM events WHERE issue=? ORDER BY revision', (a.id,))]
     except (OSError, ValueError, sqlite3.Error) as exc:
         p.exit(1, str(exc) + '\n')
     print(json.dumps(result, ensure_ascii=False, indent=2))

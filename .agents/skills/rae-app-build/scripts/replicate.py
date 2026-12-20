@@ -49,7 +49,8 @@ def create(name, goal):
 def guidance(files):
     import verified
     if verified.is_current(files):
-        result=verified.verdict(files)
+        import intake
+        result=intake.display(files, verified.verdict(files))
         return result['有效阶段'], result['状态']+' · '+result['下一步']
     records = stage.read_json(files, stage.STATE)['完成'] if stage.STATE in files else []
     stage.require(isinstance(records, list) and len(records)<=7, '阶段记录无效')

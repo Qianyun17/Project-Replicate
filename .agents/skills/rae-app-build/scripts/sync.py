@@ -70,7 +70,7 @@ def sync(action, name, files):
     candidate = before.copy()
     for path in paths:
         if path != Path(BOARD):
-            candidate[str(path.relative_to(p))] = path.read_bytes().decode()
+            candidate[path.relative_to(p).as_posix()] = path.read_bytes().decode()
     tracked = git('ls-tree','HEAD','--',BOARD_HOLDS)
     holds = paused_projects(git('show','HEAD:'+BOARD_HOLDS)) if tracked else {}
     completed = transition(before,candidate,paused(name,holds))

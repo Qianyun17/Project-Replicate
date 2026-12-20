@@ -9,13 +9,13 @@
     "例外": "不替代原始证据核查",
     "接口": "原版清单 → spec → 功能清单与方案骨架",
     "许可": "本仓库自有实现，仅按授权使用",
-    "依赖": "Python 3.9+ 与仓库脚本",
+    "依赖": "当前仓库流程使用 Python 3.11+ 与仓库脚本",
     "复验": "python3 -B -m unittest discover -s tests -p test_workflow.py",
     "升级回退": "按提交版本恢复对应资源、测试及索引，再跑复验命令",
     "源码": "03 共用资源/项目模板/复刻规格.json",
     "测试": "tests/test_workflow.py",
     "源码摘要": "a10b668950d976129ce8c58cc82124b1fc23f19813e3fd5fe2a0d47d7e264285",
-    "测试摘要": "32e5265fc6ef6ff0181b1a784eeb209a143202b6c89d96494833cb0d77596e65"
+    "测试摘要": "a4ea84b5d76b690ba5dfb9c362dd8bab34cbeb6508f6fb2a4689320c70ee6c2d"
   },
   "M001": {
     "名称": "功能依赖复测",
@@ -27,7 +27,7 @@
     "例外": "仅覆盖已登记的依赖",
     "接口": "changes(old, rows) → 变化及受影响编号",
     "许可": "本仓库自有实现，仅按授权使用",
-    "依赖": "Python 3.9+ 与仓库脚本",
+    "依赖": "当前仓库流程使用 Python 3.11+ 与仓库脚本",
     "复验": "python3 -B -m unittest discover -s tests -p test_audit.py",
     "升级回退": "按提交版本恢复对应资源、测试及索引，再跑复验命令",
     "源码": ".agents/skills/rae-app-build/scripts/audit.py",

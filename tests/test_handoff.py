@@ -42,7 +42,10 @@ class Handoff(unittest.TestCase):
 
     def test_boundary(self):
         self.assertNotEqual(self.invoke("init", "../escape"), 0)
-        (self.base / "demo").symlink_to(self.root, target_is_directory=True)
+        try:
+            (self.base / "demo").symlink_to(self.root, target_is_directory=True)
+        except OSError:
+            self.skipTest('native symlinks unavailable')
         self.assertNotEqual(self.invoke("init"), 0)
         self.assertFalse((self.root / "README.md").exists())
 

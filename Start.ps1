@@ -2,14 +2,14 @@ param([switch]$Install, [string]$Project, [switch]$Run)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 foreach ($python in @('py','python','python3')) {
-    if (Get-Command $python -ErrorAction SilentlyContinue) {
-        & $python -c 'import sys; assert sys.version_info >= (3,11)' 2>$null
+    foreach ($app in (Get-Command $python -All -CommandType Application -ErrorAction SilentlyContinue)) {
+        & $app.Source -ISB -c 'import sys; sys.exit(sys.version_info < (3,11))' 2>$null
         if ($LASTEXITCODE -eq 0) {
             $opts=@('-B','-X','utf8','start.py')
             if (!$Project -and !$Run) { $opts=@('-B','-X','utf8','rae.py','setup') }
             if ($Project) { $opts+=$Project }
             if ($Run) { $opts+='--run' }
-            & $python @opts
+            & $app.Source @opts
             exit $LASTEXITCODE
         }
     }

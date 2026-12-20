@@ -20,6 +20,9 @@ import project
 import stage as s
 import verified as v
 import audit
+import intake
+from intake import SHIPPED, unchanged_example, resume_project
+import preflight
 from cycle import save
 
 
@@ -183,7 +186,7 @@ def ui_tools():
             candidates.append(name)
     return dict(
         候选=candidates,
-        实操="未验证。查当前宿主原生浏览器和 Computer Use。只在用户允许的个人资料和测试页验证输入、提交与读回。",
+        实操="未验证。默认用 Playwright 驱动独立临时 Chrome Profile 无头实测，禁接个人浏览器和系统剪贴板。",
         限制="命令可见不代表有权限。核对来源、窗口归属和工具回执，保留原生拒绝，不复制会话或改用其他个人资料。",
     )
 
@@ -220,6 +223,7 @@ def record_install(snapshot, browser, passed, count, skipped, failed, client=Non
         版本="6.3.0",
         状态="方法自检通过" if passed else "自检失败",
         环境=environment(),
+        首用检查=preflight.inspect(ROOT),
         快照=snapshot,
         方法=snapshot if passed else None,
         本机自检通过=count,
@@ -228,7 +232,7 @@ def record_install(snapshot, browser, passed, count, skipped, failed, client=Non
         浏览器=report,
         界面工具=ui_tools(),
         能力核对=dict(必需="当前目录读写、Git、Python 和方法加载见自检结果",
-                      交互产品="仅在获准的 Chrome 个人资料与测试窗口实操，先核身份再输入合成数据并读回",
+                      交互产品="独立临时 Chrome Profile、Headless、Playwright，先核授权再用合成数据读回",
                       按需="GitHub、Notion、模型与登录按任务单独核权，未核实不计通过，继续独立项"),
         客户端检查=client_report(client),
         新会话="待实际触发验证",
@@ -240,28 +244,43 @@ def record_install(snapshot, browser, passed, count, skipped, failed, client=Non
 
 
 @contextlib.contextmanager
-def single_writer():
+def single_writer(readonly=False):
     # Kernel releases the lock after a crash. Keep one persistent inode.
     lock = Path(".local/rae-writer")
     project.safe(lock)
-    lock.parent.mkdir(exist_ok=True)
-    with lock.open("a+b") as f:
+    if readonly:
+        s.require(lock.is_file(), "缺少安装锁，先核原工作区与 setup")
+    else:
+        lock.parent.mkdir(exist_ok=True)
+    with lock.open("rb" if readonly else "a+b") as f:
         try:
             if os.name == "nt":
+                import ctypes as ct
                 import msvcrt
+                from ctypes import wintypes as w
 
-                if f.tell() == 0:
-                    f.write(b"0")
-                    f.flush()
-                f.seek(0)
-                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                # The CRT read lock is exclusive. Lock byte zero even on an empty file.
+                class Overlapped(ct.Structure):
+                    _fields_ = [("internal", ct.c_size_t), ("high", ct.c_size_t),
+                                ("offset", w.DWORD), ("offset_high", w.DWORD), ("event", w.HANDLE)]
+
+                api = ct.WinDLL("kernel32", use_last_error=True)
+                handle = w.HANDLE(msvcrt.get_osfhandle(f.fileno()))
+                pos = ct.byref(Overlapped())
+                flags = 1 if readonly else 3  # fail immediately, exclusive only for writers
+                if not api.LockFileEx(handle, flags, 0, 1, 0, pos):
+                    raise ct.WinError(ct.get_last_error())
             else:
                 import fcntl
 
-                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                fcntl.flock(f, (fcntl.LOCK_SH if readonly else fcntl.LOCK_EX) | fcntl.LOCK_NB)
         except OSError as exc:
             raise ValueError("写锁不可用，核实并发工作") from exc
-        yield
+        try:
+            yield
+        finally:
+            if os.name == "nt" and not api.UnlockFileEx(handle, 0, 1, 0, pos):
+                raise ct.WinError(ct.get_last_error())
 
 
 def setup(client=None):
@@ -283,8 +302,19 @@ def setup(client=None):
         raise
 
 
+def optional_skip(test, reason):
+    if test == "test_workflow.Contracts.test_node":
+        return not shutil.which("node") and reason == "无需 Node 的主机"
+    if test.startswith("test_launch14.LauncherTest.test_windows_cmd_native"):
+        return os.name != "nt" and reason == "原生 Windows cmd 在当前系统不可用"
+    if test.startswith("test_launch14.LauncherTest.test_python_cli_args"):
+        return os.name == "nt" and reason == "POSIX sh 启动器仅在 POSIX 实跑"
+    return (reason == "native symlinks unavailable" or reason.startswith("本机不允许创建测试符号链接:")
+            or reason == "本机 Git 将符号链接存为普通文件，无法验证链接对象拒绝")
+
+
 def run_setup(client):
-    s.require(sys.version_info >= (3, 11),
+    s.require(preflight.python_ready(),
               "需要 Python 3.11+ 运行自检。打开 https://www.python.org/downloads/ "
               "选择本机系统安装。重开 Codex，在原文件夹发送「继续安装」，由 AI 复查版本和自检。")
     s.require(shutil.which("git"),
@@ -327,7 +357,8 @@ def run_setup(client):
     import unittest
 
     suite = unittest.defaultTestLoader.discover("tests")
-    result = unittest.TextTestRunner(stream=sys.stderr).run(suite)
+    with contextlib.redirect_stdout(sys.stderr):
+        result = unittest.TextTestRunner(stream=sys.stderr).run(suite)
     browser = os.environ.get("RAE_BROWSER", "")
     failed = [test.id() for test, _ in result.errors + result.failures]
     skipped = [test.id() for test, _ in result.skipped]
@@ -336,7 +367,7 @@ def run_setup(client):
         result.wasSuccessful()
         and count > 0
         and snapshot == installation()
-        and set(skipped) == (set() if browser else BROWSER_TESTS)
+        and {t.id() for t, reason in result.skipped if not optional_skip(t.id(), reason)} == (set() if browser else BROWSER_TESTS)
     )
     data = record_install(snapshot, browser, passed, count, skipped, failed, client)
     s.require(passed, "自检未通过，请查看 .local/rae-setup.json，修复后重试")
@@ -344,6 +375,7 @@ def run_setup(client):
 
 
 def start(p, url, request):
+    project.check_new_name(p.name)
     u = urlsplit(url)
     if u.hostname in ("github.com", "www.github.com"):
         repo = u.path.strip("/").casefold().split("/")[:2]
@@ -370,8 +402,8 @@ def start(p, url, request):
         ),
         "需可信产品链接，不接受内嵌凭据",
     )
-    target = dict(版本=6, 恢复核验=3, 补证锁=1, 逐触发=1, 逐操作=1, 逐例依据=1, 界面核验=1, 范围核验=1, 逐项核验=1, 顺序核验=1,
-                  名称=p.name, 链接=url, 请求=request or "复刻 " + url)
+    target = dict(版本=6, 恢复核验=3, 补证锁=1, 逐触发=1, 逐操作=1, 逐例依据=1, 界面核验=1, 范围核验=1, 逐项核验=1, 顺序核验=1, 实现位置核验=1,
+                  名称=p.name, 链接=url, 请求=request or "复刻 " + url, 请求性质="显式摘要" if request else "缺参生成")
     v.target({v.TARGET: dump(target)})
     p.parent.mkdir(exist_ok=True)
     s.require(not p.exists(), "已有同名目录，核对目标后使用 next")
@@ -382,7 +414,7 @@ def start(p, url, request):
         project.safe(note)
         if other.name.casefold() == p.name.casefold() or (
             note.is_file()
-            and json.loads(note.read_text(encoding="utf8"))["链接"] == url
+            and intake.link_key(json.loads(note.read_text(encoding="utf8"))["链接"]) == intake.link_key(url)
         ):
             raise ValueError("已有项目，请核对 " + other.name)
     p.mkdir()
@@ -422,6 +454,29 @@ def negative_control(path, wanted, files):
     return "不能通过"
 
 
+def package_run(driver, body, payload):
+    with tempfile.TemporaryDirectory(prefix="rae-delivery-") as tmp:
+        base = Path(tmp)
+        for name, data in {driver: body, **payload}.items():
+            dest = base / name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(s.raw(data))
+        env = {key: os.environ[key] for key in ("SYSTEMROOT", "WINDIR") if key in os.environ}
+        env.update(HOME=tmp, USERPROFILE=tmp, TMP=tmp, TEMP=tmp, TMPDIR=tmp, PATH=os.defpath)
+        try:
+            proc = subprocess.run([sys.executable, "-IB", "-X", "utf8", driver],
+                                  cwd=base, capture_output=True, stdin=subprocess.DEVNULL,
+                                  env=env, timeout=30)
+        except subprocess.TimeoutExpired:
+            return None, {}, ""
+        try:
+            data = json.loads(proc.stdout, object_pairs_hook=project.unique)
+        except (ValueError, UnicodeError):
+            data = {}
+        return (proc.returncode, data if isinstance(data, dict) else {},
+                hashlib.sha256(proc.stdout + bytes(1) + proc.stderr).hexdigest())
+
+
 def checks(p, f, n, prior, repair):
     stamp = v.material(f, n, prior)
     path = v.SCRIPTS[n]
@@ -433,6 +488,9 @@ def checks(p, f, n, prior, repair):
     source = {k: body for k, body in f.items() if k.startswith(s.CODE) and not k.endswith("README.md")}
     basis = s.digest([f[path], dependencies, source if n >= 5 else sorted(s.sources(f)),
                       v.environment(f, n).get("原生记录摘要")])
+    entry7, payload = v.delivery(f) if n == 7 else ("", {})
+    if entry7:
+        basis = s.digest([basis, entry7, payload])
     if runs and not runs[-1]["通过"]:
         s.require(runs[-1].get("执行依据") != basis,
                   "执行依据未变，先修复实现或测试脚本，保留原样本再 run --fix")
@@ -460,38 +518,61 @@ def checks(p, f, n, prior, repair):
         return False
     wanted = v.expected(f, n)
     control = "不适用"
-    with tempfile.TemporaryDirectory(prefix="rae-verify-") as tmp:
-        base = Path(tmp)
-        for name, body in f.items():
-            if name == path or name in dependencies or (n >= 5 and name in source):
-                dst = base / name
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                dst.write_bytes(s.raw(body))
-        # No expected results, private data, previous state or shell command from a card.
-        try:
-            r = subprocess.run(
-                [sys.executable, "-B", "-X", "utf8", path],
-                cwd=base,
-                capture_output=True,
-                timeout=180,
-                env=dict(os.environ, RAE_SKIP_RECOVERY="0") if n == 5 else None,
-                stdin=subprocess.DEVNULL,
-            )
-            code, stdout, stderr = r.returncode, r.stdout, r.stderr
-        except subprocess.TimeoutExpired as e:
-            code, stdout, stderr = 124, e.stdout or b"", e.stderr or b""
-    entry_control = "不适用"
-    entry = v.interface_entry(f, n)
-    if n >= 5 and code == 0:
-        control = negative_control(path, wanted, {path: f[path]})
-        if entry:
-            reduced = {
-                k: val for k, val in f.items()
-                if k == path or (k.startswith(s.CODE) and k != entry and not k.endswith("README.md"))
-            }
-            entry_control = negative_control(path, wanted, reduced)
-            if entry_control != "不能通过":
-                print("撤除界面入口", entry_control, "须验证真实交付入口，不可只运行另一套实现。", file=sys.stderr)
+    if entry7:
+        def trial(parts):
+            return package_run(path, f[path], parts)
+
+        controls = {}
+
+        def remove(label, parts):
+            exit_code, result, digest = trial(parts)
+            mismatch = sorted(k for k,t in wanted.items() if result.get(k) != t)
+            controls[label] = dict(退出码=exit_code, 日志摘要=digest, 不匹配字段=mismatch)
+            if exit_code is None:
+                return "对照运行超时"
+            return "不能通过" if len(mismatch) == len(wanted) else "仍通过"
+
+        code, got, log = trial(payload)
+        code2, again, log2 = trial(payload)
+        entry = None
+        if code == code2 == 0 and got == again == wanted:
+            control = remove("整包", {})
+            entry_control = remove("入口", {k:b for k,b in payload.items() if k != entry7})
+        else:
+            entry_control = "未运行"
+    else:
+        with tempfile.TemporaryDirectory(prefix="rae-verify-") as tmp:
+            base = Path(tmp)
+            for name, body in f.items():
+                if name == path or name in dependencies or (n >= 5 and name in source):
+                    dst = base / name
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    dst.write_bytes(s.raw(body))
+            # No expected results, private data, previous state or shell command from a card.
+            try:
+                r = subprocess.run(
+                    [sys.executable, "-B", "-X", "utf8", path],
+                    cwd=base,
+                    capture_output=True,
+                    timeout=180,
+                    env=dict(os.environ, RAE_SKIP_RECOVERY="0") if n == 5 else None,
+                    stdin=subprocess.DEVNULL,
+                )
+                code, stdout, stderr = r.returncode, r.stdout, r.stderr
+            except subprocess.TimeoutExpired as e:
+                code, stdout, stderr = 124, e.stdout or b"", e.stderr or b""
+        entry_control = "不适用"
+        entry = v.interface_entry(f, n)
+        if n >= 5 and code == 0:
+            control = negative_control(path, wanted, {path: f[path]})
+            if entry:
+                reduced = {
+                    k: val for k, val in f.items()
+                    if k == path or (k.startswith(s.CODE) and k != entry and not k.endswith("README.md"))
+                }
+                entry_control = negative_control(path, wanted, reduced)
+                if entry_control != "不能通过":
+                    print("撤除界面入口", entry_control, "须验证真实交付入口，不可只运行另一套实现。", file=sys.stderr)
     contrast = None
     if n == 5 and code == 0 and v.target(f).get("恢复核验") and any("异常恢复" in row for row in wanted.values()):
         rc, actual = control_read(path, {path: f[path], **source}, skip=True)
@@ -505,21 +586,23 @@ def checks(p, f, n, prior, repair):
         and v.material(current, n, prior) == stamp,
         "运行时内容改变，丢弃陈旧结果后复核",
     )
-    try:
-        got = json.loads(stdout, object_pairs_hook=project.unique)
-    except (UnicodeError, ValueError):
-        got = None
+    if not entry7:
+        try:
+            got = json.loads(stdout, object_pairs_hook=project.unique)
+        except (UnicodeError, ValueError):
+            got = None
+        log = hashlib.sha256(stdout + bytes(1) + stderr).hexdigest()
     ok = (
         code == 0 and got == wanted
         and (n == 4 or control == "不能通过")
-        and (not entry or entry_control == "不能通过")
+        and (not (entry or entry7) or entry_control == "不能通过")
     )
     record = dict(
         版本=stamp,
         执行依据=basis,
         样本锁=samples,
         退出码=code,
-        日志摘要=hashlib.sha256(stdout + b"\x00" + stderr).hexdigest(),
+        日志摘要=log,
         实得=got if isinstance(got, dict) else None,
         通过=ok,
         撤除成品=control,
@@ -527,6 +610,9 @@ def checks(p, f, n, prior, repair):
         修复=repair,
         复测自=s.digest(runs[-1]) if runs else "",
     )
+    if entry7:
+        record.update(撤除对照=controls, 交付入口=entry7, 撤除交付入口=entry_control,
+                      二次重开=dict(退出码=code2, 实得=again), 二次日志摘要=log2)
     if contrast is not None:
         record["省略恢复"] = contrast
     if entry:
@@ -619,13 +705,38 @@ def prepare(p, f, records):
                 )
 
 
-def advance(p, action, fix=""):
-    f = s.snapshot(p)
+def advance(p, action, fix="", *, custody=None, status_files=None):
+    s.require(status_files is None or action == "status", "仅查回可用已核实快照")
+    f = s.snapshot(p) if status_files is None else status_files
     s.require(not s.held(f), "暂停，保留现场")
     s.require(v.target(f)["名称"] == p.name, "目标目录不匹配")
     records, reason = v.judge(f)
     n = len(records) + 1
     ok = True
+    if n == 7 and s.STATE in f and len(v.read(f, s.STATE)["完成"]) == 7:
+        try:
+            six = v.legacy_six(f)
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError):
+            six = None
+        if six is not None:
+            if action == "status":
+                report = {**v.verdict(f), "下一步": "旧第七回执未绑定交付范围，先 next 仅退回原六阶段"}
+                return intake.handoff(Path.cwd(), p.name, f, report, custody), False
+            s.require(action == "next", "先 next 保留旧七并退回原六阶段")
+            raw = s.raw(f[s.STATE])
+            backup = Path(".local/rae-history/交付回退") / (hashlib.sha256(raw).hexdigest() + ".json")
+            project.safe(backup)
+            backup.parent.mkdir(parents=True, exist_ok=True)
+            if not backup.exists():
+                with backup.open("xb") as dest:
+                    dest.write(raw)
+            s.require(backup.read_bytes() == raw and s.snapshot(p) == f, "旧阶段表或原件变化")
+            s.transition(f, {**f, s.STATE: dump(six).decode()})
+            write(p / s.STATE, six)
+            restored = s.snapshot(p)
+            s.require(s.transition(f, restored) == 6, "退回后核对失败")
+            report = {**v.verdict(restored), "旧阶段表": str(backup), "下一步": "核实交付入口与重开脚本后单独 run"}
+            return intake.handoff(Path.cwd(), p.name, restored, report), True
     if action == "next" and n <= 3:
         try:
             stamp = v.material(f, n, records[-1]["摘要"] if records else "")
@@ -645,6 +756,8 @@ def advance(p, action, fix=""):
         render(p, f, records)
         f = s.snapshot(p)
     ans = v.verdict(f)
+    if intake.withdrawal(f):
+        return intake.handoff(Path.cwd(), p.name, f, ans, custody), False
     n = len(records) + 1
     if n <= 7:
         ans["填写"] = v.card(n)
@@ -706,7 +819,7 @@ def advance(p, action, fix=""):
         ans["导航要求"] = (
             "第2卡导航核对填依据与相关功能编号数组，没有导航写依据并留空数组。"
             "第6卡导航实操须真实触发入口，对照地址变化、后退和前进，直接改状态不能代替点击。"
-            "优先核对本会话指定浏览器连接。出现异常先定位工具与窗口，不可为规避异常删掉原版行为。"
+            "仅使用已获准的独立临时无头 Chrome。出现异常先定位工具与窗口，不可为规避异常删掉原版行为。"
         )
     if n == 5 and v.kind(f) == "网页":
         ans["界面要求"] = (
@@ -716,24 +829,28 @@ def advance(p, action, fix=""):
         ans["界面要求"] = (
             "逐个功能在两端使用同一正常样本，覆盖所有优先级。仅在原版支持时验证导出、撤销和对象隔离。按全流程执行页留存双端操作记录。新样本还要逐项从本方真实界面操作并填写新样本实操，模拟页面不计。按第2卡正常预期的口径记录操作前、操作后、重开结果。不能操作留空，严禁代填实测。继续其他独立验证。"
         )
+    if n == 7:
+        ans["交付检查"] = ("有07成品时，第7卡交付入口填项目相对路径，使用说明独立一行写 交付入口 加空格和同一路径。"
+                           "先独立审阅 smoke.py，仅在临时目录运行该入口，禁止引用原工作区。两次重开和撤除对照另核。")
     if n == 7 and v.kind(f) in v.VISUAL:
         ans["界面要求"] = "在真实交付入口重新打开并操作读回，填写交付重开。脚本或模拟环境结果不算界面实测。"
     if n == 8 and ans["有效阶段"] == 7:
         v.validate(f)
-        ans["启动"] = v.read(f, v.card(5))["入口文件"]
+        ans["启动"] = v.delivery(f)[0] or v.read(f, v.card(5))["入口文件"]
     if n == 8 and ans["有效阶段"] < 7:
         ans["操作"] = "核查汇总后用 next 重新生成"
     if n == 8 and not v.complete(ans):
         ok = False
-    return guide(f, records, ans, p.name), ok
+    out = guide(f, records, ans, p.name)
+    return intake.handoff(Path.cwd(), p.name, f, out, custody), ok
 
 
 def guide(f, records, ans, name):
     import shlex
 
     n = len(records) + 1
-    cmd = "python3 -B rae.py "
-    target = " " + shlex.quote(name)
+    cmd = preflight.command_prefix() + "-B -X utf8 rae.py "
+    target = " " + (subprocess.list2cmdline([name]) if os.name == "nt" else shlex.quote(name))
     action = "next"
     details = {}
     step = ans["下一步"]
@@ -805,24 +922,106 @@ def guide(f, records, ans, name):
             "当前检查": ans["下一步"], **details, **{k: val for k, val in ans.items() if k != "下一步"}}
 
 
-def main():
+def reviewed_status(p, method, reader):
+    """Called under the status read lock. Only the trusted host supplies reader."""
+    def capture():
+        files = s.snapshot(p)
+        s.require(not s.held(files) and v.target(files)["名称"] == p.name, "暂停或目标不符")
+        context = dict(root=str(Path.cwd()), method=method, project=p.name,
+                       target=s.digest(v.target(files)), snapshot=s.digest(files))
+        packet = reader(context.copy())
+        s.require(isinstance(packet, dict) and packet.get("context") == context
+                  and type(packet.get("events")) is list, "本轮保管范围待查")
+        stamp = context["snapshot"]
+        s.require(s.digest(s.snapshot(p)) == stamp, "读取保管记录期间项目变化")
+        return s.digest(packet), packet["events"], files, packet.get("scope")
+
+    head, events, files, scope = capture()
+    result = advance(p, "status", custody=events, status_files=files)
+    if scope:
+        import receipt
+        conclusion = receipt.applicable(files, result[0], scope)
+        if conclusion:
+            result[0]["适用动作验收"] = conclusion
+    s.require(capture()[0] == head, "查询期间项目或保管记录变化，请重新核对")
+    return result
+
+
+def handoff_snapshot(p, expected=None):
+    """Under the installation read lock. Never authenticate a caller from a digest."""
+    import receipt
+
+    def capture():
+        installation = receipt.installation_id()
+        method = release()
+        s.require(json.loads(INSTALL.read_bytes()).get("方法") == method, "安装变化，先核原件")
+        holds = Path(s.BOARD_HOLDS)
+        project.safe(holds)
+        s.require(not s.paused(p.name, s.paused_projects(holds.read_bytes())), "暂停中")
+        files = s.snapshot(p)
+        report, ok = advance(p, "status", status_files=files)
+        issues = report.get("本机问题")
+        if report.get("停撤待核") or not isinstance(issues, list):
+            return report, ok, None
+        if (any(not row.get("id") or type(row.get("revision")) is not int or row["revision"] < 1
+                for row in issues) or len({row["id"] for row in issues}) != len(issues)):
+            return report, ok, None
+        binding = dict(格式=1, 安装=installation, 方法=method, 项目=p.name,
+                       目标=report["目标摘要"], 有效阶段=report["有效阶段"],
+                       现场=s.digest(files), 问题=s.digest(sorted(issues, key=lambda row: row["id"])))
+        return report, ok, s.digest(binding)
+
+    report, ok, stamp = capture()
+    if stamp is not None:
+        current, valid, again = capture()
+        s.require(stamp == again, "读取期间现场、问题或安装已变，请按本单重新核对")
+        report, ok = current, valid
+    if expected is not None:
+        s.require(stamp is not None and expected == stamp,
+                  "交接摘要不符或停撤待核，不沿用旧交接。先用 resume 核对当前现场")
+    info = dict(现场摘要=stamp, 比对="待核" if stamp is None else
+                ("现场对应" if expected is not None else "未提供原生交接摘要"),
+                限制="只读锁和摘要不证明授权或无在办。先核本步原生派收和停撤，未变依据不重跑。")
+    if stamp is not None:
+        info["核实请求"] = dict(项目=p.name, 现场摘要=stamp, 有效阶段=report["有效阶段"],
+                                核实="仅核本步原生交接、当前在办与停撤，不派单")
+        info["交接末行"] = "RAE-RESUME-1 " + stamp
+    return {"本单交接": info, **report}, ok
+
+
+def main(*, read_custody=None):
+    if read_custody is not None:
+        s.require(Path.cwd() == ROOT, "受托查询的工作区不符")
     os.chdir(ROOT)
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["update-check", "setup", "begin", "status", "next", "run"])
+    parser.add_argument("action", choices=["doctor", "locate", "resume", "design", "update-check", "setup", "begin", "status", "next", "run"])
     parser.add_argument("name", nargs="?")
     parser.add_argument("url", nargs="?")
     parser.add_argument("--client", choices=["grok"])
     parser.add_argument("--request")
+    parser.add_argument("--need", action="append", default=[], choices=["web","visual","node","npm","windows-launcher"],
+                        help="doctor 按实际任务选择，可重复")
     parser.add_argument(
         "--grok-events",
         type=Path,
         help="仅 status 使用。独立审阅者提供的本轮本地 stream-json 记录",
     )
     parser.add_argument("--fix", default="")
+    parser.add_argument("--expect-handoff", help="仅 resume 可用，核对原生交接中的本单现场摘要")
     a = parser.parse_args()
+    s.require(a.action == "resume" or a.expect_handoff is None, "仅 resume 可核对交接摘要")
     s.require(
         a.action == "status" or a.grok_events is None, "只有 status 可以核对外部会话"
     )
+    s.require(a.action == "doctor" or not a.need, "仅 doctor 支持 --need")
+    if read_custody is not None:
+        s.require(a.action == "status" and a.grok_events is None, "受托入口仅允许本安装只读查询")
+    if a.action == "doctor":
+        report = preflight.inspect(ROOT, a.name or "build", a.need)
+        print(dump(report).decode())
+        if report["需用户补齐"]:
+            sys.exit(2)
+        return
     if a.action == "update-check":
         import update_check
         s.require(a.name in ("before", "ready", "trial", "final", "rollback"), "指定更新检查步骤")
@@ -835,6 +1034,7 @@ def main():
             sys.exit(1)
         return
     if a.action == "setup":
+        print(dump(preflight.inspect(ROOT)).decode(), file=sys.stderr)
         try:
             with single_writer():
                 data = setup(a.client)
@@ -848,25 +1048,69 @@ def main():
         if a.client and not data["客户端检查"]["就绪"]:
             sys.exit(2)
         return
-    s.require(a.name, "缺项目名称")
-    p = project.folder(a.name)
-    s.require(
-        not s.paused(p.name, s.paused_projects(Path(s.BOARD_HOLDS).read_bytes())),
-        "暂停中",
-    )
-    with single_writer():
+    resume = a.action == "resume"
+    if resume:
+        s.require(a.url is None and not (a.fix or a.request or a.client), "resume 只接受可选项目名")
+        a.action = "status"
+    else:
+        s.require(a.name, "缺项目名称")
+    if a.action == "locate":
+        project.safe(INSTALL)
+        with single_writer(readonly=True):
+            s.require(INSTALL.is_file() and json.loads(INSTALL.read_bytes()).get("方法")==release(), "先核对 setup")
+            print(dump(intake.locate(a.name, a.url)).decode())
+        return
+    if not resume:
+        p = project.folder(a.name)
+        s.require(not s.paused(p.name, s.paused_projects(Path(s.BOARD_HOLDS).read_bytes())), "暂停中")
+    with single_writer(readonly=a.action in ("status", "design")):
         install = INSTALL
         project.safe(install)
         s.require(
             install.exists()
             and json.loads(install.read_bytes()).get("方法") == release(),
-            "先执行 python3 -B rae.py setup",
+            "先执行 " + preflight.command_prefix() + "-B -X utf8 rae.py setup",
         )
+        if resume:
+            p = resume_project(a.name)
+            holds = Path(s.BOARD_HOLDS)
+            project.safe(holds)
+            s.require(not s.paused(p.name, s.paused_projects(holds.read_bytes())), "暂停中")
+        if a.action == "design":
+            files = s.snapshot(p)
+            s.require(not s.held(files) and v.target(files)["名称"] == p.name, "暂停或目标不符")
+            records, _ = v.judge(files)
+            s.require(len(records) >= 2, "前两卡未核")
+            card = v.read(files, v.card(3))
+            v.check_design_paths(files, card)
+            plan = {k:value for k,value in card.items() if k not in ("审核", "裁决", "阻塞项", "独立评审", "评审环境", "评审发现", "处理")}
+            print(dump(dict(项目=p.name, 设计字段=list(plan), 方案摘要=s.digest([records[1]["摘要"], plan]),
+                            核验="仅供本地定位。由未参与设计和实现的独立 Codex 审阅同版方案，主控核实原始回执并裁决。其他厂商审核可选，未接通时记录原因并继续可办事项。裁决通过后才能验证技术。")).decode())
+            return
         if a.action == "begin":
             s.require(a.url, "缺链接")
+            state = intake.locate(a.url, p.name)
+            s.require(state["状态"].startswith("未命中"), "请核对目标 " + str(state))
             start(p, a.url, a.request)
-        out, ok = advance(p, a.action, a.fix)
+        if resume:
+            out, ok = handoff_snapshot(p, a.expect_handoff)
+            s.require(resume_project(a.name) == p, "定位已变，请重新核对本单")
+        elif read_custody is None:
+            out, ok = advance(p, a.action, a.fix)
+        else:
+            method = release()
+            out, ok = reviewed_status(p, method, read_custody)
+            s.require(method == release() == json.loads(install.read_bytes()).get("方法")
+                      and not s.paused(p.name, s.paused_projects(Path(s.BOARD_HOLDS).read_bytes())),
+                      "受托期间安装或暂停状态已变")
         if a.action == "status":
+            if out.get("有效阶段", 0) >= 5 and not out.get("停撤待核"):
+                out = {"独审交接": "先查原生委托与外部账头。新单须中控按全流程执行「逐项派收」先 prepare 回读后放行，再 collect、reader。项目自报或旧未锁记录不得补签。", **out}
+            if resume:
+                out = {"续作项目": p.name,
+                       "核对提示": "仅本机登记。在办与独审原件另核，不能据此签收或重派。",
+                       "问题查回": preflight.command_prefix() + '-B -X utf8 issue_workflow.py list --project "' + p.name + '"',
+                       **out}
             out["会话顺序"] = "未独立核实。阶段回执不能排除项目外提前实现。"
             if a.grok_events is not None:
                 import order_check
@@ -895,6 +1139,10 @@ def main():
                             "核对原始事件与文件内容。查明提前实现时，本轮严格顺序失败。保留原件，修复体系后另做全新盲测。"
                         )
                         ok = False
+            if out.get("停撤待核"):
+                out["状态"] = "交接停撤待核"
+                out["下一步"] = intake.CHECK
+                ok = False
     print(dump(out).decode())
     if not ok or (a.action == "status" and not v.complete(out)):
         sys.exit(1)

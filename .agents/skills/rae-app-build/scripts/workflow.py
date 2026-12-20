@@ -8,6 +8,7 @@ from zipfile import BadZipFile
 
 import checks
 import delivery
+import preflight
 import resources
 import specification as spec
 import stage
@@ -17,6 +18,8 @@ from replicate import guidance
 
 def execute(args):
     action=args.action
+    local_python = getattr(args,'local_python',False)
+    stage.require(not local_python or action=='install','--local-python 仅用于 install')
     if action=='search':
         return spec.search(args.query)
     if action=='assets':
@@ -24,7 +27,7 @@ def execute(args):
     safe(Path(stage.BOARD_HOLDS))
     if action in ('verify','install'):
         stage.require(args.input and args.sha,'缺少 --input 或 --sha')
-        return delivery.install(args.input,args.sha,action=='install')
+        return delivery.install(args.input,args.sha,action=='install',local_python=local_python)
     stage.require(args.project,'指定本方项目')
     p=folder(args.project)
     stage.require(p.is_dir(),'项目不存在')
@@ -33,11 +36,11 @@ def execute(args):
     stage.require(not stage.held(files),'已暂停')
     rows=read(p/DATA)
     n,tip=guidance(files)
-    import verified
+    import verified, intake
     if verified.is_current(files) and action in ('first','tasks','cycle','handoff','bundle','export-first','import-first'):
         stage.require(action not in ('export-first','import-first'),'6.0 直接携带项目与执行证据，不导入旧手填进度')
         if action in ('first','tasks','cycle') or n<7:
-            return {**verified.verdict(files),'执行入口':'python3 -B rae.py next "' + p.name + '"'}
+            return intake.display(files, {**verified.verdict(files),'执行入口':preflight.command_prefix() + '-B -X utf8 rae.py next "' + p.name + '"'})
     if action in ('export-first','import-first','first','handoff','cycle','tasks'):
         from first import ledger, transfer
         home=Path('.local')/'first'/p.name
@@ -63,7 +66,10 @@ def execute(args):
             import cycle
             package=cycle.bundle(p,files,info['提交'],info['方法摘要'])
             if args.input:
-                return {'差异':sorted(k for k in set(config)|set(package) if config.get(k)!=package.get(k))}
+                diff = sorted(k for k in set(config)|set(package) if config.get(k)!=package.get(k))
+                return intake.display(files, {'差异': diff})
+            if verified.is_current(files) and intake.withdrawal(files):
+                return intake.display(files, verified.verdict(files))
             dest=Path('.local')/'handoff'/(cycle.sha(cycle.encode(package))+'.json')
             cycle.save(dest,cycle.encode(package))
             if action=='bundle':
@@ -75,7 +81,8 @@ def execute(args):
                 db.db.close()
         current=delivery.handoff(p,files,info['提交'],info['方法摘要'],args.client)
         print('首次真实复刻随项目完成清单',[(r['任务'],r['状态']) for r in checklist],file=sys.stderr)
-        return delivery.compare_handoff(config,current) if args.input else current
+        result = delivery.compare_handoff(config,current) if args.input else current
+        return intake.display(files, result)
     if action in ('release','rollback'):
         import cycle
         stage.require(len(stage.progress(files))==7,'仅处理已交付项目')
@@ -111,6 +118,7 @@ def main():
     parser.add_argument('--query',default='')
     parser.add_argument('--sha')
     parser.add_argument('--client')
+    parser.add_argument('--local-python',action='store_true',help='安装时为已核实的当前 Python 生成私有启动器')
     args=parser.parse_args()
     sys.path.insert(0,str(Path(__file__).resolve().parents[4]))
     try:

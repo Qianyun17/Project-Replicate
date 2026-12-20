@@ -103,7 +103,8 @@ def main():
         if args.base:
             parser.error('新建项目不能同时指定历史基线')
         if (ROOT/'rae.py').exists():
-            parser.error('请用 python3 -B rae.py begin 产品名 目标链接，先按 README 核对安装和权限')
+            import preflight
+            parser.error('先按 README 核对安装和权限。\n' + preflight.command_prefix() + '-B -X utf8 rae.py begin 产品名 目标链接')
         replicate.create(args.project,args.new)
     if args.test:
         result = replicate.regression(args.project)

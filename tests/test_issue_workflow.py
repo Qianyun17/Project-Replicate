@@ -36,6 +36,13 @@ class IssueWorkflowTests(unittest.TestCase):
         with w.connect(self.root) as db:
             self.assertEqual(db.execute('select count(*) from events where issue=?', (row['id'],)).fetchone()[0], 2)
 
+    def test_handle_release(self):
+        for open_db in (w.connect, w.read_db):
+            with open_db(self.root) as db:
+                db.execute('SELECT 1')
+            with self.assertRaises(w.sqlite3.ProgrammingError):
+                db.execute('SELECT 1')
+
     def test_cannot_skip_or_use_no_evidence(self):
         row = self.add()
         for state in ['verified', 'closed', 'fixed']:
@@ -105,7 +112,61 @@ class IssueWorkflowTests(unittest.TestCase):
                 w.share(self.root, row['id'], '复刻问题', 'Public', name)
         category = self.root / '05 问题与改进/复刻问题'
         category.mkdir(parents=True)
-        (category / 'linked').symlink_to(self.root, target_is_directory=True)
+        try:
+            (category / 'linked').symlink_to(self.root, target_is_directory=True)
+        except OSError:
+            self.skipTest('native symlinks unavailable')
         with self.assertRaises(ValueError):
             w.share(self.root, row['id'], '复刻问题', 'Public', 'linked')
         self.assertFalse((self.root / row['id']).exists())
+
+    def test_open_progress_is_not_a_fix(self):
+        import json
+        from unittest.mock import patch
+        key = self.add()['id']
+        index = self.root / '05 问题与改进/.local/issue-index.json'
+        def stored():
+            with w.read_db(self.root) as db:
+                return db.execute('SELECT data FROM events ORDER BY seq').fetchall(), index.read_bytes()
+        before = stored()
+        progress = self.root / 'progress.txt'
+        progress.write_text('new observation')
+        for note, files in [(' ', [progress.name]), ('missing', []), ('bad', ['missing'])]:
+            with self.assertRaises(ValueError):
+                w.transition(self.root, key, 1, 'open', note, files)
+        with patch.object(w.os, 'replace', side_effect=OSError('index error')):
+            with self.assertRaisesRegex(ValueError, '索引写入失败'):
+                w.transition(self.root, key, 1, 'open', 'attempt', [progress.name])
+        self.assertEqual(stored(), before)
+        w.transition(self.root, key, 1, 'open', 'alternative only', [progress.name])
+        rows, data = stored()
+        self.assertEqual(rows[:1], before[0])
+        self.assertEqual([x['state'] for x in json.loads(data)['projects']['A'][0]['revisions']], ['open','open'])
+        current, = w.status(self.root, 'A')
+        self.assertTrue(current['attention'] and current['evidence_current'])
+        self.assertEqual(current['progress_from'], 1)
+        for state in ['closed','verified']:
+            with self.assertRaises(ValueError):
+                w.transition(self.root, key, 2, state, 'skip', [progress.name])
+        self.assertEqual(stored(), (rows, data))
+        progress.write_text('changed')
+        self.assertFalse(w.status(self.root, 'A')[0]['evidence_current'])
+        self.assertFalse((self.root / '05 问题与改进/复刻问题').exists())
+        for rev, state in enumerate(['fixed','verified','closed'], 2):
+            updated = w.transition(self.root, key, rev, state, 'test', ['proof.txt'])
+            self.assertNotIn('progress_from', updated)
+
+    def test_concurrent_progress_keeps_single_revision(self):
+        from concurrent.futures import ThreadPoolExecutor
+        key = self.add()['id']
+        def update(n):
+            try:
+                return w.transition(self.root, key, 1, 'open', str(n), ['proof.txt'])['revision']
+            except ValueError as exc:
+                if '版本已变' not in str(exc):
+                    raise
+                return None
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            self.assertCountEqual(pool.map(update, [1, 2]), [2, None])
+        with w.read_db(self.root) as db:
+            self.assertEqual(db.execute('SELECT revision FROM events ORDER BY seq').fetchall(), [(1,), (2,)])

@@ -91,7 +91,7 @@ class Contracts(unittest.TestCase):
         links=[dict(厂商=x,模型='fixture',连接依据='模拟') for x in ['Codex','OpenAI']]
         self.assertFalse(resources.quorum(files,rows,{'连接':links})['任务包'])
         links.append(dict(厂商='B',模型='fixture',连接依据='模拟'))
-        self.assertEqual(len(resources.quorum(files,rows,{'连接':links})['任务包']),2)
+        self.assertEqual(len(resources.quorum(files,rows,{'连接':links,'审核方式':'多厂商'})['任务包']),2)
         with self.assertRaises(ValueError):
             resources.quorum(files,rows,{'裁决':{'方案摘要':'stale'}})
 
@@ -139,7 +139,7 @@ class Local(unittest.TestCase):
         for name,body in self.files.items():
             path=self.p/name
             path.parent.mkdir(exist_ok=True,parents=True)
-            path.write_text(body,encoding='utf8')
+            path.write_bytes(body.encode('utf8'))
 
     def test_release(self):
         entry=s.CODE+'fixture.py'
@@ -200,7 +200,7 @@ class Local(unittest.TestCase):
 
     def test_two_checkouts(self):
         script='.agents/skills/rae-app-build/scripts/workflow.py'
-        for rel in ('start.py','启动.command','Start.ps1','AGENTS.md','.agents/skills/rae-app-teardown/scripts/load.py'):
+        for rel in ('.gitattributes','start.py','启动.command','Start.ps1','AGENTS.md','.agents/skills/rae-app-teardown/scripts/load.py'):
             Path(rel).parent.mkdir(parents=True,exist_ok=True)
             shutil.copy(ROOT/rel,rel)
         shutil.copytree(ROOT/Path(script).parent,Path(script).parent,ignore=shutil.ignore_patterns('__pycache__'))

@@ -275,7 +275,7 @@ def bundle(p, files, revision, method):
     require(all(re.fullmatch("F[0-9]+", k) for k in rows), "功能编号错误")
     from replicate import guidance
 
-    import verified, audit
+    import verified, audit, intake
     pending = [k for k, v in rows.items() if v.get("验收") != "通过"]
     pending += audit.review_cases(files,rows)[1]
     if verified.is_current(files):
@@ -296,7 +296,8 @@ def bundle(p, files, revision, method):
         ],
         "恢复入口": [delivery.HAND, delivery.DATA, continuity.REPORT],
         "阶段证据": [r["摘要"] for r in delivery.progress(files)],
-        "下一步": [guidance(files)[1], *pending[:1]],
+        "下一步": ([intake.CHECK] if verified.is_current(files) and intake.withdrawal(files)
+                   else [guidance(files)[1], *pending[:1]]),
         "人工待办": [k for k, v in rows.items() if v.get("人工")],
         "验收证据": {
             k: sha(v["证据"].encode()) for k, v in rows.items() if v.get("证据")

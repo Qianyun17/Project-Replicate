@@ -37,7 +37,7 @@ def filled(v, key):
 
 def doc(files, name, headings=()):
     body=filled(files.get(name),name)
-    parts=re.split(r'^## (.+)$',body,flags=re.M)
+    parts=re.split(r'^## (.+)$',body.replace('\r\n','\n'),flags=re.M)
     values=dict(zip(parts[1::2],parts[2::2]))
     for field in headings:
         filled(values.get(field),name+' / '+field)
@@ -247,8 +247,10 @@ def snapshot(p,ref=None):
         names=git('ls-tree','-rz','--name-only',ref,'--',str(p)).decode().split('\0')
         return {Path(f).relative_to(p).as_posix():content(f,git('show',ref+':'+f)) for f in names if f}
     files={}
+    safe(p)
     for f in p.rglob('*'):
         require(not f.is_symlink(), "不跟随项目内符号链接")
+        require(f.is_dir() or f.is_file(), "项目含非普通文件")
         if f.is_file() and f.name!='.DS_Store' and '__pycache__' not in f.parts:
             safe(f)
             files[f.relative_to(p).as_posix()]=content(f,f.read_bytes())
@@ -278,7 +280,8 @@ def main():
     import verified
     if verified.is_current(files):
         require(args.action=='status','6.0 项目用 rae.py next / run')
-        print(json.dumps(verified.verdict(files),ensure_ascii=False))
+        import intake
+        print(json.dumps(intake.display(files, verified.verdict(files)),ensure_ascii=False))
         progress(files)
         return
     if args.action=='finish':
