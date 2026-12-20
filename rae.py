@@ -958,7 +958,7 @@ def advance(p, action, fix="", *, custody=None, status_files=None):
     if n in (2, 5, 6) and v.kind(f) == "网页":
         ans["导航要求"] = (
             "第2卡导航核对填依据与相关功能编号数组，没有导航写依据并留空数组。"
-            "第6卡导航实操须真实触发入口，对照地址变化、后退和前进，直接改状态不能代替点击。"
+            "第6卡导航实操须真实触发入口，直接改状态不能代替点击。地址变化、后退、前进各栏分别写可比的相对地址和可见结果，同址也核视图。刷新结果与时点另记读回依据。"
             "仅使用已获准的独立临时无头 Chrome。出现异常先定位工具与窗口，不可为规避异常删掉原版行为。"
         )
     if n == 5 and v.kind(f) == "网页":
@@ -1041,9 +1041,22 @@ def guide(f, records, ans, name):
         details["触发核对"] = ("有界面时逐项写触发（用户做什么才生效）与触发依据（原版具体出处）。独立可用的方式即使结果相同也分别列入口，"
                              "连续步骤才可合并。不凭习惯猜触发，不限定实现。正常样本、倒查、新样本均填第1卡触发原文。"
                              "真实界面对照和新样本实操的操作也用此原文，未实操留空。")
-    if n in (2, 5, 6) and v.kind(f) == "网页":
-        import blind
-        details["触发核对"] = details.get("触发核对", "") + blind.WEB_TRACE
+    if n in (1, 2, 5, 6):
+        # The first draft can still be missing or malformed.
+        try:
+            web = v.kind(f) == "网页"
+        except (ValueError, TypeError, AttributeError):
+            if n != 1:
+                raise
+            web = False
+        if web:
+            import blind
+            details["触发核对"] = details.get("触发核对", "") + blind.WEB_TRACE
+            if n in (1, 2):
+                details["触发核对"] += (
+                    "原版结果波动时，锁前固定起点、输入原值与操作方式，逐次复位对照，保留全部结果和次数。"
+                    "未能复现稳定条件则列待核，不以单次结果定预期。已锁项交回核对。"
+                )
     if n in (1, 2, 6, 7) and v.target(f).get("逐例依据"):
         details["依据核对"] = ("每项行为及各样本按实际来源填依据等级：实测、源码、文档；记录具体依据。"
                             "第7卡填重开依据和依据等级。无据标待核，保留假设，获准后重核，不凭惯例定预期。")
