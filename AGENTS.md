@@ -1,5 +1,7 @@
 # Project Replicate · 6.3.0
 
+专用隔离安装或更新前，先在获准目录内独占新建本次临时目录，仅对本次进程及子进程设置 TMPDIR、TEMP、TMP。用同一解释器核实 tempfile.gettempdir() 指向该目录，再单独运行 setup。结束核查回执和临时目录，只移除本次自建、身份未变且无人占用的空目录。禁止清理共享位置。详见《全流程执行》“专用安装的临时目录”。
+
 只发“继续”时，先在当前已安装仓库根运行 `python3 -B -X utf8 rae.py resume`，已指定项目名时加上带引号的名称。此命令只查工作台登记，仅排除与发行版逐件相符的未登记示例。其他未登记目标先核对原件，不自动续办旧项目。核对 00 工作台、暂停清单和 04 复刻项目总站中本单的目标与交接。全局规则要求的中枢核对只用于治理，不把外部记忆当作项目输入。禁止到其他项目或原始会话检索任务，来源对话不授予权限。唯一目标的 resume 已含 status 判据，仍需执行 python3 -B issue_workflow.py list --project "项目名"，核对实际进度、有效委托、在办、停撤与未结问题，按现有权限接续，避免重派。没有匹配目标或多项无法区分时，只问必要的项目名或链接，不按最近修改时间猜测，不新建。
 
 原主控本轮准备交接时，在所有项目记录写完后再次运行带名 resume。原生末件写明已办、下一步、实际在办与停撤，最后单独一行逐字附「本单交接」中的「交接末行」。原样保留该行，后面不要加说明。缺失时不要代填。首次安装用单独的 setup 命令，不接输出管道。
@@ -15,7 +17,7 @@
 ## Codex 首次接单和继续
 
 1. 先查本机。Windows PowerShell 用 `Get-Command py,python,git -ErrorAction SilentlyContinue`，实际检查 `py -3 --version` 或 `python --version`。macOS 用 `command -v python3`、`python3 --version`、`git --version`。默认版本过低或缺包时，先核实 PATH 中的其他版本和已受信的项目环境，逐个核对来源和实际版本。macOS 可用 type -a python3 python3.12 列出候选。选定后把下文所有 Python 命令替换为该解释器，并在同一环境查依赖。无法复用时才补装，需本人登录或授权时说明。Windows 日常入口直接用 Python，无需开启 PowerShell 脚本权限。Windows 把下文 python3 换成实测可用的 py -3 或 python，加 -X utf8。若 Windows 已配项目独立环境，先核实来源及脚本内容。可检查当前用户的 `%LOCALAPPDATA%\ProjectReplicate\tools\rae-env.cmd`，先对照受信安装清单校验文件摘要，禁止持久化改动。来源、清单或校验不明时跳过脚本。确认仅在本进程设置受信工具路径和编码后，在同一 cmd 进程 call 该文件并用 python 运行，避免 py -3 选错环境。没有该文件也可使用本机工具。不得依赖原作者的插件、账号、绝对路径或旧会话。
-2. 仅拆解先运行 `python3 -B rae.py doctor teardown`，再 `python3 -B .agents/skills/rae-app-teardown/scripts/load.py product`，之后研究，只交拆解，不建项或开发。无 Python 也可直接读拆解技能和已获准资料。方法维护查方法本身，禁止虚建产品。
+2. 仅拆解先运行 `python3 -B rae.py doctor teardown`，再 `python3 -B .agents/skills/rae-app-teardown/scripts/load.py product`，完整读取输出，不用 head 截取。若截断，按顺序分段补读原文，不能只核末行。研究后简查用户角色、组合操作和边界，只交拆解，不建项或开发。无 Python 也可直接读拆解技能和已获准资料。方法维护查方法本身，禁止虚建产品。
 3. 复刻和续作先运行 `python3 -B rae.py doctor build`。AI 另查当前会话实际可调用的工具、授权范围、外部审阅通道及项目依赖。按实际任务附加 --need web、--need visual（Python 图像比对）、--need node、--need npm 或 --need windows-launcher，可重复。核实依赖实际可用性。先用已有等效工具，插件未装不等于功能缺失。没有独立派发渠道不能自审签收。已有授权内优先复用环境，缺依赖主动用可信来源在项目或当前用户范围补齐并重查。仅需本人验证、授权不足或涉及费用时一次说明影响与操作，继续可办部分。不得改全局安全配置、换账号或擅自付费。
 4. 复刻用 load.py build，按版本需要运行 setup。新链接先执行 `python3 -B rae.py locate "链接" "拟名"`。核原始请求、现有目录、同一目标的其他写法、在办及停撤。未命中不代表授权。确为新项目才 begin，自动建入 04。已有项目或只说“继续”，只从当前根的工作台、项目目标及本地交接定位，按名 status 并取问题清单，核实上一轮末件和实际剩余，禁止猜最近目录或重复派发。指令摘要不能授权增删功能。
 5. 用户直发由当前 Codex 任主控，受派者只交回原主控。主控自行选能可靠完成任务的低成本执行模型，上限 6.3 Astra。按项目、功能、版本和原生委托查重，指定唯一写者。保存原始委托和独审回件于受托本机，日常项目只放可公开摘要。只在需用户决策、授权或补齐环境时请求配合。
