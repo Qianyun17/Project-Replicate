@@ -65,3 +65,15 @@ class Handoff(unittest.TestCase):
             if mode == "build":
                 for filename in ["SKILL.md", "references/tools.md"]:
                     self.assertIn((SCRIPT.parents[1] / filename).read_text(encoding="utf8"), text)
+
+    def test_product_inference(self):
+        loader = ROOT / ".agents/skills/rae-app-teardown/scripts/load.py"
+        text = subprocess.check_output([sys.executable, "-B", "-X", "utf8", str(loader), "product"],
+                                       encoding="utf8")
+        checks = text.split("## 仅拆解时的简短自查\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("仅当从有限样本归纳通用规则时", checks)
+        self.assertIn("能推翻", checks)
+        self.assertLess(checks.index("各自预测"), checks.index("再在授权范围内核对"))
+        self.assertIn("反例就收窄结论", checks)
+        self.assertIn("无法区分或不能实测", checks)
+        self.assertIn("不据此断定内部实现", checks)
