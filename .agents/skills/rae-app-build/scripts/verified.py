@@ -931,15 +931,7 @@ def approval(files, n, stamp):
     return result
 
 
-def proof(files, n, prior, *, _old_seven=False):
-    stamp = material(files, n, prior, _legacy=_old_seven)
-    if n < 4:
-        s.require(
-            read(files, review(n)) == approval(files, n, stamp),
-            "上游材料或审核版本变化，复核后 next",
-        )
-        return stamp
-    runs = read(files, history(n))
+def checked_run_stamp(files, n, prior, stamp, runs):
     s.require(isinstance(runs, list) and runs, "缺运行回执")
     previous = None
     for item in runs:
@@ -965,6 +957,39 @@ def proof(files, n, prior, *, _old_seven=False):
     ):
         # Preserve an existing exact legacy lock. Never recalculate an older receipt.
         stamp = material(files, n, prior, _legacy=True)
+    return stamp
+
+
+def consecutive_failures(files, n, prior, runs):
+    """Only current, linked executions count. No inference about their cause."""
+    stamp = checked_run_stamp(files, n, prior, material(files, n, prior), runs)
+    s.require(runs[-1]["版本"] == stamp, "版本变化")
+    count = 0
+    for row in reversed(runs):
+        if row["通过"] or row.get("撤除成品") == "未运行":
+            break
+        s.require(type(row["时间"]) is int and row["时间"] > 0
+                  and isinstance(row["样本锁"], dict) and isinstance(row["修复"], str)
+                  and isinstance(row["撤除成品"], str) and row["撤除成品"].strip()
+                  and (row["实得"] is None or isinstance(row["实得"], dict)), "复测记录缺损")
+        s.require(type(row.get("退出码")) is int and all(
+            re.fullmatch("[0-9a-f]{64}", row[key]) for key in ("版本", "日志摘要", "执行依据")
+        ), "缺少运行依据")
+        count += 1
+    return count
+
+
+def proof(files, n, prior, *, _old_seven=False):
+    stamp = material(files, n, prior, _legacy=_old_seven)
+    if n < 4:
+        s.require(
+            read(files, review(n)) == approval(files, n, stamp),
+            "上游材料或审核版本变化，复核后 next",
+        )
+        return stamp
+    runs = read(files, history(n))
+    stamp = checked_run_stamp(files, n, prior, stamp, runs)
+    last = runs[-1]
     if n == 4 and not last["通过"] and last.get("过早源码"):
         raise ValueError("首次验证前出现正式源码，保存为技术原型后独立 run --fix 复测")
     package = n == 7 and not _old_seven and delivery(files)[0]
