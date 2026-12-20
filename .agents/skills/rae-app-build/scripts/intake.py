@@ -240,6 +240,11 @@ def handoff(root, name, files, report, custody=None):
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         report['公开经验'] = {'待核':str(exc)}
     report['续办'] = '核原委托、在办、暂停和撤回。先查相关问题历史和依据，标明采用或排除原因。经验仅供参考，不能授权。'
+    local = report['本机问题']
+    if isinstance(local, list) and any(row.get('state') == 'open' for row in local):
+        report['续办'] += ('临时对照也查原号 history，附证记反例、原因假设和解法。'
+                         '核实同因同解法连续两轮失败就换方法，保留前后依据。'
+                         '同轮不重计，不按进程、样本或修订数推断。')
     report['程序判定'] = report['状态']
     try:
         rows = verified.independent_progress(files, custody)
