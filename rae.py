@@ -497,6 +497,101 @@ def failure_reference(n, runs):
     return f"第 {n} 阶段第 {len(runs)} 轮关联待核，先查原始记录。"
 
 
+def web_dependencies(paths, features, different):
+    """Connected declarations are a lower bound, never permission to edit."""
+    import coordination
+
+    owners = {}
+    graph = coordination.dependencies(features)
+    paths = {k: names | {("依赖", dep) for dep in [k, *graph[k]]} for k, names in paths.items()}
+    for key, names in paths.items():
+        for name in names:
+            owners.setdefault(name, set()).add(key)
+    affected = set(different)
+    todo = list(different)
+    while todo:
+        for name in paths[todo.pop()]:
+            more = owners.pop(name, set()) - affected
+            affected.update(more)
+            todo.extend(more)
+    shared = {key for group in owners.values() if len(group) > 1 for key in group}
+    return sorted(affected - different), sorted(shared), sorted(paths.keys() - affected - shared)
+
+
+def web_route(files):
+    import independent
+
+    if s.held(files) or intake.withdrawal(files):
+        return {}
+
+    def same_shape(a, b):
+        if type(a) is not type(b):
+            return False
+        if isinstance(a, dict):
+            return a.keys() == b.keys() and all(same_shape(a[k], b[k]) for k in a)
+        if isinstance(a, list):
+            return len(a) == len(b) and all(same_shape(x, y) for x, y in zip(a, b))
+        return True
+
+    try:
+        records = v.validate(files)
+        s.require(len(records) == 4 and v.kind(files) == "网页" and v.interface_entry(files, 5),
+                  "须核当前网页入口和阶段")
+        runs = v.read(files, v.history(5))
+        last = runs[-1]
+        prior = records[-1]["摘要"]
+        s.require(v.consecutive_failures(files, 5, prior, runs) > 0
+                  and last["版本"] == v.material(files, 5, prior)
+                  and last["执行依据"] == execution_basis(files, 5, {}, run_sources(files))
+                  and last["样本锁"] == v.sample_lock(files, 5)
+                  and last["退出码"] == 0 and last["撤除成品"] == last["撤除界面入口"] == "不能通过",
+                  "须核完整末轮")
+        wanted, got = v.expected(files, 5), last["实得"]
+        s.require(same_shape(wanted, got), "须核完整结果")
+        different = {k for k in wanted if got[k] != wanted[k]}
+        s.require(different, "未定位到结果差异")
+    except (ValueError, KeyError, TypeError, AttributeError, IndexError):
+        return {"待核": "先核阶段链、第五轮次与版本、执行依据、样本锁、双撤除和实得完整性。"}
+
+    matched = sorted(wanted.keys() - different)
+    result = dict(本轮相符=matched, 本轮差异=sorted(different),
+                  提示="核授权、在办、实际依赖与影响范围后，相符项含共用项均可先做不改源码的独立新样本和界面对照，归集旁证，不必等修复。",
+                  范围="仅本轮脚本整行比对。另核原始轨迹、恢复省略对照及真实调用，不能据此独立改动、派单、签收或交付。")
+    try:
+        task = v.target(files)
+        s.require(task.get("实现位置核验") == 1, "旧声明")
+        design = v.read(files, v.card(3))["方案"]
+        features = v.read(files, v.card(2))["功能"]
+        paths = {}
+        declared = set()
+        for key in wanted:
+            names = independent.implementation_paths(task, design[key], key)
+            s.require(all(not name.endswith("README.md") and files.get(name, "").strip()
+                          for name in names), "依赖不明")
+            declared.update(names)
+            row = features[key]
+            paths[key] = {("文件", name.casefold()) for name in names}
+            paths[key].add(("入口", row["入口"]))
+            for other in row["样本"]["异常恢复"].get("共用", []):
+                paths[key].add(("共用", other))
+        linked, shared, separate = web_dependencies(paths, features, different)
+        if not run_sources(files).keys() <= declared:
+            result["依赖待核"] = matched
+            separate = []
+    except (ValueError, KeyError, TypeError, AttributeError, IndexError):
+        return dict(result, 依赖待核=matched)
+    return dict(result, 关联差异待核=linked, 其他共用待核=shared, 未见关联待实核=separate)
+
+
+def run_sources(files):
+    return {k: body for k, body in files.items() if k.startswith(s.CODE) and not k.endswith("README.md")}
+
+
+def execution_basis(files, n, dependencies, source):
+    return s.digest([files[v.SCRIPTS[n]], dependencies, source if n >= 5 else sorted(s.sources(files)),
+                     v.environment(files, n).get("原生记录摘要")])
+
+
 def checks(p, f, n, prior, repair):
     stamp = v.material(f, n, prior)
     path = v.SCRIPTS[n]
@@ -505,9 +600,8 @@ def checks(p, f, n, prior, repair):
         s.filled(repair, "请用 --fix 说明上次失败的原因、修改和重测")
         s.require(repair.strip() != "填写实际原因、修改和复测范围", "请替换 --fix 示例")
     dependencies = v.probe_files(f) if n == 4 else {}
-    source = {k: body for k, body in f.items() if k.startswith(s.CODE) and not k.endswith("README.md")}
-    basis = s.digest([f[path], dependencies, source if n >= 5 else sorted(s.sources(f)),
-                      v.environment(f, n).get("原生记录摘要")])
+    source = run_sources(f)
+    basis = execution_basis(f, n, dependencies, source)
     entry7, payload = v.delivery(f) if n == 7 else ("", {})
     if entry7:
         basis = s.digest([basis, entry7, payload])
@@ -1055,7 +1149,7 @@ def guide(f, records, ans, name):
             if n in (1, 2):
                 details["触发核对"] += (
                     "原版结果波动时，锁前固定起点、输入原值与操作方式，逐次复位对照，保留全部结果和次数。"
-                    "未能复现稳定条件则列待核，不以单次结果定预期。已锁项交回核对。"
+                    "同次实际起点、操作、正常结果和关页重开读数成对记录，保留全部分叉。未能复现稳定条件则列待核，入口及依赖项列受限，不以单次结果定预期。已锁项交回核对，不改预期。"
                 )
     if n in (1, 2, 6, 7) and v.target(f).get("逐例依据"):
         details["依据核对"] = ("每项行为及各样本按实际来源填依据等级：实测、源码、文档；记录具体依据。"
@@ -1071,6 +1165,8 @@ def guide(f, records, ans, name):
             details["复测记录"] = "待核，先核原始运行记录。"
         elif runs and not runs[-1]["通过"]:
             last = runs[-1]
+            if n == 5 and v.kind(f) == "网页":
+                details["网页对照分流"] = web_route(f)
             details["环境恢复"] = f"重新授权须本人操作，实测后按全流程执行页保存 {v.BASE}{n}-环境.json。"
             details["上次检查"] = {k: last.get(k) for k in ("退出码", "撤除成品", "撤除界面入口")}
             target += ' --fix "填写实际原因、修改和复测范围"'
