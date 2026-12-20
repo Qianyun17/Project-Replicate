@@ -4,6 +4,7 @@ from hashlib import sha256
 
 import intake
 import project
+import published
 import receipt
 import stage
 import verified
@@ -35,19 +36,20 @@ def index(rpc, root, *, ids=None, archived=False):
     raise ValueError('分页未完')
 
 
-def locate(rpc, name, *, trusted_binding):
+def locate(rpc, name, *, trusted_binding, read_release=None):
     """One acknowledged assignment. A match never grants permissions or a verdict."""
     require = stage.require
     root = str(Path.cwd())
+    release = published.pin(read_release)
     p = project.folder(name)
     def check():
         b = trusted_binding()
         require(b and b['root'] == root and b['project'] == name and b['dedicated'] is True
                 and b['installation'] == receipt.installation_id(), '未确认独占安装')
         directories = list(p.parent.iterdir())
-        if any(other != p and other.name in intake.SHIPPED for other in directories):
+        if release is not None or any(other != p and other.name in intake.SHIPPED for other in directories):
             # A sample missing its target still needs the full inventory check.
-            require(intake.resume_project(None) == p, '工作台与受托项目不符')
+            require(intake.resume_project(None, published_read=release) == p, '工作台与受托项目不符')
         else:
             active = []
             for directory in directories:
@@ -55,6 +57,8 @@ def locate(rpc, name, *, trusted_binding):
                 project.safe(target)
                 if target.is_file():
                     active.append(directory)
+                else:
+                    intake.missing_target(directory)
             require(active == [p], '仅限单项目专用安装')
         project.safe(Path(stage.BOARD_HOLDS))
         require(not stage.paused(name, stage.paused_projects(Path(stage.BOARD_HOLDS).read_bytes())),
@@ -119,21 +123,22 @@ def locate(rpc, name, *, trusted_binding):
                 限制='仅核关联。子窗账户归属、派发时点和当次授权由保管方另核，不派单或变更验收')
 
 
-def continuation(rae, rpc, *, trusted_read):
+def continuation(rae, rpc, *, trusted_read, read_release=None):
     """Correlate one closed handoff with the requesting window. No write or grant.
 
     trusted_read independently checks the native assignment, workspace mapping,
     lifecycle, revocations and current work. It returns None on any uncertainty.
     No identity, endpoint or binding is ever accepted from the working tree.
     """
-    return _continuation(rae, rpc, trusted_read, None)
+    return _continuation(rae, rpc, trusted_read, None, read_release)
 
 
-def _continuation(rae, rpc, trusted_read, review):
+def _continuation(rae, rpc, trusted_read, review, read_release):
     import time
 
     require = stage.require
     root = str(Path.cwd())
+    release = published.pin(read_release)
     b = trusted_read()
     require(b and b['root'] == root and Path.cwd() == rae.ROOT and b['dedicated'] is True,
             '须由受托方核专用工作区')
@@ -155,7 +160,7 @@ def _continuation(rae, rpc, trusted_read, review):
     def snapshot():
         confirm()
         with rae.single_writer(readonly=True):
-            p = intake.resume_project(None)
+            p = intake.resume_project(None, published_read=release)
             require(p.name == b['project'], '非本单唯一目标')
             report, _ = rae.handoff_snapshot(p, b['snapshot'])
             request = report['本单交接']['核实请求']
@@ -312,7 +317,7 @@ def _summary(report):
                 限制='仅本次受托查询，未登记不代表未测，不授权推进、重派或签收')
 
 
-def reviewed_continuation(rae, rpc, *, trusted_read, batch, head, current_grant, no_trigger=None):
+def reviewed_continuation(rae, rpc, *, trusted_read, batch, head, current_grant, no_trigger=None, read_release=None):
     """Trusted host only. Bind the native record to a separately authorized status query."""
     import time
     require = stage.require
@@ -346,7 +351,7 @@ def reviewed_continuation(rae, rpc, *, trusted_read, batch, head, current_grant,
                     '授权或保管账变化')
             return rpc(method, args)
 
-        result = _continuation(rae, guarded, checked, review)
+        result = _continuation(rae, guarded, checked, review, read_release)
         require(stage.digest(batch.ledger()) == head and stage.digest(checked()) == initial, '查回失效')
         return result
     except (ValueError, KeyError, TypeError, AttributeError, OSError, IndexError, RuntimeError):

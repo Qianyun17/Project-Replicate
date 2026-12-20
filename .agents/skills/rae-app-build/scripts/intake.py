@@ -328,7 +328,16 @@ def unchanged_example(root):
     return stage.digest(hashes) == contents and before == inventory()
 
 
-def resume_project(name):
+def missing_target(folder):
+    # Probe only the seven fixed card paths. Never enumerate unrelated folders.
+    if not (folder / verified.TARGET).exists():
+        for number in range(1,8):
+            path = folder / verified.card(number)
+            project.safe(path)
+            stage.require(not path.exists(), '发现执行卡但缺目标，可能是已交付副本或未完成登记，请受托监控核实或按明确名称只读查回')
+
+
+def resume_project(name, *, published_read=None):
     """Only the local workbench registers tasks for unnamed continuation."""
     from urllib.parse import quote
     if name is not None:
@@ -349,21 +358,35 @@ def resume_project(name):
             names.append(p.name)
         base = Path(project.BASE)
         project.safe(base)
+        extra = []
         for other in base.iterdir():
             if other.name in names:
                 continue
             project.safe(other / verified.TARGET)
             if other.name in SHIPPED:
                 stage.require(unchanged_example(other), "随库示例已变化，请核对项目名或链接")
+            elif (other / verified.TARGET).exists():
+                stage.require(published_read is not None,
+                              "存在未完成登记的目标，也可能是已交付副本。已有受托监控时主动请其核发布来源和唯一任务；否则仅按明确名称只读查回，不重派。")
+                extra.append(other)
             else:
-                stage.require(not (other / verified.TARGET).exists(), "存在未完成登记的目标，请核对项目名或链接")
+                missing_target(other)
         stage.require(names, "工作台没有登记任务，请提供项目名或链接，不新建")
         stage.require(len(names) == 1, "工作台有多个任务，请指定项目名或链接，不按时间猜测")
         p = project.folder(names[0])
+        if published_read is not None:
+            import published
+            published.check(published_read, extra)
     target = p / verified.TARGET
     project.safe(target)
     stage.require(target.is_file(), "未找到登记目标，请核对项目名或链接")
     data = verified.target({verified.TARGET: target.read_text(encoding="utf8")})
     stage.require(data["名称"] == p.name, "目标与登记不符")
-    link_key(data["链接"])
+    selected = link_key(data["链接"])
+    if name is None and published_read is not None:
+        for other in extra:
+            path = other / verified.TARGET
+            item = verified.target({verified.TARGET:path.read_text(encoding='utf8')})
+            stage.require(item["名称"] == other.name and other.name.casefold() != p.name.casefold()
+                          and link_key(item["链接"]) != selected, "交付目标与本机登记冲突")
     return p
