@@ -374,8 +374,13 @@ def template(n, files):
                 if target(files).get("恢复核验"):
                     if target(files)["恢复核验"] in (2, 3):
                         r["样本"]["异常恢复"].update(观察对象="", 判据="", 动作事件="")
-                    r["样本"]["异常恢复"].update(前置="", 触发后="", 恢复操作=entry["行为"],
-                                              恢复输入=entry["输入"], 预期=entry["预期"], 共用=[])
+                    recovery = r["样本"]["异常恢复"]
+                    if target(files)["恢复核验"] == 3 and kind(files) == "网页":
+                        recovery.update(输入="待核", 预期="待核", 恢复操作="", 恢复输入="", 恢复条件="",
+                                        前置="", 触发后="", 共用=[])
+                    else:
+                        recovery.update(前置="", 触发后="", 恢复操作=entry["行为"],
+                                        恢复输入=entry["输入"], 预期=entry["预期"], 共用=[])
             a["功能"][f"F{i:03}"] = r
         a["深拆依据"] = dict.fromkeys(DEPTH, "")
         a["倒查"] = {key: dict(结果="", 依据="", 入口="") for key in a["功能"]}
