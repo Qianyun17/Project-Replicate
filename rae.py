@@ -5,6 +5,8 @@ import contextlib
 import hashlib
 import json
 import os
+import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -208,9 +210,30 @@ def environment():
                 宿主自动加载="待新会话实测")
 
 
-def record_install(snapshot, browser, passed, count, skipped, failed, client=None):
+def installation_state():
     project.safe(INSTALL)
-    previous = json.loads(INSTALL.read_bytes()) if INSTALL.exists() else {}
+    try:
+        raw = INSTALL.read_bytes()
+    except FileNotFoundError:
+        return {}, secrets.token_hex(16)
+    invalid = "安装回执格式错误，请保留原件并核对"
+    try:
+        previous = json.loads(raw, object_pairs_hook=project.unique)
+    except (ValueError, RecursionError):
+        raise ValueError(invalid) from None
+    s.require(isinstance(previous, dict), invalid)
+    if "安装代号" not in previous:
+        return previous, secrets.token_hex(16)
+    generation = previous["安装代号"]
+    s.require(isinstance(generation, str) and re.fullmatch("[0-9a-f]{32}", generation), invalid)
+    return previous, generation
+
+
+def record_install(snapshot, browser, passed, count, skipped, failed, client=None, generation=None):
+    previous, current = installation_state()
+    if generation is not None:
+        s.require(previous.get("安装代号") == generation and previous.get("状态") == "自检未完成",
+                  "自检期间安装回执已变，请核对原件")
     previous = previous.get("上次浏览器记录", previous)
     report = {"结论": "未验证"}
     if previous.get("快照") == snapshot:
@@ -222,6 +245,7 @@ def record_install(snapshot, browser, passed, count, skipped, failed, client=Non
         report = {"通道": browser, "结论": status, "时间": time.time_ns()}
     data = dict(
         版本="6.3.0",
+        安装代号=current,
         状态="方法自检通过" if passed else "自检失败",
         环境=environment(),
         首用检查=preflight.inspect(ROOT),
@@ -240,7 +264,7 @@ def record_install(snapshot, browser, passed, count, skipped, failed, client=Non
         范围="只证明本机方法及夹具。浏览器沿用同一快照最近一次专项结果。新会话、真实业务及其他设备分别实测。",
     )
     write(INSTALL, data)
-    write(Path(".local/rae-history") / (str(time.time_ns()) + ".json"), data)
+    write(INSTALL.parent / "rae-history" / (str(time.time_ns()) + ".json"), data)
     return data
 
 
@@ -285,18 +309,17 @@ def single_writer(readonly=False):
 
 
 def setup(client=None):
-    project.safe(INSTALL)
-    previous = json.loads(INSTALL.read_bytes()) if INSTALL.exists() else {}
-    pending = {"版本": "6.3.0", "方法": None, "状态": "自检未完成"}
+    previous, generation = installation_state()
+    pending = {"版本": "6.3.0", "安装代号": generation, "方法": None, "状态": "自检未完成"}
     previous = previous.get("上次浏览器记录", previous)
     if previous.get("快照") and previous.get("浏览器"):
         pending["上次浏览器记录"] = {"快照": previous["快照"], "浏览器": previous["浏览器"]}
     write(INSTALL, pending)
     try:
-        return run_setup(client)
+        return run_setup(client, generation)
     except Exception as error:
         # Retain detailed test failures if the suite already wrote its report.
-        if json.loads(INSTALL.read_bytes()) == pending:
+        if INSTALL.read_bytes() == dump(pending):
             failed = {**pending, "状态": "自检失败", "原因": str(error)}
             write(INSTALL, failed)
             write(INSTALL.parent / "rae-history" / (str(time.time_ns()) + ".json"), failed)
@@ -314,7 +337,7 @@ def optional_skip(test, reason):
             or reason == "本机 Git 将符号链接存为普通文件，无法验证链接对象拒绝")
 
 
-def run_setup(client):
+def run_setup(client, generation):
     s.require(preflight.python_ready(),
               "需要 Python 3.11+ 运行自检。打开 https://www.python.org/downloads/ "
               "选择本机系统安装。重开 Codex，在原文件夹发送「继续安装」，由 AI 复查版本和自检。")
@@ -370,7 +393,7 @@ def run_setup(client):
         and snapshot == installation()
         and {t.id() for t, reason in result.skipped if not optional_skip(t.id(), reason)} == (set() if browser else BROWSER_TESTS)
     )
-    data = record_install(snapshot, browser, passed, count, skipped, failed, client)
+    data = record_install(snapshot, browser, passed, count, skipped, failed, client, generation)
     s.require(passed, "自检未通过，请查看 .local/rae-setup.json，修复后重试")
     return data
 
