@@ -50,3 +50,72 @@ class SetupRecovery(unittest.TestCase):
             self.assertEqual(failed["上次浏览器记录"], old)
             history, = (receipt.parent / "rae-history").glob("*.json")
             self.assertEqual(json.loads(history.read_bytes()), failed)
+
+
+class InstallationGeneration(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.receipt = Path(directory.name).resolve() / "receipt.json"
+        self.enterContext(patch.object(rae, "INSTALL", self.receipt))
+        self.enterContext(patch.object(rae, "run_setup", self.finish))
+
+    @staticmethod
+    def finish(client, generation=None):
+        return rae.record_install("same", "", True, 1, [], [], client, generation)
+
+    def test_repeat_and_clean_install(self):
+        first = rae.setup()
+        self.assertRegex(first["安装代号"], "^[0-9a-f]{32}$")
+        self.assertEqual(rae.setup(), first)
+        self.receipt.unlink()
+        second = rae.setup()
+        self.assertNotEqual(first.pop("安装代号"), second.pop("安装代号"))
+        self.assertEqual(first, second)
+
+    def test_legacy_interrupt_failure_and_retry(self):
+        old = {"快照": "same", "浏览器": {"结论": "通过"}}
+        self.receipt.write_bytes(rae.dump(old))
+        with patch.object(rae, "run_setup", side_effect=KeyboardInterrupt):
+            self.assertRaises(KeyboardInterrupt, rae.setup)
+        pending = json.loads(self.receipt.read_bytes())
+        self.assertEqual(pending["上次浏览器记录"], old)
+        write = rae.write
+
+        def interrupt(path, data):
+            if data["状态"] == "方法自检通过":
+                raise OSError("write")
+            write(path, data)
+
+        with patch.object(rae, "write", interrupt):
+            self.assertRaises(OSError, rae.setup)
+        failed = json.loads(self.receipt.read_bytes())
+        self.assertEqual(failed["状态"], "自检失败")
+        self.assertIsNone(failed["方法"])
+        self.assertEqual(failed["安装代号"], pending["安装代号"])
+        final = rae.setup()
+        self.assertEqual(final["安装代号"], pending["安装代号"])
+        self.assertEqual(final["浏览器"], old["浏览器"])
+
+    def test_bad_or_unreadable_receipt_not_replaced(self):
+        for raw in [b'[]', b'{', b'{"secret":0,"secret":1}'] + [
+                rae.dump({"安装代号": v}) for v in (None, 1, "", "A"*32, "a"*33)]:
+            self.receipt.write_bytes(raw)
+            with self.assertRaises(ValueError) as error:
+                rae.setup()
+            self.assertNotIn("secret", str(error.exception))
+            self.assertEqual(self.receipt.read_bytes(), raw)
+        with patch.object(Path, "read_bytes", side_effect=PermissionError):
+            self.assertRaises(PermissionError, rae.setup)
+        self.assertEqual(self.receipt.read_bytes(), raw)
+
+    def test_changed_pending_not_overwritten(self):
+        replacement = rae.dump({"安装代号": "b"*32})
+
+        def replace(client, generation=None):
+            self.receipt.write_bytes(replacement)
+            return self.finish(client, generation)
+
+        with patch.object(rae, "run_setup", replace):
+            self.assertRaises(ValueError, rae.setup)
+        self.assertEqual(self.receipt.read_bytes(), replacement)
