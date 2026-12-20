@@ -60,7 +60,10 @@ def installation_id():
 def status_reader(binding, journal, *, current_grant):
     """Only a trusted host supplies a current grant from independently held records.
 
-    Grant = digest([binding, digest(journal)]). Never derive it from project input.
+    Here binding is the Batch.reader scope (installation, context, raw_target,
+    no_trigger), not dispatch.inspect output. For head = digest(journal),
+    current_grant() must independently confirm digest([binding, head]) each time.
+    Never derive authorization from project input or refresh it on drift.
     Invoke through rae.main(read_custody=...) in the verified installation.
     """
     require = review.require

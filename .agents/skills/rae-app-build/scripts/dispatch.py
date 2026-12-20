@@ -225,7 +225,11 @@ class Batch:
         return self.apply(head, list(reasons.items()), cancel)
 
     def reader(self, head, *, current_grant, no_trigger=None):
-        """Use only after an independent, current authorization for the exact binding and head."""
+        """Require a fresh host check on every current_grant() call.
+
+        The grant covers the scope built below and the confirmed head, never
+        [self.binding, head]. Pass the same no_trigger mapping the host verified.
+        """
         def provide(ctx):
             events = self.ledger()
             s.require(head == s.digest(events), '保管账变化，请复核')
