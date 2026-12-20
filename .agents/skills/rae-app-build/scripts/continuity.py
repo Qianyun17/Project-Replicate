@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import re
 
-from project import safe, unique, summary, run, folder, DATA, read
+from project import safe, unique, display_stats, summary, run, folder, DATA, read
 from coordination import views, IMPROVE
 
 CATALOG = '03 共用资源/持续改进.json'
@@ -71,8 +71,9 @@ def review(name, prepare=False):
     p = folder(name)
     rows = read(p/DATA)
     brief(Path('.'))
-    print(summary(rows))
-    print(views(rows)[IMPROVE])
+    stats = display_stats(p, rows)
+    print(summary(rows, stats))
+    print(views(rows, stats)[IMPROVE])
     run('trend', name)
     path = p/REPORT
     safe(path)
