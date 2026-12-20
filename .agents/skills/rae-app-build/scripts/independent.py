@@ -8,6 +8,7 @@ import json
 from pathlib import PurePosixPath
 
 import stage
+import argv_edges
 from project import unique
 
 BASE = "00 项目管理/执行/"
@@ -64,11 +65,25 @@ def independent_lock(files, key, dependency_paths, input_text, expected_text, ca
                 input=input_text, expected=expected_text)
 
 
+def group_lock(files, key, dependencies, case, group, stamp):
+    require(case == "新样本" and load(files, BASE + "1.json").get("产品形态") == "命令行",
+            "仅支持已核纯参数命令行新样本")
+    samples = load(files, BASE + "2.json")["功能"][key]["样本"]
+    inputs, expected = argv_edges.material(samples, group, stamp)
+    lock = independent_lock(files, key, dependencies, inputs, expected, case)
+    return dict(lock, argv_group=group)
+
+
 def assess(files, event, prior):
     lock = prior["lock"]
     key, case = prior["feature"], prior["case"]
-    require(lock == independent_lock(files, key, lock["dependencies"], lock["input"], lock["expected"], case),
-            "当前依赖或范围已变")
+    grouped = "argv_group" in lock
+    if grouped:
+        current = group_lock(files, key, lock["dependencies"], case, lock["argv_group"], prior["time"])
+    else:
+        current = independent_lock(files, key, lock["dependencies"], lock["input"], lock["expected"], case)
+    require(lock == current, "当前依赖或范围已变")
+    original_trace = []
     operator, reviewer = event["operator"], event["reviewer"]
     require(operator and reviewer and operator != reviewer and reviewer == prior["reviewer"], "身份或委托不符")
     decision = event["decision"]
@@ -89,6 +104,12 @@ def assess(files, event, prior):
             require(data["actor"] == (operator if name == "execution" else reviewer), "原件执行身份不同")
             require(all(type(t) is int for t in [data["started"], data["ended"]])
                     and prior["time"] < data["started"] <= data["ended"] <= event["time"], "运行时点不符")
+            if grouped:
+                argv_edges.verify(lock, data)
+                if name == "original":
+                    original_trace = data["trace"]
+                else:
+                    argv_edges.separate(original_trace, data["trace"])
             if decision == "实测":
                 require(data["input"] == lock["input"] and data["observed"] == lock["expected"]
                         and data["trace"], "输入、实得或操作记录缺失")
