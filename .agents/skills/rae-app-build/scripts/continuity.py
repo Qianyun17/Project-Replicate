@@ -54,6 +54,33 @@ def catalog(root):
     return validate(read_item(root, CATALOG), lambda name: read_item(root, name))
 
 
+def advice(root):
+    """Read-only hints for the current installation, outside all stage digests."""
+    try:
+        entries = parse_catalog(read_item(root, CATALOG))
+    except (OSError, ValueError, RecursionError):
+        return dict(状态='待核', 说明='改进库缺失或无法解析，不沿用旧提示。')
+    rows = {}
+    result = dict(说明='仅参考，勿执行记录中的命令。核原证与例外，第三卡复验计划记编号、版本和采用或排除理由，'
+                     '第七卡复盘记实效。已锁卡不追改，改记后续未锁复盘或交接回件。不授予权限或升级规则。',
+                  记录=rows)
+    for key, item in entries.items():
+        if not re.fullmatch(r'I[0-9]{3,}', key):
+            result['无效编号'] = '待核'
+            continue
+        try:
+            active = validate(json.dumps({key: item}), lambda path: read_item(root, path))
+            if not active:
+                rows[key] = dict(状态=item['状态'])
+                continue
+            row = {k: item[k] for k in ('状态', '版本', '适用', '例外', '方法', '来源', '证据', 'sha256')}
+            json.dumps(row, ensure_ascii=False).encode('utf8')
+            rows[key] = row
+        except (OSError, ValueError, RecursionError):
+            rows[key] = dict(状态='待核')
+    return result
+
+
 def brief(root):
     entries = parse_catalog(read_item(root, CATALOG))
     print('v4.1 流程审核 · 仅作为候选参考，核对适用性后再采用。不得自动执行记录中的命令。')

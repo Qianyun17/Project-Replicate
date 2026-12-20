@@ -21,6 +21,7 @@ import stage as s
 import verified as v
 import audit
 import intake
+import continuity
 from intake import SHIPPED, unchanged_example, resume_project
 import preflight
 from cycle import save
@@ -705,6 +706,20 @@ def prepare(p, f, records):
                 )
 
 
+def display_runs(files, n):
+    if v.history(n) not in files:
+        return []
+    try:
+        runs = v.read(files, v.history(n))
+        if isinstance(runs, list) and runs and all(
+            isinstance(row, dict) and type(row.get("通过")) is bool for row in runs
+        ):
+            return runs
+    except (ValueError, TypeError):
+        pass
+    return None
+
+
 def advance(p, action, fix="", *, custody=None, status_files=None):
     s.require(status_files is None or action == "status", "仅查回可用已核实快照")
     f = s.snapshot(p) if status_files is None else status_files
@@ -776,8 +791,8 @@ def advance(p, action, fix="", *, custody=None, status_files=None):
         ans["顺序要求"] = (
             "前三阶段只做核实、拆解与设计，不写任何产品实现，含项目外、临时文件、脚本内嵌代码。第3阶段通过后，只在 02 技术设计 内独立验证核心风险。第4阶段通过后才开始正式实现。"
         )
-        prior = v.read(f, v.history(4)) if v.history(4) in f else []
-        if not any(item.get("通过") is True for item in prior) and s.sources(f):
+        prior = display_runs(f, 4)
+        if prior is not None and not any(item["通过"] for item in prior) and s.sources(f):
             ans["提前出现的源码"] = sorted(s.sources(f))
             ans["顺序要求"] = (
                 "将本轮过早写入的源码保留为 02 技术设计/原型，单独验证技术风险。不要删除已有工作或失败回执。"
@@ -896,10 +911,11 @@ def guide(f, records, ans, name):
                              "浏览器受限仍从真实交付入口运行可测逻辑，依次做原样本、新样本、重开和复盘。"
                              "界面实操缺项单列，模拟不能填实操。回读各次回执，未通过不得称完成。")
     if n in v.SCRIPTS:
-        runs = v.read(f, v.history(n)) if v.history(n) in f else []
-        failed = runs and not runs[-1]["通过"]
+        runs = display_runs(f, n)
         action = "run"
-        if failed:
+        if runs is None:
+            details["复测记录"] = "待核，先核原始运行记录。"
+        elif runs and not runs[-1]["通过"]:
             last = runs[-1]
             details["环境恢复"] = f"重新授权须本人操作，实测后按全流程执行页保存 {v.BASE}{n}-环境.json。"
             details["上次检查"] = {k: last.get(k) for k in ("退出码", "撤除成品", "撤除界面入口")}
@@ -914,6 +930,17 @@ def guide(f, records, ans, name):
                         % tuple(map(len, diff.values()))) + "修复实现或脚本，保留原样本全量回归。继续不受限项。"
             step = (f"第 {n} 阶段未通过，修复 {v.SCRIPTS[n]} 或实现后单独运行下方复核命令。"
                     "保留失败记录和全部样本，普通命令成功不算恢复。" + step)
+            if len(runs) >= 2:
+                try:
+                    count = v.consecutive_failures(f, n, records[-1]["摘要"], runs)
+                except (KeyError, ValueError, TypeError, IndexError, AttributeError):
+                    details["复测记录"] = "待核，核对本阶段原件、版本和复测链，不推断连续次数。"
+                else:
+                    if count >= 2:
+                        details["连续失败"] = count
+                        step = (f"第 {n} 阶段连续失败 {count} 次，不能据此认定同因。先核历次方案；"
+                                "同一解法已失败两次必须换方案，已换路则核新方案实效。"
+                                "保留原件，记录原因、替代办法和复测范围，继续无冲突工作。" + step)
     elif n == 8 and ans["有效阶段"] == 7:
         action = "status"
         if v.outstanding(ans):
@@ -1094,8 +1121,11 @@ def main(*, read_custody=None):
             card = v.read(files, v.card(3))
             v.check_design_paths(files, card)
             plan = {k:value for k,value in card.items() if k not in ("审核", "裁决", "阻塞项", "独立评审", "评审环境", "评审发现", "处理")}
-            print(dump(dict(项目=p.name, 设计字段=list(plan), 方案摘要=s.digest([records[1]["摘要"], plan]),
-                            核验="仅供本地定位。由未参与设计和实现的独立 Codex 审阅同版方案，主控核实原始回执并裁决。其他厂商审核可选，未接通时记录原因并继续可办事项。裁决通过后才能验证技术。")).decode())
+            report = dict(项目=p.name, 设计字段=list(plan), 方案摘要=s.digest([records[1]["摘要"], plan]),
+                            核验="仅供本地定位。由未参与设计和实现的独立 Codex 审阅同版方案，主控核实原始回执并裁决。其他厂商审核可选，未接通时记录原因并继续可办事项。裁决通过后才能验证技术。")
+            if not intake.withdrawal(files):
+                report["经验参考"] = continuity.advice(ROOT)
+            print(dump(report).decode())
             return
         if a.action == "begin":
             s.require(a.url, "缺链接")
@@ -1153,6 +1183,9 @@ def main(*, read_custody=None):
                 out["状态"] = "交接停撤待核"
                 out["下一步"] = intake.CHECK
                 ok = False
+        entering_design = a.action == "next" and out.get("有效阶段") == 2
+        if not out.get("停撤待核") and (a.action in ("begin", "status") or entering_design):
+            out = {"经验参考": continuity.advice(ROOT), **out}
     print(dump(out).decode())
     if not ok or (a.action == "status" and not v.complete(out)):
         sys.exit(1)
