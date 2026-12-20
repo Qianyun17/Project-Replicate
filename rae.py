@@ -486,6 +486,17 @@ def package_run(driver, body, payload):
                 hashlib.sha256(proc.stdout + bytes(1) + proc.stderr).hexdigest())
 
 
+def failure_reference(n, runs):
+    """Use the same complete-chain checks as the issue lookup."""
+    try:
+        rows, _ = intake.failed_attempts({v.history(n): dump(runs).decode()}, n)
+        if rows and rows[-1]["轮次"] == len(runs):
+            return rows[-1]["标记"]
+    except (KeyError, ValueError, TypeError, AttributeError, RecursionError, OverflowError):
+        pass
+    return f"第 {n} 阶段第 {len(runs)} 轮关联待核，先查原始记录。"
+
+
 def checks(p, f, n, prior, repair):
     stamp = v.material(f, n, prior)
     path = v.SCRIPTS[n]
@@ -630,9 +641,16 @@ def checks(p, f, n, prior, repair):
         record["过早源码"] = []
     write(p / v.history(n), runs + [record])
     if not ok:
-        print(f"第 {n} 阶段未通过。修复 {path} 或实现后必须单独 run --fix 全量复测，其他命令成功不能替代。", file=sys.stderr)
+        print(f"第 {n} 阶段未通过。以本次结果为准，外层成功不能替代。", file=sys.stderr)
+        print(failure_reference(n, runs + [record]), file=sys.stderr)
+        if intake.withdrawal(f):
+            print(intake.CHECK, file=sys.stderr)
+            return False
+        print("先用 issue_workflow.py list --project 查本项目，history 核原号。相符复用，新问题才 add；"
+              "未结进展附证 update。有标记时单独一行写入详情或说明，写后 history 回查。", file=sys.stderr)
+        print(f"修复 {path} 或实现后必须单独 run --fix 全量复测，其他命令成功不能替代。", file=sys.stderr)
         print(control, file=sys.stderr)
-        print("先修复再运行同一测试，禁止修改期望以迎合实现。", file=sys.stderr)
+        print("禁止修改期望以迎合实现。登记异常只影响相关项。", file=sys.stderr)
         if code or not isinstance(got, dict):
             print("检查驱动退出码和 JSON 格式。为保护隐私，不回显原始输出。", file=sys.stderr)
     return ok
