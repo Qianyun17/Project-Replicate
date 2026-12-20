@@ -43,6 +43,7 @@ class Blind(unittest.TestCase):
         before = digest(f.events)
         out = self.send()
         self.assertEqual(out,self.send())
+        self.assertIn("decision 只填“实测”，有依据的不适用只填“不适用”",out["reviewer"])
         self.assertEqual(set(out),{'rows','operator','reviewer'})
         self.assertEqual(out['rows'],[dict(id=e['id'],binding=digest(e),case=e['case'],input='2')
                                       for e in f.events])
@@ -155,6 +156,9 @@ class Blind(unittest.TestCase):
             manifests[role]=dict(actor=json.loads(data)['actor'],files={'E1':dispatch.audit.sha(data)})
         record=dict(binding=g['binding'],actors=other,head=g['head'],directory=str(directory),
                     decisions={'E1':'实测'},manifests=manifests)
+        wrong = dict(record, decisions={'E1':'通过'})
+        with self.assertRaises(ValueError):
+            f.batch.collect_verified(g['head'], other, trusted_read=lambda:wrong)
         self.assertEqual(len(f.batch.collect_verified(g['head'],other,trusted_read=lambda:record)),1)
 
     def test_normal_input_like_group(self):

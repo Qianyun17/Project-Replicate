@@ -68,5 +68,5 @@ def packet(rows, groups):
     reviewer = ('独立实测原版，role 为 original。不适用项仍须 original 的时点和 scope_basis 原版依据。'
                 '双方读数冻结后再向中控取准许核对的实件与摘要，独立对照后另写 role 为 review 的审阅件，'
                 '含 actor、binding、reason、decision 和 observations（角色名到原字节 SHA256）。'
-                '实测对应 original 和 execution，不适用只对应 original。差异或缺证如实退回，不能签通过。')
+                '实测对应 original 和 execution，不适用只对应 original。已对照一致的实测件 decision 只填“实测”，有依据的不适用只填“不适用”，差异或缺证如实退回，不能签通过。')
     return dict(rows=rows, operator=operator+common, reviewer=reviewer+common)
