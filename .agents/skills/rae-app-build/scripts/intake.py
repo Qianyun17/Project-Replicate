@@ -133,6 +133,92 @@ def locate(url, proposed=None):
     return dict(状态='已有项目，查回后续办', 项目=name)
 
 
+def failed_attempts(files, n):
+    """Check stored structure and links only. A historical version is not today's proof."""
+    runs = verified.read(files, verified.history(n))
+    stage.require(isinstance(runs, list) and runs, '缺运行记录')
+    failed, skipped = [], []
+    prev = None
+    for index, row in enumerate(runs, 1):
+        stage.require(type(row['通过']) is bool and type(row['时间']) is int and row['时间'] > 0
+                      and row['复测自'] == (stage.digest(prev) if prev else '')
+                      and isinstance(row['修复'], str)
+                      and all(re.fullmatch('[0-9a-f]{64}', row[k])
+                              for k in ('版本', '日志摘要', '执行依据')), '记录不全')
+        if prev and not prev['通过']:
+            stage.require(row['修复'].strip() and row['执行依据'] != prev['执行依据'], '复测依据待核')
+        prev = row
+        if row['撤除成品'] == '未运行':
+            stage.require(n == 4 and not row['通过'] and row['退出码'] is None and row['实得'] is None
+                          and isinstance(row['过早源码'], list) and row['过早源码']
+                          and isinstance(row['原因'], str) and row['原因'].strip()
+                          and row['日志摘要'] == stage.digest([row['原因'], row['过早源码']]), '未运行依据待核')
+            skipped.append([n, index])
+            continue
+        stage.require(type(row['退出码']) is int and isinstance(row['样本锁'], dict)
+                      and isinstance(row['撤除成品'], str) and row['撤除成品'].strip()
+                      and (row['实得'] is None or isinstance(row['实得'], dict)), '执行字段待核')
+        if not row['通过']:
+            failed.append(dict(阶段=n, 轮次=index, 标记=f'RAE失败记录 {n} {stage.digest(row)}'))
+    return failed, skipped
+
+
+def issue_links(root, name, local):
+    """Look up references in all revisions, even if a later fix replaced the evidence."""
+    import issue_workflow
+    tags, paths, latest = {}, {}, {}
+    with issue_workflow.read_db(root) as db:
+        db.execute('PRAGMA busy_timeout=0')
+        rows = db.execute("SELECT issue,revision,data FROM events "
+                          "WHERE json_extract(data,'$.project')=? ORDER BY seq", (name,))
+        for key, revision, raw in rows:
+            row = json.loads(raw, object_pairs_hook=project.unique)
+            stage.require(row['id'] == key and row['project'] == name
+                          and type(row['revision']) is int and row['revision'] == revision
+                          and revision == latest.get(key, {}).get('revision', 0) + 1, '修订待核')
+            latest[key] = row
+            for field in ('detail', 'note'):
+                for line in row[field].splitlines():
+                    if line.startswith('RAE失败记录 '):
+                        tags.setdefault(line, set()).add(key)
+            for path in row['evidence'].keys():
+                paths.setdefault(path, set()).add(key)
+    stage.require(isinstance(local, list) and len(local) == len(latest)
+                  and all(all(r[k] == latest[r['id']][k] for k in ('revision', 'title', 'state'))
+                          for r in local), '读取时记录有变化')
+    return tags, paths
+
+
+def failure_check(root, name, files, local):
+    import sqlite3
+    failed, skipped, unknown = [], [], []
+    errors = (KeyError, ValueError, TypeError, AttributeError, RecursionError, OverflowError)
+    for n in verified.SCRIPTS:
+        if verified.history(n) not in files:
+            continue
+        try:
+            rows, early = failed_attempts(files, n)
+        except errors:
+            unknown.append(n)
+            continue
+        failed.extend(rows)
+        skipped.extend(early)
+    result = dict(记录=failed, 未运行=skipped, 待核阶段=unknown)
+    if failed:
+        try:
+            tags, paths = issue_links(root, name, local)
+        except errors + (OSError, sqlite3.Error):
+            result['问题库'] = '待核，不能判断是否已登记'
+        else:
+            for item in failed:
+                path = (Path(project.BASE) / name / verified.history(item['阶段'])).as_posix()
+                hits = tags.get(item['标记'], set())
+                item['标记命中'] = sorted(hits)
+                item['同路径候选'] = sorted(paths.get(path, set()) - hits)
+            result['问题库'] = '仅定位，空列表也须核本单历史，附件可能已变。复用相符原号，勿重复登记或擅自重开。'
+    return result
+
+
 def handoff(root, name, files, report, custody=None):
     import sqlite3
     import issue_workflow as issues
@@ -146,6 +232,9 @@ def handoff(root, name, files, report, custody=None):
                                                   'evidence_current','category','candidate_confirmation')} for r in local]
     except (OSError, ValueError, sqlite3.Error, KeyError, TypeError) as exc:
         report['本机问题'] = {'待核':str(exc)}
+    check = failure_check(root, name, files, report['本机问题'])
+    if any(check.values()):
+        report['失败登记核对'] = check
     try:
         report['公开经验'] = issues.public_list(root, name)
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
