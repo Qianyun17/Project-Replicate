@@ -843,8 +843,15 @@ def display_runs(files, n):
     return None
 
 
+SAMPLE_SELECTION = (
+    "逐项核原委托，已锁或发送不明只查原账，不换题、不重派。保留已有预留输入。"
+    "首次选样在 prepare 前进行。仅对尚未选样的项，由未参与实现的独审在获准范围内提出能区分两种解释的合法新输入和观察点。"
+    "主控核范围、原版依据及与已有样本的区别，不向盲执行者透露答案。"
+)
+
 DISPATCH_GUIDE = (
-    "受托主控核原委托、账头、停撤、实际依赖与两角色候命后，优先用 controller.run 办 prepare 并回读。"
+    "受托主控先核账头、停撤、实际依赖与两角色候命。" + SAMPLE_SELECTION +
+    "优先用 controller.run 办 prepare 并回读。"
     "仅双方均未发且获准时取 packet，逐方核实占位、发送并回读原生回合，已发或不明不重发。"
     "收件先核恢复是否解决原任务，冲突退该动作，其余按清单 collect，重开 status 核累计。详见全流程执行「逐项派收」。"
 )
@@ -1000,6 +1007,8 @@ def advance(p, action, fix="", *, custody=None, status_files=None):
         if n in v.SCRIPTS:
             ans["脚本"] = v.SCRIPTS[n]
             ans["操作"] = "填写卡并审查脚本后执行 run；失败修复后追加 --fix 说明"
+    if n == 6 and action != "status":
+        ans["操作"] = SAMPLE_SELECTION + ans["操作"]
     if n <= 4 and v.target(f).get("顺序核验"):
         ans["顺序要求"] = (
             "前三阶段只做核实、拆解与设计，不写任何产品实现，含项目外、临时文件、脚本内嵌代码。第3阶段通过后，只在 02 技术设计 内独立验证核心风险。第4阶段通过后才开始正式实现。"
