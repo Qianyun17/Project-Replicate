@@ -893,7 +893,7 @@ def advance(p, action, fix="", *, custody=None, status_files=None):
         ans["模板统计"] = v.template_stats(f, ans)
     if n == 5 and v.kind(f) == "命令行" and v.target(f).get("实现位置核验") == 1:
         ans["分项独验"] = ("已完成可独立撤除的功能时，先按全流程执行「逐项派收」核驱动和原委托，"
-                         "单独 run 项目 --feature 功能编号。受托预锁、实测、收件只累计分项，不代替第五至七阶段全量回归。")
+                         "单独 run 项目 --feature 功能编号。受托预锁后仅两方均未发时用 batch.blind_packet，实测后按清单 collect_verified，只累计分项，不代替第五至七阶段全量回归。")
     if n in (3, 5) and v.target(f).get("实现位置核验") == 1:
         ans["依赖反查"] = DEPENDENCY_REVIEW
     out = guide(f, records, ans, p.name)
@@ -1194,7 +1194,7 @@ def main(*, read_custody=None):
                       "受托期间安装或暂停状态已变")
         if a.action == "status":
             if out.get("有效阶段", 0) >= 5 and not out.get("停撤待核"):
-                out = {"独审交接": "先查原生委托与外部账头。新单须中控按全流程执行「逐项派收」先 prepare 回读后放行，再 collect、reader。项目自报或旧未锁记录不得补签。纯参数命令行适用时先用 batch.argv_cases 和 argv_edges.plan 预锁成组边界样本，按行核对双流和退出码。", **out}
+                out = {"独审交接": "先查原生委托与外部账头。新单须中控按全流程执行「逐项派收」先 prepare 回读，仅两方均未发且本次获准时用 batch.blind_packet 生成盲包和分工。主控核实并占位后再发，已发或不明先查，收件按清单 collect_verified 并重开 reader。项目自报或旧未锁记录不得补签。纯参数命令行适用时先用 batch.argv_cases 和 argv_edges.plan 预锁成组边界样本，按行核对双流和退出码。", **out}
             if resume:
                 out = {"续作项目": p.name,
                        "核对提示": "仅本机登记。在办与独审原件另核，不能据此签收或重派。",
