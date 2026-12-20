@@ -1007,8 +1007,6 @@ def advance(p, action, fix="", *, custody=None, status_files=None):
         if n in v.SCRIPTS:
             ans["脚本"] = v.SCRIPTS[n]
             ans["操作"] = "填写卡并审查脚本后执行 run；失败修复后追加 --fix 说明"
-    if n == 6 and action != "status":
-        ans["操作"] = SAMPLE_SELECTION + ans["操作"]
     if n <= 4 and v.target(f).get("顺序核验"):
         ans["顺序要求"] = (
             "前三阶段只做核实、拆解与设计，不写任何产品实现，含项目外、临时文件、脚本内嵌代码。第3阶段通过后，只在 02 技术设计 内独立验证核心风险。第4阶段通过后才开始正式实现。"
@@ -1093,19 +1091,11 @@ def advance(p, action, fix="", *, custody=None, status_files=None):
         ans["依赖反查"] = DEPENDENCY_REVIEW
     if n == 3:
         ans["模板复核"] = TEMPLATE_DESIGN
-    out = guide(f, records, ans, p.name)
-    if n == 6 and out["有效阶段"] == 5 and action in ("run", "next"):
-        out["下一步"] = (
-            "按功能号和动作先核原委托、在办、回件与停撤。已派或不明不重派。"
-            "仅受托主控对已核未派且获准的缺项确认双角色候命，先预锁再派。"
-            "条件不足按本单逐项请受托主控核实并回传可办范围。"
-            "无可信来源留待核，并行继续已授权无冲突步骤。"
-            + out["下一步"]
-        )
+    out = guide(f, records, ans, p.name, advancing=action in ("run", "next"))
     return intake.handoff(Path.cwd(), p.name, f, out, custody), ok
 
 
-def guide(f, records, ans, name):
+def guide(f, records, ans, name, *, advancing=False):
     import shlex
 
     n = len(records) + 1
@@ -1114,6 +1104,24 @@ def guide(f, records, ans, name):
     action = "next"
     details = {}
     step = ans["下一步"]
+    focus = ""
+    if advancing and n == 3 and ans["有效阶段"] == 2:
+        focus = "定稿交审"
+        ans["操作"] = (
+            f"三卡成稿后执行 {cmd}design{target}，由主控把定稿和方案摘要交未参与设计实现的独立 Codex。"
+            "初案意见不能代替定稿审阅。核原生回件，重算摘要，变更按新版补审受影响部分。"
+            "主控裁决通过后 next，再做技术验证。"
+        )
+    if advancing and n == 6 and ans["有效阶段"] == 5:
+        focus = "独验派收"
+        ans["操作"] = (
+            "主控按功能号和动作核原账、在办、回件与停撤。" + SAMPLE_SELECTION +
+            "仅受托主控对获准且已核未派的缺项，确认双角色候命，用 controller.run 预锁取盲包，"
+            "逐方占位、原生发送并回读，收件后重开查账。候命不证明未派。"
+            f"条件不足主动执行 {cmd}resume{target}，将本单核实请求与缺项交已知可信受托方。"
+            "无可信地址在答复留请求，收尾重查并照录交接末行。无摘要留待核，不自授。"
+            "并行继续已授权无冲突步骤，审查脚本后 run，失败修复后追加 --fix 说明。"
+        )
     if n == 2:
         details["模板登记"] = "第二卡逐项登记截至本卡的用户人工次数（整数），未知省略，不填零。待办写入人工字段。复用或配置另记模板和模板版本（固定版本或提交号）。"
     if n == 2 and v.target(f).get("恢复核验") == 1:
@@ -1235,6 +1243,8 @@ def guide(f, records, ans, name):
                     if key in tasks:
                         tasks[key]["待办"].insert(0, label + " " + field)
         details["功能清单"] = tasks
+    if focus:
+        step = f"先按顶层操作办理{focus}。" + step
     return {"有效阶段": ans["有效阶段"], "状态": ans["状态"], "下一步": step, "复核命令": cmd + action + target,
             "当前检查": ans["下一步"], **details, **{k: val for k, val in ans.items() if k != "下一步"}}
 

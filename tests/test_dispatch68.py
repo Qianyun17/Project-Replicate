@@ -4,6 +4,30 @@ import test_partial40 as partial
 from test_partial40 import rae, s
 
 
+def check_display(test, report, purpose, command):
+    test.assertIn('顶层操作', report['下一步'])
+    test.assertIn(purpose, report['下一步'])
+    test.assertLess(list(report).index('下一步'), list(report).index('复核命令'))
+    test.assertIn(command, report['操作'])
+    test.assertEqual(rae.dump(report).decode().count(command), 1)
+
+
+class FinalPlan(unittest.TestCase):
+    def test_review_before_next(self):
+        task = partial.base.RealRun()
+        task.setUp()
+        self.addCleanup(task.doCleanups)
+        task.prepare_two(count=2)
+        report, _ = task.act()
+        check_display(self, report, '定稿', 'design Units')
+        for word in ('初案', '独立', '原生回件', '摘要', '裁决'):
+            self.assertIn(word, report['操作'])
+        (task.p / rae.intake.NOTE).write_text('用户暂停本次复刻。', encoding='utf-8')
+        stopped, ok = task.act('status')
+        self.assertFalse(ok)
+        self.assertNotIn('design Units', str(stopped))
+
+
 class Handoff(unittest.TestCase):
     def setUp(self):
         case = self.case = partial.Trial()
@@ -24,9 +48,12 @@ class Handoff(unittest.TestCase):
             self.assertEqual(report['有效阶段'], 5)
             self.assertLess(list(report).index('下一步'), list(report).index('功能清单'))
             step = report['下一步']
-            self.assertTrue(step.startswith('按功能号和动作'))
+            check_display(self, report, '派收', 'resume Units')
+            self.assertIn('按功能号和动作', report['操作'])
             for word in ('原委托', '在办', '不重派', '已核未派', '受托主控', '双角色', '待核', '无冲突'):
-                self.assertIn(word, step)
+                self.assertIn(word, report['操作'])
+            for word in ('核实请求', '交接末行', 'controller.run', '占位', '收件', '查账'):
+                self.assertIn(word, report['操作'])
             self.assertTrue(step.endswith(report['当前检查']))
             self.assertEqual(str(report).count('首次选样'), 1)
         rows = rae.v.independent_progress(self.case.batch.snapshot(), self.case.events)
@@ -41,7 +68,8 @@ class Handoff(unittest.TestCase):
         self.task.script(6, 'print({})')
         failed, ok = self.task.act('run')
         self.assertFalse(ok)
-        self.assertIn('不重派', failed['下一步'])
+        self.assertIn('不重派', failed['操作'])
+        self.assertIn('派收', failed['下一步'])
         self.assertIn('第 6 阶段未通过', failed['下一步'])
         self.assertIn('--fix', failed['复核命令'])
         self.assertNotIn('按功能号和动作', self.task.act('status')[0]['下一步'])
