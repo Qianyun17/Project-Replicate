@@ -28,6 +28,8 @@ class Stage(unittest.TestCase):
         git("config","user.name","Local Test")
         git("config","user.email","test@example.invalid")
         git("config","commit.gpgsign","false")
+        Path(".gitattributes").write_bytes((ROOT/".gitattributes").read_bytes())
+        git("add",".gitattributes")
         git("commit","--allow-empty","-m","base")
         git("push","origin","HEAD")
         patcher=patch.object(sync,"ORIGINS",{git("remote","get-url","origin")})
@@ -41,7 +43,11 @@ class Stage(unittest.TestCase):
         self.files=[str(x) for x in self.p.rglob("*") if x.is_file()]
 
     def test_clone_and_conflict(self):
-        sync.sync("建档",self.name,self.files)
+        with patch.object(sync, "transition", wraps=sync.transition) as check:
+            sync.sync("建档",self.name,self.files)
+        after = check.call_args.args[1]
+        self.assertIn(project.STATUS, after)
+        self.assertFalse(any("\\" in key for key in after))
         first=git("rev-parse","HEAD")
         sync.sync("功能",self.name,self.files)
         self.assertEqual(first,git("rev-parse","HEAD"))

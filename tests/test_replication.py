@@ -58,7 +58,7 @@ class Workflow(unittest.TestCase):
         for k,v in files.items():
             f=self.p/k
             f.parent.mkdir(exist_ok=True,parents=True)
-            f.write_text(v,encoding='utf8')
+            f.write_bytes(v.encode('utf8'))
         with self.assertRaisesRegex(ValueError,'无 test'):
             replicate.regression(self.name)
         test=self.p/'05 测试与验收/test_fixture.py'

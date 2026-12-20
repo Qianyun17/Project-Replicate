@@ -27,6 +27,12 @@ RULES = {"开发": ("待开始","进行中","阻塞","完成"), "验收": ("未�
 FIELDS = "名称 用途 操作 实现 依赖 验法 方式 开发 验收 人工 证据".split()
 
 
+def check_new_name(name):
+    # Other invalid Windows characters are already excluded by folder().
+    if re.fullmatch(r"CON|PRN|AUX|NUL|(?:COM|LPT)[1-9]", name, re.I):
+        raise ValueError(f"Windows 保留设备名 {name}，请改用项目编号加名称后重新查重")
+
+
 def folder(name):
     if not re.fullmatch(r"[A-Za-z0-9\u4e00-\u9fff][ A-Za-z0-9_\u4e00-\u9fff-]{0,70}", name) or name.endswith(" "):
         raise ValueError("请使用编号、中文、英文、数字、空格或短横线")
@@ -47,7 +53,7 @@ def write(path, text, generated=False):
     path.parent.mkdir(parents=True, exist_ok=True)
     if generated:
         text = text.rstrip()+"\n"
-    path.write_text(text, encoding="utf8")
+    path.write_text(text, encoding="utf8", newline="\n")
 
 
 def unique(items):
@@ -88,14 +94,14 @@ def summary(rows):
     done = sum(r["开发"] == "完成" for r in rows.values())
     passed = sum(r["验收"] == "通过" for r in rows.values())
     pending = sum(bool(r["人工"].strip()) for r in rows.values())
-    return f"共 {n} 项 · 开发完成 {done} · 验收通过 {passed} · 待人工 {pending} · {metrics(rows)}"
+    return f"共 {n} 项 · 开发完成 {done} · 程序验收通过 {passed} · 待人工 {pending} · {metrics(rows)}"
 
 
 def render(p, rows, phase="", pending=()):
     if pending:
         phase += " · 整体未通过 · " + " · ".join(dict.fromkeys(x.split()[0] for x in pending))
-    head = f"# {p.name}{(' '+phase) if phase else ''}\n\n{summary(rows)}\n\n"
-    table = ["| 功能 | 方式 | 开发 | 验收 |","| --- | --- | --- | --- |"]
+    head = f"# {p.name}{(' '+phase) if phase else ''}\n\n{summary(rows)}\n\n正式逐项独审请查当次受托结果，此页只汇总程序对照。\n\n"
+    table = ["| 功能 | 方式 | 开发 | 程序对照 |","| --- | --- | --- | --- |"]
     cards, human, todo = [], [], ["- " + item for item in pending]
     for key, r in sorted(rows.items()):
         name = key + " " + r["名称"].replace("|","｜").replace("\n"," ")
@@ -104,7 +110,7 @@ def render(p, rows, phase="", pending=()):
             human.append(f'- {name} · {r["人工"]}')
         if r["验收"] != "通过":
             todo.append(f'- {name} · {r["开发"]} · {r["验收"]}')
-        cards.append("## " + name + "\n\n" + "\n".join(f'- **{f}** {r[f] or "—"}' for f in FIELDS[1:]))
+        cards.append("## " + name + "\n\n" + "\n".join(f'- **{"程序对照" if f == "验收" else f}** {r[f] or "—"}' for f in FIELDS[1:]))
     write(p/STATUS, head+"[接手说明](AI接手说明.md) · [功能卡](../03%20功能开发/功能卡.md)\n\n"+"\n".join(table)+"\n", True)
     write(p/"03 功能开发/功能卡.md", head+"\n\n".join(cards)+"\n", True)
     for name, lines in [("待办事项",todo),("人工介入事项",human)]:
@@ -134,6 +140,7 @@ def run(action, name):
             if other != p and other.name.split()[0] == name.split()[0]:
                 raise ValueError(f"项目编号已使用 {other.name}")
     if action == "init":
+        check_new_name(name)
         for file, sections in DOCS.items():
             write(p/file, f"# {name} · {Path(file).stem}\n"+"".join(f"\n## {s}\n\n待填写\n" for s in sections))
         write(p/DATA, "{}\n")
@@ -143,7 +150,7 @@ def run(action, name):
         output = subprocess.check_output(["git", "log", "-2", "--format=%H", "--", str(p/DATA)], text=True)
         history = []
         for sha in output.splitlines():
-            snapshot = subprocess.check_output(["git", "show", f"{sha}:{p/DATA}"])
+            snapshot = subprocess.check_output(["git", "show", f"{sha}:{(p/DATA).as_posix()}"])
             history.append(parse(snapshot.decode("utf8")))
         if history and history[0] != rows:
             history.insert(0, rows)
@@ -161,7 +168,8 @@ def run(action, name):
         else:
             verified.validate(files)
             render(p,rows,"· 阶段 "+str(result["有效阶段"])+"/7",verified.outstanding(result))
-        print(result)
+        import intake
+        print(intake.display(files, result))
         return
     if action == "check":
         issues = [] if rows else ["尚无功能"]

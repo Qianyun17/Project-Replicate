@@ -88,10 +88,13 @@ def quorum(files,rows,config):
         key=item['厂商'].strip().casefold()
         aliases={'codex':'openai','chatgpt':'openai','claude':'anthropic','gemini':'google','grok':'xai'}
         available[aliases.get(key,key)] = item['模型']
-    result={'方案摘要':stamp,'方式':'多厂商' if len(available)>=2 else '当前AI',
+    mode=config.get('审核方式','当前AI')
+    require(mode in ('多厂商','当前AI'),'未知审核方式')
+    require(mode!='多厂商' or len(available)>=2,'选择多厂商须明确两家不同厂商')
+    result={'方案摘要':stamp,'方式':mode,
             '任务包':[{'厂商':k,'模型':v,'输入摘要':stamp,'回交':'发现、依据、建议和真实回执'}
-                  for k,v in available.items()] if len(available)>=2 else [],
-            '调用状态':'仅准备，需主控实际调用、回收并裁决'}
+                  for k,v in available.items()] if mode=='多厂商' else [],
+            '调用状态':'仅准备。默认独立 Codex 复核，其他厂商可选。主控核原件、分歧并裁决。'}
     if '裁决' in config:
         reviews({**files,REVIEW:json.dumps(config['裁决'])},rows)
         result['核对']='同版格式通过，仍需对照原始回执'

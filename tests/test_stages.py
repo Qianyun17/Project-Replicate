@@ -21,6 +21,12 @@ def complete(files,n):
 
 
 class Flow(unittest.TestCase):
+    def test_crlf(self):
+        body = '## Title\r\nBody'
+        self.assertEqual(s.doc({'doc': body}, 'doc', ['Title']), body)
+        with self.assertRaises(ValueError):
+            s.doc({'doc': body + '\r\n## Empty\r\n'}, 'doc', ['Empty'])
+
     def setUp(self):
         self.f={'00 项目管理/接手核对.md':document(['目标与授权','原始资料链接','已有成果与基线','暂停与范围核对'])}
         self.f=complete(self.f,1)

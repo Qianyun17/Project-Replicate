@@ -1,12 +1,16 @@
 """Deterministic evidence checks. No subprocesses, network, filesystem or model calls."""
 
 import json
+from contextlib import contextmanager
+from contextvars import ContextVar
 from html.parser import HTMLParser
 import re
+import unicodedata
 from pathlib import PurePosixPath
 from project import unique, DATA, HAND
 import stage as s
 import specification as spec
+from independent import implementation_paths, independent_lock, independent_progress, sha
 
 BASE = "00 项目管理/执行/"
 TARGET = BASE + "目标.json"
@@ -377,9 +381,13 @@ def template(n, files):
             for row in a["倒查"].values():
                 row["触发"] = ""
     if n == 3:
+        fields = spec.DESIGN
+        if "实现位置核验" in target(files):
+            fields = [*fields, "规划说明"]
+            a["实现位置格式"] = "逐行填 04 程序源码/ 下的项目相对文件路径，保留文件名中的空格和括号。规划说明不参与路径解析。"
         a.update(
             方案={
-                k: dict.fromkeys(spec.DESIGN, "") for k in read(files, card(2))["功能"]
+                k: dict.fromkeys(fields, "") for k in read(files, card(2))["功能"]
             },
             阻塞项=[],
             裁决="",
@@ -425,14 +433,36 @@ def template(n, files):
                 for k, item in read(files, card(2))["功能"].items():
                     a["新样本"][k]["触发"] = item["样本"]["正常"]["触发"]
     if n == 7:
-        a.update(重开预期="", 重开依据="", 依据等级="待核")
+        a.update(交付入口="", 重开预期="", 重开依据="", 依据等级="待核")
         if kind(files) in VISUAL:
             a["交付重开"] = dict(工具="", 入口文件="", 操作="", 实得="", 读回依据="")
     return a
 
 
-def requested_change(target, row, key):
+_current_scope_check = ContextVar("current_scope_check", default=None)
+
+
+@contextmanager
+def trusted_scope_check(resolver):
+    """Custody supplies a live lookup after checking the original, identities and withdrawal."""
+    token = _current_scope_check.set(resolver)
+    try:
+        yield
+    finally:
+        _current_scope_check.reset(token)
+
+
+def requested_change(target, row, key, operation=None):
     strings(row, ["用户指令"])
+    if "请求性质" in target:
+        lookup = _current_scope_check.get()
+        s.require(callable(lookup), key + " 缺受托中控当次核准的用户指令原句，目标摘要不能授权变更")
+        action = operation or row.get("决策")
+        s.require(action in ("排除", "新增", "修改"), key + " 范围动作待核")
+        binding = dict(目标=s.digest(target), 项=key, 动作=action, 内容=s.digest(row), 原句=row["用户指令"])
+        # Only the out-of-project caller chooses the resolver. Never load it from task files.
+        s.require(lookup(binding) is True, key + " 当前委托、同项原句、裁决或撤回状态不符")
+        return
     # Only whole clauses outside the target URL can describe extra scope.
     text = target["请求"].replace(target["链接"], "，")
     text = re.sub(r"(?:https?|file)://[^\s，。；]+", "，", text)
@@ -492,6 +522,17 @@ def recovery_groups(entries, features, mode=1):
             s.require(isinstance(scope, list) and all(isinstance(k, str) for k in scope) and sorted(scope) == (sorted(keys) if len(keys) > 1 else []),
                       key + " 异常恢复共用范围不符，各项共用填 " + str(keys if len(keys)>1 else []))
     return pending, list(groups.values())
+
+
+def check_design_paths(files, card_data):
+    task = target(files)
+    if "实现位置核验" not in task:
+        return
+    design = objects(card_data.get("方案"), "方案")
+    features = read(files, card(2))["功能"]
+    s.require(set(design) == set(features), "设计方案须与功能逐项对应")
+    for key, row in design.items():
+        implementation_paths(task, objects(row, key), key)
 
 
 def contract(files, n):
@@ -555,7 +596,7 @@ def contract(files, n):
                 if feature["决策"] in ("修改", "新增") or feature["证据等级"] == "本方需求":
                     requested_change(t, feature, key)
             for key, exclusion in a.get("排除", {}).items():
-                requested_change(t, exclusion, key)
+                requested_change(t, exclusion, key, "排除")
         if kind(files) in VISUAL and (t.get("范围核验") or "范围复核" in a):
             compare_scope(read(files, card(1)), a)
     if n >= 3:
@@ -564,6 +605,7 @@ def contract(files, n):
         if n == 3:
             rows = coverage(read(files, card(1)), two)
             design = objects(a.get("方案"), "方案")
+            check_design_paths(files, a)
             for d in design.values():
                 strings(d, spec.DESIGN)
             issues = spec.gaps(rows, req, design)
@@ -790,7 +832,9 @@ def checklist(files, n, report):
         elif n == 5:
             steps.append("独立验证新样本")
         if key in report["原版未覆盖"]:
-            steps.append("补原版实测 · " + row["限制"])
+            pending = report.get("异常恢复核对", {}).get("待核", {}).get(key, [])
+            reason = row.get("限制") or " · ".join(pending) or "核对未覆盖的样本和原版依据"
+            steps.append("补原版实测 · " + reason)
         if key in report["界面未覆盖"]:
             steps.append("补双端操作与读回")
             if key in nav:
@@ -815,7 +859,37 @@ def environment(files, n):
     return {field: receipt[field] for field in fields}
 
 
-def material(files, n, prior):
+PACKAGE = "07 成品与交付/"
+
+
+def delivery(files):
+    entry = read(files, card(7)).get("交付入口", "")
+    manual = files[MANUAL]
+    payload = {}
+    seen = {}
+    for path, body in files.items():
+        if not path.startswith(PACKAGE) or path == VERSION:
+            continue
+        parts = path.split("/")
+        if "__pycache__" in parts or parts[-1] == ".DS_Store":
+            continue
+        for idx, part in enumerate(parts):
+            s.require(part and part not in (".", "..") and not part.endswith((" ", "."))
+                      and not re.search(r'[\\:\x00-\x1f]', part), "交付路径不规范")
+            sub = "/".join(parts[:idx + 1])
+            key = unicodedata.normalize("NFC", sub).casefold()
+            value = (sub, idx == len(parts)-1)
+            s.require(seen.setdefault(key, value) == value and key != VERSION.casefold(), "交付路径冲突")
+        payload[path] = body
+    if not payload and entry == "" and PACKAGE[:-1] not in manual:
+        return "", {}
+    s.require(isinstance(entry, str) and entry in payload, "第7卡须指定现有07交付入口")
+    lines = [line for line in manual.splitlines() if line.startswith("交付入口 ")]
+    s.require(lines == ["交付入口 " + entry], "使用说明须独立一行写 交付入口 加空格和同一路径")
+    return entry, payload
+
+
+def material(files, n, prior, *, _legacy=False):
     a = contract(files, n)
     pins = {TARGET: target(files), card(n): a}
     if n >= 4:
@@ -828,7 +902,8 @@ def material(files, n, prior):
         if receipt:
             pins["环境"] = receipt
         if n >= 5:
-            pins.update(s.sources(files))
+            # Legacy source discovery included every .command, even inside delivery.
+            pins.update({k:t for k,t in s.sources(files).items() if _legacy or not k.startswith(PACKAGE)})
         if n == 5 and a.get("页面文件") == DOM:
             pins[DOM] = files[DOM]
         if n == 6:
@@ -842,6 +917,9 @@ def material(files, n, prior):
             )
         if n == 7:
             pins.update({k: files[k] for k in DOCS})
+            if not _legacy:
+                entry, payload = delivery(files)
+                pins["交付绑定1"] = [entry or "04", {k: sha(s.raw(v)) for k,v in payload.items()}]
     return s.digest([6, n, prior, pins])
 
 
@@ -853,8 +931,8 @@ def approval(files, n, stamp):
     return result
 
 
-def proof(files, n, prior):
-    stamp = material(files, n, prior)
+def proof(files, n, prior, *, _old_seven=False):
+    stamp = material(files, n, prior, _legacy=_old_seven)
     if n < 4:
         s.require(
             read(files, review(n)) == approval(files, n, stamp),
@@ -882,9 +960,26 @@ def proof(files, n, prior):
         previous = item
     last = runs[-1]
     check_samples(files, n, runs)
+    if n in (5, 6) and last["版本"] != stamp and any(
+        k.startswith(PACKAGE) and k.endswith(".command") for k in files
+    ):
+        # Preserve an existing exact legacy lock. Never recalculate an older receipt.
+        stamp = material(files, n, prior, _legacy=True)
     if n == 4 and not last["通过"] and last.get("过早源码"):
         raise ValueError("首次验证前出现正式源码，保存为技术原型后独立 run --fix 复测")
-    if interface_entry(files, n):
+    package = n == 7 and not _old_seven and delivery(files)[0]
+    if package:
+        controls = last.get("撤除对照", {})
+        for key in ("整包", "入口"):
+            trial = controls.get(key, {})
+            s.require(type(trial.get("退出码")) is int
+                      and re.fullmatch("[0-9a-f]{64}", trial.get("日志摘要", ""))
+                      and trial.get("不匹配字段") == sorted(expected(files, n)),
+                      "缺交付撤除对照记录 " + key)
+        s.require(last.get("交付入口") == package and last.get("撤除交付入口") == "不能通过"
+                  and re.fullmatch("[0-9a-f]{64}", last.get("二次日志摘要",""))
+                  and last.get("二次重开") == dict(退出码=0, 实得=expected(files, n)), "交付目录重开或撤入口对照缺失")
+    elif interface_entry(files, n):
         s.require(last.get("撤除界面入口") == "不能通过", "撤除界面入口对照未通过或缺失，检查是否运行实际页面后重测")
     s.require(last["版本"] == stamp, "版本变化，重跑第" + str(n) + "阶段")
     s.require(
@@ -943,7 +1038,9 @@ def evidence(files, n):
         try:
             trace = seven["交付重开"]
             strings(trace, ["工具", "操作", "读回依据"])
-            s.require(trace["入口文件"] == read(files, card(5))["入口文件"]
+            five = read(files, card(5))
+            entry = five["页面文件"] if kind(files) == "网页" and "页面文件" in five else five["入口文件"]
+            s.require(trace["入口文件"] == entry
                       and trace["实得"] == seven["重开预期"], "交付入口重开未核实")
         except (ValueError, TypeError, KeyError):
             missing.append("第7卡交付重开")
@@ -1102,6 +1199,16 @@ def is_current(files):
     )
 
 
+def legacy_six(files):
+    """Allow an old unbound seventh receipt only as proof for an exact rollback."""
+    state = read(files, s.STATE)
+    six, reason = judge(files, 6)
+    s.require(len(six) == 6 and not reason and not s.held(files), "须有有效前六阶段且未暂停")
+    stamp = proof(files, 7, six[-1]["摘要"], _old_seven=True)
+    s.require(state["完成"] == six + [dict(阶段=7, 摘要=stamp, 结论="通过")], "旧七阶段记录不符")
+    return {**state, "完成": six}
+
+
 def transition(before, after):
     s.require(TARGET in after, "不能移除目标与执行记录")
     if before.get(TARGET):
@@ -1113,7 +1220,18 @@ def transition(before, after):
                 read(after, history(n))[: len(old)] == old, "不能覆盖失败和复测回执"
             )
     a = validate(after)
+    if (len(a) == 6 and is_current(before) and s.STATE in before
+            and len(read(before, s.STATE)["完成"]) == 7
+            and len(judge(before)[0]) == 6):
+        s.require(before.keys() == after.keys() and all(k == s.STATE or before[k] == after[k] for k in before)
+                  and read(after, s.STATE) == legacy_six(before), "旧交付仅允许退回原六阶段")
+        return 6
     b = validate(before) if is_current(before) else []
+    # A first delivery may carry a complete local chain. Never waive validation
+    # for partial imports, edits to existing history or held projects.
+    if not before and len(a) == 7:
+        s.require(not s.held(after) and complete(verdict(after)), "首交须完整通过全部程序对照")
+        return 7
     s.require(len(a) <= len(b) + 1, "每次只合入一个阶段")
     if len(a) < len(b):
         s.require(a == b[: len(a)], "变更先退回相应阶段")

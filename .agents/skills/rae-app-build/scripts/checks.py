@@ -11,6 +11,7 @@ import sys
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
+import preflight
 from project import safe
 from stage import CODE, require, filled, digest
 from replicate import LOG, version
@@ -18,7 +19,7 @@ from specification import read_object
 
 
 def environment(files):
-    needs = {'Python 3.9+':sys.version_info >= (3,9), 'Git':bool(shutil.which('git'))}
+    needs = {preflight.PYTHON_REQUIRED:preflight.python_ready(), 'Git':bool(shutil.which('git'))}
     if CODE+'package.json' in files:
         needs.update({x:bool(shutil.which(x)) for x in ['node','npm']})
     if any(f.endswith('.html') for f in files) or CODE+'package.json' in files:
@@ -26,7 +27,7 @@ def environment(files):
     steps = {'Git':'安装 Git 或仅使用解压副本，无法核对历史时注明',
              'node':'按锁文件核对项目支持的 Node LTS 版本，获准后安装',
              'npm':'核实项目使用的包管理器，先审查安装脚本和锁文件',
-             'Python 3.9+':'使用项目启动入口按系统提示安装',
+             preflight.PYTHON_REQUIRED:'先核实已有 Python 3.11 或更高版本，缺少时按本机系统补齐后重查',
              'Playwright（可选界面验收）':'在隔离环境安装 playwright，已有 Chrome 可用 chrome 通道'}
     return {'系统':platform.system(),'工具':needs,'引导':[steps[k] for k,v in needs.items() if not v],
             '依赖文件':[k for k in files if k.endswith(('requirements.txt','pyproject.toml','package.json','lock.json','yarn.lock','pnpm-lock.yaml'))],
@@ -73,7 +74,7 @@ def browser(config):
     from playwright.sync_api import sync_playwright
     count = 0
     with sync_playwright() as pw:
-        engine = pw.chromium.launch(channel=config.get('通道'))
+        engine = pw.chromium.launch(headless=True, channel=config.get('通道', 'chrome'))
         ctx = engine.new_context(service_workers='block')
         ctx.route('**/*',lambda route: route.continue_() if urlsplit(route.request.url).netloc==url.netloc
                   and urlsplit(route.request.url).scheme=='http' else route.abort())

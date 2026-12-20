@@ -184,7 +184,7 @@ def compare(config, out):
     fixes = []
     out.mkdir(parents=True, exist_ok=False)
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel=os.getenv("RAE_BROWSER", "chrome"))
+        browser = pw.chromium.launch(headless=True, channel=os.getenv("RAE_BROWSER", "chrome"))
         page = browser.new_page(
             java_script_enabled=False, viewport={"width": 1280, "height": 800}
         )

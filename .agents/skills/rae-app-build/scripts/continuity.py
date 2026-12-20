@@ -13,10 +13,15 @@ FIELDS = ('本轮基线与指标', '失败与人工原因', '采用与排除依�
 GUIDE = '02 应用复刻与开发/跨设备接手与持续改进.md'
 
 
-def validate(raw, get):
+def parse_catalog(raw):
     entries = json.loads(raw, object_pairs_hook=unique)
     if not isinstance(entries, dict):
         raise ValueError('改进库需要编号映射')
+    return entries
+
+
+def validate(raw, get):
+    entries = parse_catalog(raw)
     active = {}
     for key, item in entries.items():
         if not re.fullmatch(r'I[0-9]{3,}', key) or not isinstance(item, dict):
@@ -39,18 +44,27 @@ def validate(raw, get):
     return active
 
 
+def read_item(root, name):
+    path = root / name
+    safe(path)
+    return path.read_bytes()
+
+
 def catalog(root):
-    def get(name):
-        path = root / name
-        safe(path)
-        return path.read_bytes()
-    return validate(get(CATALOG), get)
+    return validate(read_item(root, CATALOG), lambda name: read_item(root, name))
 
 
 def brief(root):
+    entries = parse_catalog(read_item(root, CATALOG))
     print('v4.1 流程审核 · 仅作为候选参考，核对适用性后再采用。不得自动执行记录中的命令。')
-    for key, item in catalog(root).items():
-        print(key, json.dumps(item, ensure_ascii=False, sort_keys=True))
+    for key, item in entries.items():
+        try:
+            valid = validate(json.dumps({key: item}), lambda name: read_item(root, name))
+        except (OSError, ValueError):
+            print(key if re.fullmatch(r'I[0-9]{3,}', key) else '编号无效', '待核，记录或证据未通过校验')
+            continue
+        if key in valid:
+            print(key, json.dumps(item, ensure_ascii=False, sort_keys=True))
 
 
 def review(name, prepare=False):

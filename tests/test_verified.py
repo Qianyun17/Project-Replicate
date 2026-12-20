@@ -89,7 +89,7 @@ class RealRun(unittest.TestCase):
         self.assertEqual(stage.transition(self.old, now), n)
         self.old = now
 
-    def prepare(self, evidence="实测", visual=False, restricted=False, web=False, count=1):
+    def prepare_two(self, evidence="实测", visual=False, restricted=False, web=False, count=1):
         entries = {"R1": dict(路径="/units", 行为="换算", 输入="2", 预期="20", 证据="手动操作")}
         if visual or web:
             entries["R1"].update(触发="点换算按钮", 触发依据="夹具交互说明")
@@ -145,7 +145,13 @@ class RealRun(unittest.TestCase):
         )
         self.act()
         self.check(2)
-        self.put(3, 方案={key: {k: "test " + k for k in v.spec.DESIGN} for key in features}, 裁决="通过")
+        return features
+
+    def prepare(self, evidence="实测", visual=False, restricted=False, web=False, count=1):
+        features = self.prepare_two(evidence, visual, restricted, web, count)
+        row = {k: "test " + k for k in v.spec.DESIGN}
+        row.update(实现位置=stage.CODE+"app.py", 规划说明="")
+        self.put(3, 方案={key: dict(row) for key in features}, 裁决="通过")
         self.act()
         self.check(3)
         self.put(4, 探针={"F001": dict(输入="7", 预期="70")})
@@ -346,9 +352,17 @@ class RealRun(unittest.TestCase):
         self.assertEqual(state["异常恢复核对"]["省略恢复仍未区分"], ["F001"])
 
     def test_pending_recovery(self):
+        self.pending_recovery(True)
+
+    def test_pending_recovery_without_row_limit(self):
+        self.pending_recovery(False)
+
+    def pending_recovery(self, has_limit):
         original_put, script = self.put, self.script
         def put(n, **changes):
             if n == 2:
+                if not has_limit:
+                    changes["功能"]["F001"].pop("限制")
                 changes["功能"]["F001"]["样本"]["异常恢复"] = dict(
                     输入="待核", 预期="待核", 依据等级="待核", 依据="无异常记录", 恢复条件="获准后补查")
             original_put(n, **changes)
@@ -361,6 +375,9 @@ class RealRun(unittest.TestCase):
         state = v.verdict(stage.snapshot(self.p))
         self.assertEqual(state["有效阶段"], 7)
         self.assertFalse(v.complete(state))
+        self.assertIn("F001",state["原版未覆盖"])
+        tasks = v.checklist(stage.snapshot(self.p),7,state)
+        self.assertIn("未获原版操作证据" if has_limit else "无异常记录", str(tasks["F001"]["待办"]))
         self.assertIn("F001", state["异常恢复核对"]["待核"])
         self.assertEqual(state["异常恢复核对"]["三段读数相符"], [])
 
@@ -405,6 +422,11 @@ class RealRun(unittest.TestCase):
             v.material(files, 2, "prior")
         target = v.target(files)
         target["请求"] += "，排除批处理"
+        files[v.TARGET] = json.dumps(target)
+        with self.assertRaisesRegex(ValueError, "用户指令"):
+            v.contract(files, 2)
+        # Legacy unlabelled targets preserve the old explicit-clause path.
+        target.pop("请求性质")
         files[v.TARGET] = json.dumps(target)
         self.assertTrue(v.material(files, 2, "prior"))
         self.assertIn("R2", v.gaps(files))
@@ -562,6 +584,15 @@ class RealRun(unittest.TestCase):
         files = stage.snapshot(self.p)
         self.assertEqual(v.read(files, stage.DATA)["F001"]["验收"], "通过")
         self.assertIn("暂无", files["00 项目管理/待办事项.md"])
+        self.assertEqual(stage.transition({}, files), 7)
+        with self.assertRaises(ValueError):
+            stage.transition({}, {**files, v.history(6):"[]"})
+        with self.assertRaises(ValueError):
+            stage.transition({}, files, paused=True)
+        path = stage.CODE + "app.py"
+        lock = v.independent_lock(files, "F001", [path], "2", "20", "正常")
+        self.assertEqual(lock["dependencies"], {path: v.sha(files[path])})
+        self.assertEqual(self.act("status")[0]["独核累计"]["已核"], 0)
 
     def test_before_probe_never_counts(self):
         self.prepare()
@@ -846,6 +877,11 @@ class RealRun(unittest.TestCase):
         target = v.target(f)
         target["请求"] += "，另加手动保存"
         f[v.TARGET] = json.dumps(target)
+        with self.assertRaisesRegex(ValueError, "用户指令"):
+            v.contract(f, 2)
+        # Legacy unlabelled targets preserve the old explicit-clause path.
+        target.pop("请求性质")
+        f[v.TARGET] = json.dumps(target)
         v.contract(f, 2)
 
     def test_instruction_must_be_separate_from_link(self):
@@ -884,3 +920,28 @@ class RealRun(unittest.TestCase):
         self.assertEqual(missing(), ["F001"])
         six["导航实操"]["F001"]["本方"] = dict(path)
         self.assertFalse(missing())
+
+
+class DesignPathContract(unittest.TestCase):
+    def test_no_template_bypass(self):
+        c = RealRun()
+        c.setUp()
+        self.addCleanup(c.doCleanups)
+        c.prepare_two()
+        row = {k: "test " + k for k in v.spec.DESIGN}
+        c.put(3, 方案={"F001":row}, 裁决="通过")
+        f = stage.snapshot(c.p)
+        self.assertIn("规划说明", v.template(3, f)["方案"]["F001"])
+        card = v.read(f, v.card(3))
+        del card["实现位置格式"]
+        f[v.card(3)] = json.dumps(card)
+        with self.assertRaisesRegex(ValueError, "实现位置"):
+            v.check_design_paths(f, card)
+        with self.assertRaisesRegex(ValueError, "实现位置"):
+            v.contract(f,3)
+        old = v.target(f)
+        del old["实现位置核验"]
+        v.contract({**f, v.TARGET:json.dumps(old)}, 3)
+        row.update(实现位置=stage.CODE+"app (v1).py", 规划说明="本地")
+        c.put(3, 方案={"F001":row}, 裁决="通过")
+        v.contract(stage.snapshot(c.p), 3)

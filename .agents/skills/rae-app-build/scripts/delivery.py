@@ -1,6 +1,9 @@
 """Local versioned ZIP releases. Never run code while inspecting or installing."""
 from hashlib import sha256
 import json
+import os
+import shlex
+import sys
 import platform
 from pathlib import Path
 import re
@@ -29,12 +32,14 @@ def launchers(kind,entry):
     require(kind in TYPES and entry.endswith(TYPES[kind]) and entry.startswith(CODE),'启动类型或入口错误')
     check_name(entry)
     py = 'python3' if kind=='python' else 'node'
-    win = 'py -3' if kind=='python' else 'node'
+    win = 'py -3 -X utf8' if kind=='python' else 'node'
     if kind=='html':
         py,win='open','start ""'
-    return {'启动.command': f'#!/bin/sh\ncd "$(dirname "$0")" || exit 1\n{py} "{entry}"\n'.encode(),
+    arguments = '' if kind == 'html' else ' "$@"'
+    win_arguments = '' if kind == 'html' else ' %*'
+    return {'启动.command': f'#!/bin/sh\ncd "$(dirname "$0")" || exit 1\n{py} "{entry}"{arguments}\n'.encode(),
             'Start.cmd': ('@echo off\r\nchcp 65001 >nul\r\ncd /d "%~dp0"\r\n'+win+' "'+
-                          entry.replace('/','\\')+'"\r\nif errorlevel 1 pause\r\n').encode()}
+                          entry.replace('/','\\')+'"'+win_arguments+'\r\nexit /b %errorlevel%\r\n').encode()}
 
 
 def pack(p,files,config):
@@ -57,6 +62,7 @@ def pack(p,files,config):
         data[name]=files[name].encode()
     require(len({name.casefold() for name in data})==len(data),'路径大小写冲突')
     manifest={'项目':p.name,'阶段摘要':digest(files[STATE]),'入口':entry,'类型':kind,
+              '用途':'本机技术预览；不代表独立验收或业务交付通过',
               '文件':{k:sha256(v).hexdigest() for k,v in data.items()}}
     data[MANIFEST]=json.dumps(manifest,ensure_ascii=False,sort_keys=True).encode()
     require(sum(map(len,data.values()))<=MAX,'文本包过大')
@@ -67,10 +73,42 @@ def pack(p,files,config):
         with ZipFile(f,'w',ZIP_DEFLATED) as z:
             for name,body in data.items():
                 z.writestr(name,body)
-    return {'包':str(path),'sha256':sha256(path.read_bytes()).hexdigest(),'文件数':len(data)}
+    return {'包':str(path),'sha256':sha256(path.read_bytes()).hexdigest(),'文件数':len(data),
+            '用途':manifest['用途']}
 
 
-def install(path,expected,write=False):
+def local_launcher(meta, data):
+    """Private installation only. Keep venv symlinks and avoid PATH lookup."""
+    require(meta['类型']=='python', '本机 Python 启动仅适用于 Python 包')
+    names = ('本机启动.command', 'LocalStart.cmd')
+    for name in data:
+        require(name.split('/')[0].casefold() not in {n.casefold() for n in names}, '本机启动文件冲突')
+    exe = Path(sys.executable)
+    require(exe.is_absolute() and exe.is_file() and not any(c in str(exe) for c in '\r\n'),
+            '请核实本机 Python 环境')
+    entry = meta['入口']
+    check = ("import hashlib,pathlib,sys;"
+             "h=lambda p:hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest();"
+             f"sys.exit(0 if h(sys.executable)=='{sha256(exe.read_bytes()).hexdigest()}' "
+             f"and h(sys.argv[1])=='{sha256(data[entry]).hexdigest()}' else 1)")
+    if os.name == 'nt':
+        require(exe.drive and len(exe.drive)==2 and not any(c in str(exe) for c in '"%^!&|<>'),
+                '请改用已核实的 Python 绝对路径直接运行')
+        target = str(Path(entry))
+        lines = ['@echo off','setlocal DisableDelayedExpansion','chcp 65001 >nul || exit /b 1',
+                 'cd /d "%~dp0" || exit /b 1',
+                 f'"{exe}" -ISB -c "{check}" "{target}" 2>nul || (echo 请重新核实环境和入口 1>&2 & exit /b 1)',
+                 f'"{exe}" -B -X utf8 "{target}" %*','exit /b %errorlevel%']
+        return names[1], ('\r\n'.join(lines)+'\r\n').encode()
+    py = shlex.quote(str(exe))
+    lines = ['#!/bin/sh','cd "$(dirname "$0")" || exit 1',
+             f'{py} -ISB -c "{check}" "{entry}" 2>/dev/null || {{ echo 请重新核实环境和入口 >&2; exit 1; }}',
+             f'exec {py} -B -X utf8 "{entry}" "$@"']
+    return names[0], ('\n'.join(lines)+'\n').encode()
+
+
+def install(path,expected,write=False,*,local_python=False):
+    require(not local_python or write, "本机启动只能用于安装")
     import io
     safe(path)
     require(path.stat().st_size<=MAX+1000000,'文件超限')
@@ -103,6 +141,8 @@ def install(path,expected,write=False):
                 '本地项目暂停')
     result={'项目':meta['项目'],'入口':meta['入口'],'完整性':'与提供的摘要一致，尚未运行'}
     if write:
+        if local_python:
+            local_name, local_data = local_launcher(meta, data)
         dest=OUT/expected
         safe(dest)
         dest.mkdir(parents=True,exist_ok=False)
@@ -112,6 +152,14 @@ def install(path,expected,write=False):
             with target.open('xb') as stream:
                 stream.write(body)
         (dest/'启动.command').chmod(0o755)
+        if local_python:
+            launcher = dest/local_name
+            with launcher.open('xb') as stream:
+                stream.write(local_data)
+            if os.name != 'nt':
+                launcher.chmod(0o700)
+            result['本机启动'] = local_name
+            result['本机说明'] = '仅当前环境，勿公开。启动前另核依赖和文件，环境变化请重新核实。'
         result['新目录']=str(dest)
     return result
 
