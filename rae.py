@@ -1033,6 +1033,19 @@ def reviewed_status(p, method, reader):
     return result
 
 
+def handoff_stamp(p, installation, method, files, report):
+    issues = report.get("本机问题")
+    if report.get("停撤待核") or not isinstance(issues, list):
+        return None
+    if (any(not row.get("id") or type(row.get("revision")) is not int or row["revision"] < 1
+            for row in issues) or len({row["id"] for row in issues}) != len(issues)):
+        return None
+    binding = dict(格式=1, 安装=installation, 方法=method, 项目=p.name,
+                   目标=report["目标摘要"], 有效阶段=report["有效阶段"],
+                   现场=s.digest(files), 问题=s.digest(sorted(issues, key=lambda row: row["id"])))
+    return s.digest(binding)
+
+
 def handoff_snapshot(p, expected=None):
     """Under the installation read lock. Never authenticate a caller from a digest."""
     import receipt
@@ -1046,16 +1059,7 @@ def handoff_snapshot(p, expected=None):
         s.require(not s.paused(p.name, s.paused_projects(holds.read_bytes())), "暂停中")
         files = s.snapshot(p)
         report, ok = advance(p, "status", status_files=files)
-        issues = report.get("本机问题")
-        if report.get("停撤待核") or not isinstance(issues, list):
-            return report, ok, None
-        if (any(not row.get("id") or type(row.get("revision")) is not int or row["revision"] < 1
-                for row in issues) or len({row["id"] for row in issues}) != len(issues)):
-            return report, ok, None
-        binding = dict(格式=1, 安装=installation, 方法=method, 项目=p.name,
-                       目标=report["目标摘要"], 有效阶段=report["有效阶段"],
-                       现场=s.digest(files), 问题=s.digest(sorted(issues, key=lambda row: row["id"])))
-        return report, ok, s.digest(binding)
+        return report, ok, handoff_stamp(p, installation, method, files, report)
 
     report, ok, stamp = capture()
     if stamp is not None:
