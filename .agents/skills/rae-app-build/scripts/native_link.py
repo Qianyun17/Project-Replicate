@@ -126,6 +126,10 @@ def continuation(rae, rpc, *, trusted_read):
     lifecycle, revocations and current work. It returns None on any uncertainty.
     No identity, endpoint or binding is ever accepted from the working tree.
     """
+    return _continuation(rae, rpc, trusted_read, None)
+
+
+def _continuation(rae, rpc, trusted_read, review):
     import time
 
     require = stage.require
@@ -154,7 +158,8 @@ def continuation(rae, rpc, *, trusted_read):
             p = intake.resume_project(None)
             require(p.name == b['project'], '非本单唯一目标')
             report, _ = rae.handoff_snapshot(p, b['snapshot'])
-            return report['本单交接']['核实请求']
+            request = report['本单交接']['核实请求']
+            return request, review(p, b) if review else None
 
     def inventory():
         args = dict(cwd=root, useStateDbOnly=True, currentAccountOnly=True, archived=False,
@@ -249,12 +254,100 @@ def continuation(rae, rpc, *, trusted_read):
                 and sha256(text.encode()).hexdigest() == b['final_sha256'], '未核原终件或标记')
         return stage.digest(turn)
 
-    request = snapshot()
+    initial = snapshot()
     rows = inventory()
     prior = terminal(rows)
-    require(prior == terminal(rows) and rows == inventory() and request == snapshot(),
+    require(prior == terminal(rows) and rows == inventory() and initial == snapshot(),
             '交接期间发生变化，请复核')
     confirm()
+    request, summary = initial
+    if review:
+        return dict(现场摘要=b['snapshot'], 已核在办状态=b['work'], **summary)
     return dict(核实请求=request, 范围=b['scope'], 已核在办状态=b['work'],
                 本步=b['step'] if b['work'] == '已交回' else '先核该步原委托，禁止重派',
                 限制='只核交接关联，不授权写入、签收或派发。原生监控回传前另核最新授权、在办及停撤。')
+
+
+def _orders(events, orders):
+    """Compare every lock with the host's independently held dispatch map."""
+    require = stage.require
+    require(type(orders) is dict, '缺派单清单')
+    seen, roles = set(), {}
+    for event in events:
+        if event['kind'] != 'lock':
+            continue
+        key = event['id']
+        actors = orders.get(key)
+        require(key not in seen and type(actors) is dict and set(actors) == {'dispatch','operator','reviewer'}
+                and all(type(v) is str and v.strip() for v in actors.values())
+                and actors['operator'] != actors['reviewer'] == event['reviewer']
+                and all(event['authority'][k] == v for k, v in actors.items()), '派单或角色不符')
+        seen.add(key)
+        require(roles.setdefault(actors['dispatch'], actors) == actors, '同一派单角色冲突')
+    require(seen == set(orders), '派单范围不符')
+    return len(roles)
+
+
+def _summary(report):
+    import re
+    require = stage.require
+    state = report['独核记录状态']
+    program = report['程序判定']
+    require(state in ('本轮已读取', '未登记', '保管链待核') and program in (
+        '执行中', '部分通过，界面对照未完成', '部分通过，原版未完整实测',
+        '部分通过，范围尚未核清', '约定样本对照与交付通过'), '未知状态')
+    rows = {}
+    for key, row in report['逐项独审'].items():
+        require(re.fullmatch(r'F[0-9]{3,}', key), '功能编号待核')
+        label = row['状态']
+        if label.startswith('保管链待核'):
+            label = '保管链待核'
+        require(label in ('适用动作已独核','部分已独核','待独审','保管链待核'), '未知分项状态')
+        rows[key] = dict(状态=label, 在办=len(row['在办']), 待复核=len(row['待复核']),
+                         实测=sum(x['判定']=='实测' for x in row['当前'].values()),
+                         不适用=sum(x['判定']=='不适用' for x in row['当前'].values()))
+    return dict(有效阶段=report['有效阶段'], 程序判定=program, 独核记录状态=state,
+                已核=report['独核累计']['已核'], 总数=len(rows), 分项=rows,
+                适用动作验收='适用动作验收' in report,
+                限制='仅本次受托查询，未登记不代表未测，不授权推进、重派或签收')
+
+
+def reviewed_continuation(rae, rpc, *, trusted_read, batch, head, current_grant, no_trigger=None):
+    """Trusted host only. Bind the native record to a separately authorized status query."""
+    import time
+    require = stage.require
+
+    def checked():
+        b = trusted_read()
+        require(b and b.get('head') == head and b.get('grant') and time.time() < b['expires']
+                and current_grant() == b['grant'], '缺本次受托交接或查账授权')
+        return b
+
+    def review(p, b):
+        require(batch.rae is rae and batch.p == p and batch.binding['installation'] == b['installation'],
+                '非本单安装')
+        events = batch.ledger()
+        require(stage.digest(events) == head, '账头不符')
+        count = _orders(events, b.get('orders'))
+        files = batch.snapshot()
+        method = batch.binding['method']
+        reader = batch.reader(head, current_grant=current_grant, no_trigger=no_trigger)
+        report, _ = rae.reviewed_status(p, method, reader)
+        require(files == batch.snapshot() and
+                rae.handoff_stamp(p, b['installation'], method, files, report) == b['snapshot'],
+                '受托状态与原交接不符')
+        return dict(派单数=count, **_summary(report))
+
+    try:
+        initial = stage.digest(checked())
+
+        def guarded(method, args):
+            require(stage.digest(checked()) == initial and stage.digest(batch.ledger()) == head,
+                    '授权或保管账变化')
+            return rpc(method, args)
+
+        result = _continuation(rae, guarded, checked, review)
+        require(stage.digest(batch.ledger()) == head and stage.digest(checked()) == initial, '查回失效')
+        return result
+    except (ValueError, KeyError, TypeError, AttributeError, OSError, IndexError, RuntimeError):
+        raise ValueError('受托交接或独核待核，不沿用、不重派') from None
