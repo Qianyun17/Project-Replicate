@@ -42,9 +42,23 @@ def launchers(kind,entry):
                           entry.replace('/','\\')+'"'+win_arguments+'\r\nexit /b %errorlevel%\r\n').encode()}
 
 
+PREVIEW = '本机技术预览，按清单中的源码入口核对。原项目说明中的交付入口可能不在包内。须另验实际输出与重开。'
+
+
+def preview_notice(entry):
+    return (
+        "# 本机源码预览\n\n"
+        f"本包入口为 `{entry}`，可用包根目录的 `启动.command`（macOS）或 `Start.cmd`（Windows）尝试启动。\n\n"
+        "本包未包含 07 成品入口。下方是原项目说明，里面的成品路径和命令仅供参考。"
+        "请先核对环境、依赖和所需参数，再按样本验证输出并重开。安装成功或退出码为零不能证明功能可用。\n"
+        "\n---\n\n"
+    ).encode()
+
+
 def pack(p,files,config):
     import verified
-    if verified.is_current(files):
+    current = verified.is_current(files)
+    if current:
         require(verified.complete(verified.verdict(files)), '尚未完整验收')
     require(len(progress(files))==7,'只打包已交付版本')
     entry=config['入口']
@@ -60,6 +74,10 @@ def pack(p,files,config):
                 '仅纳入已审阅的文本源码与说明')
         verify(p/name,p)
         data[name]=files[name].encode()
+    if current and verified.delivery(files)[0]:
+        notice = preview_notice(entry)
+        for name in ('README.md', verified.MANUAL):
+            data[name] = notice + data[name]
     require(len({name.casefold() for name in data})==len(data),'路径大小写冲突')
     manifest={'项目':p.name,'阶段摘要':digest(files[STATE]),'入口':entry,'类型':kind,
               '用途':'本机技术预览；不代表独立验收或业务交付通过',
@@ -74,7 +92,7 @@ def pack(p,files,config):
             for name,body in data.items():
                 z.writestr(name,body)
     return {'包':str(path),'sha256':sha256(path.read_bytes()).hexdigest(),'文件数':len(data),
-            '用途':manifest['用途']}
+            '入口':entry,'用途':manifest['用途'],'提示':PREVIEW}
 
 
 def local_launcher(meta, data):
@@ -139,7 +157,7 @@ def install(path,expected,write=False,*,local_python=False):
         require(not (existing/'00 项目管理/暂停.md').exists() and
                 not held({note:(existing/note).read_text(encoding='utf8') if (existing/note).exists() else ''}),
                 '本地项目暂停')
-    result={'项目':meta['项目'],'入口':meta['入口'],'完整性':'与提供的摘要一致，尚未运行'}
+    result={'项目':meta['项目'],'入口':meta['入口'],'用途':PREVIEW,'完整性':'与提供的摘要一致，尚未运行'}
     if write:
         if local_python:
             local_name, local_data = local_launcher(meta, data)

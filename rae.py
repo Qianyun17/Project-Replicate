@@ -403,7 +403,7 @@ def start(p, url, request):
         ),
         "需可信产品链接，不接受内嵌凭据",
     )
-    target = dict(版本=6, 恢复核验=3, 补证锁=1, 逐触发=1, 逐操作=1, 逐例依据=1, 界面核验=1, 范围核验=1, 逐项核验=1, 顺序核验=1, 实现位置核验=1,
+    target = dict(版本=6, 恢复核验=3, 补证锁=1, 逐触发=1, 逐操作=1, 逐例依据=1, 界面核验=1, 范围核验=1, 逐项核验=1, 顺序核验=1, 实现位置核验=1, 清单原文=1,
                   名称=p.name, 链接=url, 请求=request or "复刻 " + url, 请求性质="显式摘要" if request else "缺参生成")
     v.target({v.TARGET: dump(target)})
     p.parent.mkdir(exist_ok=True)

@@ -85,6 +85,8 @@ def target(files):
     t = objects(read(files, TARGET), TARGET)
     strings(t, ["名称", "链接", "请求"])
     s.require(t.get("版本") == 6, "执行协议版本不符")
+    if "清单原文" in t:
+        s.require(type(t["清单原文"]) is int and t["清单原文"] == 1, "未知清单原文版本")
     return t
 
 
@@ -925,6 +927,15 @@ def material(files, n, prior, *, _legacy=False):
 
 def approval(files, n, stamp):
     result = {"摘要": stamp}
+    if n == 3 and "清单原文" not in target(files):
+        # Old checks could not approve an unexplained trim. Require a fresh next.
+        design = read(files, card(3))["方案"]
+        for key, row in read(files, card(2))["功能"].items():
+            if ("排除依据" not in row
+                    and any(row[f] != row[f].strip() for f in spec.VERBATIM)
+                    and not design[key].get("变更依据", "").strip()):
+                result["清单核对"] = "四字段原文"
+                break
     if n == 2 and target(files).get("逐项核验"):
         previous = [read(files, review(n))] if review(n) in files else []
         result["样本锁"] = check_samples(files, 5, previous)
@@ -1143,6 +1154,11 @@ def feature_rows(files, n, report):
     if n < 2:
         return {}
     rows = coverage(read(files, card(1)), read(files, card(2)))
+    if "清单原文" not in target(files):
+        # Historical registers and regression cases are bound to the trimmed values.
+        for row in rows.values():
+            for field in spec.VERBATIM:
+                row[field] = row[field].strip()
     unverified = set(report["原版未覆盖"]) | set(report["界面未覆盖"])
     for key, row in rows.items():
         if n >= 5:

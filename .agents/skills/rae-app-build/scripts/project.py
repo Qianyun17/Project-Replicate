@@ -122,6 +122,21 @@ def summary(rows, stats=None):
     return f"共 {n} 项 · 开发完成 {done} · 程序验收通过 {passed} · 待人工 {pending} · {metric_line(rows, stats)}"
 
 
+def card_text(field, value):
+    """Keep significant whitespace visible without introducing Markdown lines."""
+    if not value:
+        return "—"
+    if field not in ("用途", "验法") or (
+        value == value.strip() and "\t" not in value and value.splitlines() == [value]
+    ):
+        return value
+    raw = json.dumps(value, ensure_ascii=False)
+    for sep in ("\x85", "\u2028", "\u2029"):
+        raw = raw.replace(sep, f"\\u{ord(sep):04x}")
+    fence = "`" * (1 + max(map(len, re.findall("`+", raw)), default=0))
+    return f"原文（JSON） {fence}{raw}{fence}"
+
+
 def render(p, rows, phase="", pending=(), *, files=None):
     if pending:
         phase += " · 整体未通过 · " + " · ".join(dict.fromkeys(x.split()[0] for x in pending))
@@ -137,7 +152,7 @@ def render(p, rows, phase="", pending=(), *, files=None):
             human.append(f'- {name} · {r["人工"]}')
         if r["验收"] != "通过":
             todo.append(f'- {name} · {r["开发"]} · {r["验收"]}')
-        cards.append("## " + name + "\n\n" + "\n".join(f'- **{"程序对照" if f == "验收" else f}** {r[f] or "—"}' for f in FIELDS[1:]))
+        cards.append("## " + name + "\n\n" + "\n".join(f'- **{"程序对照" if f == "验收" else f}** {card_text(f, r[f])}' for f in FIELDS[1:]))
     write(p/STATUS, head+"[接手说明](AI接手说明.md) · [功能卡](../03%20功能开发/功能卡.md)\n\n"+"\n".join(table)+"\n", True)
     write(p/"03 功能开发/功能卡.md", head+"\n\n".join(cards)+"\n", True)
     for name, lines in [("待办事项",todo),("人工介入事项",human)]:
