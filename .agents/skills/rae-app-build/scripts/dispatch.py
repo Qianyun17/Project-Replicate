@@ -9,6 +9,7 @@ import os
 import time
 from pathlib import Path
 
+import argv_edges
 import independent as audit
 import intake
 import project
@@ -97,6 +98,14 @@ class Batch:
             s.require(self.ledger() == events, '账本未确认，先核实收件，不重派')
             return events[len(prior):]
 
+    def argv_cases(self, feature, spec):
+        """Only the trusted host chooses applicable synthetic arguments."""
+        with self.rae.single_writer(readonly=True):
+            files = self.snapshot()
+            s.require(v.kind(files) == '命令行' and len(v.judge(files)[0]) >= 5, '须核命令行第五阶段')
+            samples = v.read(files, v.card(2))['功能'][feature]['样本']
+            return argv_edges.cases(samples, **spec)
+
     def prepare(self, head, actors, plans):
         """One new id per action. Do not release workers until the append is confirmed."""
         s.require(set(actors) == {'dispatch','operator','reviewer'} and all(
@@ -111,9 +120,15 @@ class Batch:
                 last = old[-1]['id']
                 s.require(plan.get('replaces') == last and any(e['kind'] == 'withdraw'
                           and e['lock_id'] == last for e in events), '已有委托，核旧件，禁止重派')
-            data = audit.independent_lock(files, key, plan['dependencies'], plan['input'], plan['expected'], case)
+            stamp = time.time_ns()
+            if 'argv_group' in plan:
+                s.require('input' not in plan and 'expected' not in plan, '不能覆盖边界组输入及预期')
+                group = json.loads(json.dumps(plan['argv_group'], allow_nan=False))
+                data = audit.group_lock(files, key, plan['dependencies'], case, group, stamp)
+            else:
+                data = audit.independent_lock(files, key, plan['dependencies'], plan['input'], plan['expected'], case)
             return dict(kind='lock', id=eid, feature=key, case=case, reviewer=actors['reviewer'],
-                        time=time.time_ns(), lock=data, authority={**self.binding, **actors}), {}
+                        time=stamp, lock=data, authority={**self.binding, **actors}), {}
         return self.apply(head, plans, lock)
 
     def collect(self, head, actors, packets):

@@ -1115,7 +1115,7 @@ def main(*, read_custody=None):
                       "受托期间安装或暂停状态已变")
         if a.action == "status":
             if out.get("有效阶段", 0) >= 5 and not out.get("停撤待核"):
-                out = {"独审交接": "先查原生委托与外部账头。新单须中控按全流程执行「逐项派收」先 prepare 回读后放行，再 collect、reader。项目自报或旧未锁记录不得补签。", **out}
+                out = {"独审交接": "先查原生委托与外部账头。新单须中控按全流程执行「逐项派收」先 prepare 回读后放行，再 collect、reader。项目自报或旧未锁记录不得补签。纯参数命令行适用时先用 batch.argv_cases 和 argv_edges.plan 预锁成组边界样本，按行核对双流和退出码。", **out}
             if resume:
                 out = {"续作项目": p.name,
                        "核对提示": "仅本机登记。在办与独审原件另核，不能据此签收或重派。",
