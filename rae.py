@@ -785,6 +785,13 @@ RECOVERY_REVIEW = (
 )
 
 
+WEB_RECOVERY_REVIEW = (
+    "共用触发也须逐项核实：原任务如何受阻，同一页面、同一实例内怎样纠正并解除故障，"
+    "省略纠正时结果或事件轨迹有何不同。忽略无效输入、正常取消、下一次操作成功或重开本身都不能证明恢复。"
+    "三次读数相同或不同均不能单独定性。缺证列待核。"
+)
+
+
 TEMPLATE_DESIGN = "第三卡逐项对照第二卡模板与版本。改选时在方案的选型、取舍和测试位置中注明变更、原因和验证办法，保留原声明。"
 TEMPLATE_REVIEW = ("第七卡复盘逐项对照二卡声明、三卡改选与实际组件、版本、实现位置及使用证据。"
                    "按编号列二卡后用户人工增量和依据，中控操作分列。共用须核实后分组，列明编号及例外。"
@@ -792,10 +799,14 @@ TEMPLATE_REVIEW = ("第七卡复盘逐项对照二卡声明、三卡改选与实
 
 
 def recovery_review(files, report):
-    if v.kind(files) != "命令行" or v.target(files).get("恢复核验") != 3:
+    kind = v.kind(files)
+    if kind not in ("命令行", "网页") or v.target(files).get("恢复核验") != 3:
         return
     features = v.read(files, v.card(2))["功能"]
-    review = dict(审阅=RECOVERY_REVIEW + "设计和独审记依据与异议，未核清不签该动作。",
+    hint = RECOVERY_REVIEW if kind == "命令行" else WEB_RECOVERY_REVIEW + (
+        "登记不等于通过。冲突退回该动作，保留旧锁与原件；误收由受托方核据撤回。"
+        "确需改锁，先复核原版，获准后另装同目标同范围重审，不沿用旧签。")
+    review = dict(审阅=hint + "设计和独审记依据与异议，未核清不签该动作。",
                   已登记=[], 待核=[])
     for key, feature in features.items():
         pending = feature["样本"]["异常恢复"].get("依据等级", "待核") == "待核"
@@ -979,8 +990,6 @@ def advance(p, action, fix="", *, custody=None, status_files=None):
         ans["依赖反查"] = DEPENDENCY_REVIEW
     if n == 3:
         ans["模板复核"] = TEMPLATE_DESIGN
-    if n in (3, 5):
-        recovery_review(f, ans)
     out = guide(f, records, ans, p.name)
     return intake.handoff(Path.cwd(), p.name, f, out, custody), ok
 
@@ -1005,8 +1014,12 @@ def guide(f, records, ans, name):
                             "触发后立刻读第二次，恢复操作、恢复输入、预期沿用第1卡。三次均为同一实例同一对象原始字符串，可相等。"
                             "原版实测另记原版读回数组，依次三项各为以观察对象名为键、原始字符串为值的单键对象，依据写轨迹出处。"
                             "相同触发输入共用填全部相关 F 编号，独用填 []。无可比依据或事件时输入、预期、依据等级填待核，"
-                            "依据写原因并填恢复条件，正常和重开继续。脚本对照不能证明业务恢复。"
-                            "补证保留原依据，另起一行追加实测出处后再改等级。重新审核并全量回归。")
+                            "依据写原因并填恢复条件，正常和重开继续。脚本对照不能证明业务恢复。")
+        if v.kind(f) == "网页":
+            details["异常核对"] = WEB_RECOVERY_REVIEW + details["异常核对"] + (
+                "锁前核清适用范围。锁后补证仅按原规则追加依据，不改样本；有冲突保留原件，退回受托方核实。")
+        else:
+            details["异常核对"] += "补证保留原依据，另起一行追加实测出处后再改等级。重新审核并全量回归。"
         if v.kind(f) == "命令行":
             details["异常核对"] = RECOVERY_REVIEW + details["异常核对"]
     if n == 2 and v.target(f).get("恢复核验") == 2:
@@ -1065,6 +1078,8 @@ def guide(f, records, ans, name):
         if v.outstanding(ans):
             step = "继续补可核实项，材料更新后用 next 定位回退阶段。仍受限时答复首句照录状态，列出缺口与恢复条件，不能宣称已复刻或完成。"
             action = "next"
+    if n in (3, 5):
+        recovery_review(f, details if v.kind(f) == "网页" else ans)
     if n >= 3:
         tasks = v.checklist(f, n - 1, ans)
         if n in (7, 8):
