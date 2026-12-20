@@ -9,6 +9,8 @@
 https://github.com/Qianyun17/Project-Replicate
 ```
 
+**专用隔离安装和更新**　由 AI 在启动自检前按[全流程执行](02%20应用复刻与开发/全流程执行.md)中的“专用安装的临时目录”限定本次进程的 TMPDIR、TEMP、TMP，核对实际落点，结束后核查自建目录。不要清理共享临时区。
+
 **已克隆仓库**　直接在 Codex 打开仓库根目录，发送“拆解 + 链接”或“复刻 + 链接”。已有项目发“继续”。AI 先按 [接单说明](AGENTS.md) 检查本机和工具，缺项一次告知。Windows 可用 py -3 -X utf8 或已核实的 Python，日常使用无需调整 PowerShell 执行策略。macOS 先查 python3 和已有的其他版本。默认版本不合适时，Codex 优先沿用已核实的可用环境。安装开发环境需要 Python 3.11+ 和 Git。网页实测默认独立临时 Chrome 和 Playwright，无头运行。没有作者的插件也能使用仓库脚本。
 
 > 本安装说明适用于包含 `rae.py` 和 `rae-release.sha256` 的正式 main 版本。安装前核对实际提交与发布摘要；旧版或本地候选不自动视为已发布版本。
