@@ -144,6 +144,60 @@ class DeliveryScopeTest(unittest.TestCase):
                 scope.inspect(self.work, name)
 
 
+    def published_base(self):
+        directory = "05 问题与改进/复刻问题/Example/"
+        key = "I-0123456789ab"
+        self.write(directory.replace("Example/", "Example2/") + key + "/1.md", "other")
+        self.write(directory + key + "/1.md", "first")
+        self.write(directory + key + "/3.md", "third")
+        self.reindex(directory, key)
+        self.commit()
+        base = self.git_run("git", "rev-parse", "HEAD").decode().strip()
+        self.write("04 复刻项目总站/Example/README.md", "delivery")
+        return base, directory, key
+
+    def reindex(self, directory, key):
+        import hashlib
+        import json
+        versions = sorted((self.work / directory / key).glob("*.md"))
+        rows = [dict(revision=int(p.stem), sha256=hashlib.sha256(p.read_bytes()).hexdigest())
+                for p in versions]
+        item = dict(rows[-1], id=key, path=key + "/" + versions[-1].name, published_revisions=rows)
+        self.write(directory + "index.json", json.dumps(dict(public_project="Example", issues=[item])))
+
+    def test_reject_reindexed_rewrite_and_removal(self):
+        base, directory, key = self.published_base()
+        name = directory + key + "/1.md"
+        self.write(name, "rewritten")
+        self.reindex(directory, key)
+        self.commit()
+        with self.assertRaisesRegex(ValueError, "基线公开快照"):
+            scope.inspect(self.work, "Example", base=base)
+        (self.work / name).unlink()
+        self.reindex(directory, key)
+        self.commit()
+        with self.assertRaisesRegex(ValueError, "基线公开快照"):
+            scope.inspect(self.work, "Example", base=base)
+        self.git_run("git", "rm", "-r", directory)
+        self.commit()
+        with self.assertRaisesRegex(ValueError, "基线公开快照"):
+            scope.inspect(self.work, "Example", base=base)
+
+    def test_append_and_restored_history(self):
+        base, directory, key = self.published_base()
+        self.write(directory + key + "/6.md", "next")
+        self.write(directory + "README.md", "notes")
+        self.reindex(directory, key)
+        self.commit()
+        self.assertNotIn("review", scope.inspect(self.work, "Example", base=base))
+        name = directory + key + "/3.md"
+        self.git_run("git", "switch", "-c", "side")
+        self.write(name, "temporary")
+        self.commit()
+        self.git_run("git", "switch", "delivery")
+        self.git_run("git", "merge", "-s", "ours", "side", "-m", "discard")
+        self.assertEqual(scope.inspect(self.work, "Example", base=base)["review"], [name])
+
     def test_removed_private_and_other_history(self):
         app = "04 复刻项目总站/Example/app.py"
         for name, reason in [

@@ -29,6 +29,9 @@ def git(repo, *args):
     return result.stdout
 
 
+SNAPSHOT = re.compile(r"I-[0-9a-f]{12}/[1-9][0-9]*[.]md")
+
+
 def check_path(path, root, issue_root):
     if not path.startswith((root, issue_root)):
         raise ValueError("交付范围外文件: " + path)
@@ -36,8 +39,7 @@ def check_path(path, root, issue_root):
         raise ValueError("私件或缓存路径: " + path)
     if path.startswith(issue_root):
         name = path[len(issue_root):]
-        if name not in ("README.md", "index.json") and not re.fullmatch(
-                r"I-[0-9a-f]{12}/[1-9][0-9]*[.]md", name):
+        if name not in ("README.md", "index.json") and not SNAPSHOT.fullmatch(name):
             raise ValueError("公开问题目录含非规范文件: " + path)
 
 
@@ -64,15 +66,29 @@ def changes(repo, root, issue_root, *revisions):
 def check_history(repo, root, issue_root, base_id, head_id):
     # Traverse every branch. Compare merge resolutions to the first parent;
     # the other parents are independently visited unless already in the base.
+    touched = set()
     history = git(repo, "rev-list", "--reverse", "--topo-order", "--parents", base_id + ".." + head_id, "--")
     for line in history.decode("ascii").splitlines():
         commit, *parents = line.split()
         if not parents and git(repo, "cat-file", "commit", commit).split(b"\n\n", 1)[0].find(b"\nparent ") >= 0:
             raise ValueError("新增提交历史不完整: " + commit)
         try:
-            changes(repo, root, issue_root, *parents[:1], commit)
+            paths = changes(repo, root, issue_root, *parents[:1], commit)
+            touched.update(path for path in paths if path.startswith(issue_root))
         except ValueError as error:
             raise ValueError(f"新增提交 {commit}: {error}") from error
+    return touched
+
+
+def public_snapshots(repo, base_id, issue_root):
+    blobs = {}
+    tree = git(repo, "ls-tree", "-rz", base_id, "--", issue_root)
+    for entry in filter(None, tree.split(b"\0")):
+        meta, name = entry.split(b"\t", 1)
+        path = name.decode("utf-8")
+        if path.startswith(issue_root) and SNAPSHOT.fullmatch(path[len(issue_root):]):
+            blobs[path] = meta.split()[2].decode("ascii")
+    return blobs
 
 
 def inspect(repo, project, head="HEAD", base="refs/remotes/origin/main"):
@@ -93,7 +109,9 @@ def inspect(repo, project, head="HEAD", base="refs/remotes/origin/main"):
     changed = changes(repo, root, issue_root, base_id, head_id)
     if not changed or not any(path.startswith(root) for path in changed):
         raise ValueError("缺少本次项目交付文件")
-    check_history(repo, root, issue_root, base_id, head_id)
+    touched = check_history(repo, root, issue_root, base_id, head_id)
+    baseline = public_snapshots(repo, base_id, issue_root)
+    current = {}
     tree = git(repo, "ls-tree", "-rz", head_id, "--", root, issue_root)
     project_files = 0
     snapshots = {}
@@ -110,8 +128,12 @@ def inspect(repo, project, head="HEAD", base="refs/remotes/origin/main"):
             oid = meta.split()[2].decode("ascii")
             if name == "index.json":
                 index = git(repo, "cat-file", "blob", oid)
-            elif re.fullmatch(r"I-[^/]+/[0-9]+[.]md", name):
+            elif SNAPSHOT.fullmatch(name):
+                current[path] = oid
                 snapshots[name] = hashlib.sha256(git(repo, "cat-file", "blob", oid)).hexdigest()
+    for path, oid in baseline.items():
+        if current.get(path) != oid:
+            raise ValueError("基线公开快照缺失或内容变化，请保留旧件并追加新修订: " + path)
     if snapshots or index is not None:
         if index is None:
             raise ValueError("提交缺少公开问题索引")
@@ -123,7 +145,11 @@ def inspect(repo, project, head="HEAD", base="refs/remotes/origin/main"):
         issues.check_public_index(json.loads(index.decode("utf-8")), project, snapshots)
     if not project_files:
         raise ValueError("目标项目已被整项删除")
-    return {"base": base_id, "head": head_id, "project": project, "changed": changed}
+    result = {"base": base_id, "head": head_id, "project": project, "changed": changed}
+    review = sorted(touched.intersection(baseline))
+    if review:
+        result["review"] = review
+    return result
 
 
 if __name__ == "__main__":
@@ -137,3 +163,5 @@ if __name__ == "__main__":
     except ValueError as error:
         parser.exit(1, str(error) + "\n")
     print(f"scope OK: {result['project']} {result['base'][:12]}..{result['head'][:12]} ({len(result['changed'])} files)")
+    for path in result.get("review", []):
+        print("请审阅新增提交涉及的基线公开快照（最终内容相同）: " + path)
