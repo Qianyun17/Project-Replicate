@@ -83,6 +83,10 @@ def assess(files, event, prior):
     else:
         current = independent_lock(files, key, lock["dependencies"], lock["input"], lock["expected"], case)
     require(lock == current, "当前依赖或范围已变")
+    if 'trial_digest' in prior or 'trial_basis' in prior:
+        import feature_trial
+        require(prior['trial_digest'] and prior['trial_basis'] == feature_trial.basis(files, key),
+                '分项预检的程序、驱动或前置阶段变化')
     original_trace = []
     operator, reviewer = event["operator"], event["reviewer"]
     require(operator and reviewer and operator != reviewer and reviewer == prior["reviewer"], "身份或委托不符")

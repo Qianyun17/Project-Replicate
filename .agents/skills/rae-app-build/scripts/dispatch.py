@@ -76,7 +76,7 @@ class Batch:
                 s.require(all(auth[k] == value for k, value in self.binding.items()), '外部账不属于本单')
         return events
 
-    def apply(self, head, rows, change):
+    def apply(self, head, rows, change, *, recheck=None):
         with self.rae.single_writer():
             files = self.snapshot()
             prior = self.ledger()
@@ -94,26 +94,44 @@ class Batch:
             for rel, data in writes.items():
                 store(self.p, rel, data.encode())
             s.require(self.snapshot() == files, '现场变化，保留原件')
+            if recheck:
+                recheck()
             self.append(head, events[len(prior):])
             s.require(self.ledger() == events, '账本未确认，先核实收件，不重派')
             return events[len(prior):]
 
-    def argv_cases(self, feature, spec):
+    def eligibility(self, files, key, trial, current_trial):
+        if len(v.judge(files)[0]) >= 5:
+            s.require(trial is None and current_trial is None, '已通过第五，使用完整路径')
+            return {}
+        import feature_trial
+        s.require(trial and callable(current_trial) and current_trial() == s.digest(trial),
+                  '须有第五阶段依据或本次受托核实的独立单项预检')
+        basis = feature_trial.validate(files, key, trial, self.binding)
+        s.require(current_trial() == s.digest(trial), '预检确认已变化')
+        return dict(trial_digest=s.digest(trial), trial_basis=basis)
+
+    def argv_cases(self, feature, spec, *, trial=None, current_trial=None):
         """Only the trusted host chooses applicable synthetic arguments."""
         with self.rae.single_writer(readonly=True):
             files = self.snapshot()
-            s.require(v.kind(files) == '命令行' and len(v.judge(files)[0]) >= 5, '须核命令行第五阶段')
+            s.require(v.kind(files) == '命令行', '须核命令行')
+            self.eligibility(files, feature, trial, current_trial)
             samples = v.read(files, v.card(2))['功能'][feature]['样本']
             return argv_edges.cases(samples, **spec)
 
-    def prepare(self, head, actors, plans):
+    def prepare(self, head, actors, plans, *, trial=None, current_trial=None):
         """One new id per action. Do not release workers until the append is confirmed."""
         s.require(set(actors) == {'dispatch','operator','reviewer'} and all(
             type(x) is str and x.strip() for x in actors.values())
             and actors['operator'] != actors['reviewer'], '需原生独立身份')
         def lock(files, events, plan):
             key, case, eid = plan['feature'], plan['case'], plan['id']
-            s.require(len(v.judge(files)[0]) >= 5 and type(eid) is str and 0 < len(eid) <= 100
+            early = self.eligibility(files, key, trial, current_trial)
+            if early:
+                s.require(set(plan['dependencies']) == set(early['trial_basis']['dependencies']),
+                          '须按该项已核实现和全部依赖预锁')
+            s.require(type(eid) is str and 0 < len(eid) <= 100
                       and eid.isascii() and eid.replace('-', '').isalnum(), '须有第五阶段依据及新编号')
             old = [e for e in events if e['kind'] == 'lock' and (e['feature'], e['case']) == (key, case)]
             if old:
@@ -128,8 +146,11 @@ class Batch:
             else:
                 data = audit.independent_lock(files, key, plan['dependencies'], plan['input'], plan['expected'], case)
             return dict(kind='lock', id=eid, feature=key, case=case, reviewer=actors['reviewer'],
-                        time=stamp, lock=data, authority={**self.binding, **actors}), {}
-        return self.apply(head, plans, lock)
+                        time=stamp, lock=data, authority={**self.binding, **actors}, **early), {}
+        def recheck():
+            s.require(current_trial() == pin == s.digest(trial), '预检已撤回或变更')
+        pin = s.digest(trial) if trial is not None else None
+        return self.apply(head, plans, lock, recheck=recheck if trial is not None else None)
 
     def collect(self, head, actors, packets):
         """Each packet carries independently checked exact UTF-8 bytes and their pinned hashes."""

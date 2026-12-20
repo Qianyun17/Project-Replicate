@@ -424,6 +424,14 @@ def start(p, url, request):
         (p / name).mkdir(exist_ok=True)
 
 
+def full_run_env(skip=None):
+    env = os.environ.copy()
+    if skip is not None:
+        env["RAE_SKIP_RECOVERY"] = "1" if skip else "0"
+    env.pop("RAE_FEATURE", None)
+    return env
+
+
 def control_read(path, files, skip=False):
     with tempfile.TemporaryDirectory(prefix="rae-control-") as tmp:
         base = Path(tmp)
@@ -435,7 +443,7 @@ def control_read(path, files, skip=False):
             negative = subprocess.run(
                 [sys.executable, "-B", "-X", "utf8", path],
                 cwd=base, capture_output=True, timeout=30, stdin=subprocess.DEVNULL,
-                env=dict(os.environ, RAE_SKIP_RECOVERY="1" if skip else "0"),
+                env=full_run_env(skip),
             )
             got = json.loads(negative.stdout, object_pairs_hook=project.unique)
             return negative.returncode, got if isinstance(got, dict) else {}
@@ -556,7 +564,7 @@ def checks(p, f, n, prior, repair):
                     cwd=base,
                     capture_output=True,
                     timeout=180,
-                    env=dict(os.environ, RAE_SKIP_RECOVERY="0") if n == 5 else None,
+                    env=full_run_env(False if n == 5 else None) if n >= 5 else None,
                     stdin=subprocess.DEVNULL,
                 )
                 code, stdout, stderr = r.returncode, r.stdout, r.stderr
@@ -720,6 +728,25 @@ def display_runs(files, n):
     return None
 
 
+DEPENDENCY_REVIEW = (
+    "设计者和独审各自从原样本逐样本反查正常、异常前置/触发/纠正/省略、保存重开和获准新样本的直接与间接调用。"
+    "规划说明记依据、例外和待核，不披露盲样。实现位置逐行列文件并集，反查首行被谁调用。"
+    "仅按已列路径同名比对，空表不证明独占，另核别名和漏项。命令行独占入口才可按条件预检，共用入口走整批。"
+    "正式开发后逐样本核实际调用。漏项先退修，重审复验前不沿用受影响结论。"
+)
+
+
+def entry_references(task, rows):
+    entries, users = {}, {}
+    for key, row in rows.items():
+        paths = v.implementation_paths(task, row, key)
+        entries[key] = paths[0]
+        for path in paths:
+            users.setdefault(path, []).append(key)
+    return {key: [other for other in users[path] if other != key]
+            for key, path in entries.items() if len(users[path]) > 1}
+
+
 def advance(p, action, fix="", *, custody=None, status_files=None):
     s.require(status_files is None or action == "status", "仅查回可用已核实快照")
     f = s.snapshot(p) if status_files is None else status_files
@@ -864,6 +891,11 @@ def advance(p, action, fix="", *, custody=None, status_files=None):
         ok = False
     if action == "status":
         ans["模板统计"] = v.template_stats(f, ans)
+    if n == 5 and v.kind(f) == "命令行" and v.target(f).get("实现位置核验") == 1:
+        ans["分项独验"] = ("已完成可独立撤除的功能时，先按全流程执行「逐项派收」核驱动和原委托，"
+                         "单独 run 项目 --feature 功能编号。受托预锁、实测、收件只累计分项，不代替第五至七阶段全量回归。")
+    if n in (3, 5) and v.target(f).get("实现位置核验") == 1:
+        ans["依赖反查"] = DEPENDENCY_REVIEW
     out = guide(f, records, ans, p.name)
     return intake.handoff(Path.cwd(), p.name, f, out, custody), ok
 
@@ -1043,9 +1075,13 @@ def main(*, read_custody=None):
         type=Path,
         help="仅 status 使用。独立审阅者提供的本轮本地 stream-json 记录",
     )
+    parser.add_argument("--feature", help="有效4时单独预检已实现的命令行功能，整批仍须 run")
     parser.add_argument("--fix", default="")
     parser.add_argument("--expect-handoff", help="仅 resume 可用，核对原生交接中的本单现场摘要")
     a = parser.parse_args()
+    if a.feature is not None:
+        s.require(a.action == "run" and a.feature and not (a.fix or a.request or a.client or a.url),
+                  "单项预检仅限 run 项目 --feature 功能编号，不代替整批复测")
     s.require(a.action == "resume" or a.expect_handoff is None, "仅 resume 可核对交接摘要")
     s.require(
         a.action == "status" or a.grok_events is None, "只有 status 可以核对外部会话"
@@ -1113,6 +1149,15 @@ def main(*, read_custody=None):
             holds = Path(s.BOARD_HOLDS)
             project.safe(holds)
             s.require(not s.paused(p.name, s.paused_projects(holds.read_bytes())), "暂停中")
+        if a.feature is not None:
+            import dispatch
+            import feature_trial
+            files, binding = dispatch.context(p, release())
+            trial = feature_trial.execute(files, a.feature, binding)
+            s.require(dispatch.context(p, release()) == (files, binding), "预检期间现场变化")
+            print(dump(dict(有效阶段=4, 单项预检=trial, 摘要=s.digest(trial),
+                            范围="仅开发预检。须由受托中控独立核实后预锁，整批仍须全量回归。")).decode())
+            return
         if a.action == "design":
             files = s.snapshot(p)
             s.require(not s.held(files) and v.target(files)["名称"] == p.name, "暂停或目标不符")
@@ -1124,6 +1169,10 @@ def main(*, read_custody=None):
             report = dict(项目=p.name, 设计字段=list(plan), 方案摘要=s.digest([records[1]["摘要"], plan]),
                             核验="仅供本地定位。由未参与设计和实现的独立 Codex 审阅同版方案，主控核实原始回执并裁决。其他厂商审核可选，未接通时记录原因并继续可办事项。裁决通过后才能验证技术。")
             if not intake.withdrawal(files):
+                task = v.target(files)
+                if task.get("实现位置核验") == 1:
+                    report["依赖反查"] = DEPENDENCY_REVIEW
+                    report["首行被其他项列用"] = entry_references(task, plan["方案"])
                 report["经验参考"] = continuity.advice(ROOT)
             print(dump(report).decode())
             return
@@ -1186,6 +1235,8 @@ def main(*, read_custody=None):
         entering_design = a.action == "next" and out.get("有效阶段") == 2
         if not out.get("停撤待核") and (a.action in ("begin", "status") or entering_design):
             out = {"经验参考": continuity.advice(ROOT), **out}
+        if "依赖反查" in out:
+            out = {"依赖反查": out["依赖反查"], **out}
     print(dump(out).decode())
     if not ok or (a.action == "status" and not v.complete(out)):
         sys.exit(1)
