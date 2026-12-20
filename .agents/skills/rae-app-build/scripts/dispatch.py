@@ -169,7 +169,7 @@ class Batch:
             s.require(s.digest(record) == s.digest(latest) and s.digest(self.ledger()) == head
                       and self.snapshot() == files, '交接期间委托、账头或现场已变')
             blind.verify(latest, self.binding, head, actors)
-            return blind.packet(rows, groups)
+            return blind.packet(rows, groups, web=v.kind(files) == '网页')
 
     def collect_verified(self, head, actors, *, trusted_read):
         """Host must hold the grant, verified source and exclusive batch stable until CAS."""
