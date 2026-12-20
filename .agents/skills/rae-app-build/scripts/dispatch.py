@@ -153,6 +153,24 @@ class Batch:
         pin = s.digest(trial) if trial is not None else None
         return self.apply(head, plans, lock, recheck=recheck if trial is not None else None)
 
+    def blind_packet(self, head, actors, *, trusted_read):
+        """Return unsent work only. Host independently reserves both sends after this read."""
+        from copy import deepcopy
+        import blind
+        actors = dict(actors)
+        with self.rae.single_writer(readonly=True):
+            record = deepcopy(trusted_read())
+            blind.verify(record, self.binding, head, actors)
+            files = self.snapshot()
+            events = self.ledger()
+            s.require(s.digest(events) == head, '先核原预锁账头')
+            rows, groups = blind.project_rows(files, events, record)
+            latest = deepcopy(trusted_read())
+            s.require(s.digest(record) == s.digest(latest) and s.digest(self.ledger()) == head
+                      and self.snapshot() == files, '交接期间委托、账头或现场已变')
+            blind.verify(latest, self.binding, head, actors)
+            return blind.packet(rows, groups)
+
     def collect_verified(self, head, actors, *, trusted_read):
         """Host must hold the grant, verified source and exclusive batch stable until CAS."""
         import verified_return
