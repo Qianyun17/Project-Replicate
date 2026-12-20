@@ -10,6 +10,7 @@ from project import parse, safe, unique
 from stage import digest, filled, require, sources
 
 FIELDS = '名称 用途 操作 输入 实现 输出 异常 恢复 验法'.split()
+VERBATIM = ('用途', '输入', '输出', '验法')
 DESIGN = '选型 备选 取舍 许可 成本 失败后备 实现位置 测试位置'.split()
 DIMENSIONS = '操作 输出 异常恢复 保存重开'.split()
 
@@ -32,6 +33,8 @@ def compile_rows(inventory):
             excluded[key] = filled(item['排除依据'], key)
             continue
         row = {f: filled(item.get(f), key+' '+f) for f in FIELDS}
+        # Validate with filled, but compare these fields exactly as observed.
+        row.update({f: item[f] for f in VERBATIM})
         row.update(依赖=item.get('依赖','无'), 来源=item['来源'], 方式='待定', 开发='待开始',
                    验收='未验证', 人工='', 人工次数=None, 证据='', 负责人='主控', 模板='', 模板版本='')
         rows[key] = row
@@ -69,7 +72,7 @@ def gaps(rows, inventory, design):
     for k in rows.keys() & inventory.keys():
         if inventory[k].get('排除依据'):
             issues.append(k+' 同时纳入和排除')
-        for f in ('用途','输入','输出','验法'):
+        for f in VERBATIM:
             if rows[k].get(f)!=inventory[k].get(f) and not design.get(k,{}).get('变更依据','').strip():
                 issues.append(k+' '+f+' 已偏离原始目标，补变更依据')
     return issues or ([] if rows else ['空清单'])
