@@ -1284,8 +1284,8 @@ def handoff_snapshot(p, expected=None):
     return {"本单交接": info, **report}, ok
 
 
-def main(*, read_custody=None):
-    if read_custody is not None:
+def main(*, read_custody=None, read_release=None):
+    if read_custody is not None or read_release is not None:
         s.require(Path.cwd() == ROOT, "受托查询的工作区不符")
     os.chdir(ROOT)
     parser = argparse.ArgumentParser()
@@ -1305,6 +1305,10 @@ def main(*, read_custody=None):
     parser.add_argument("--fix", default="")
     parser.add_argument("--expect-handoff", help="仅 resume 可用，核对原生交接中的本单现场摘要")
     a = parser.parse_args()
+    import published
+    release_read = published.pin(read_release)
+    if release_read is not None:
+        s.require(a.action == 'resume' and a.name is None, '发布核实仅用于无名只读查回')
     if a.feature is not None:
         s.require(a.action == "run" and a.feature and not (a.fix or a.request or a.client or a.url),
                   "单项预检仅限 run 项目 --feature 功能编号，不代替整批复测")
@@ -1362,7 +1366,7 @@ def main(*, read_custody=None):
     if not resume:
         p = project.folder(a.name)
         s.require(not s.paused(p.name, s.paused_projects(Path(s.BOARD_HOLDS).read_bytes())), "暂停中")
-    with single_writer(readonly=a.action in ("status", "design")):
+    with single_writer(readonly=release_read is not None or a.action in ("status", "design")):
         install = INSTALL
         project.safe(install)
         s.require(
@@ -1371,7 +1375,7 @@ def main(*, read_custody=None):
             "先执行 " + preflight.command_prefix() + "-B -X utf8 rae.py setup",
         )
         if resume:
-            p = resume_project(a.name)
+            p = resume_project(a.name, published_read=release_read)
             holds = Path(s.BOARD_HOLDS)
             project.safe(holds)
             s.require(not s.paused(p.name, s.paused_projects(holds.read_bytes())), "暂停中")
@@ -1413,7 +1417,7 @@ def main(*, read_custody=None):
             start(p, a.url, a.request)
         if resume:
             out, ok = handoff_snapshot(p, a.expect_handoff)
-            s.require(resume_project(a.name) == p, "定位已变，请重新核对本单")
+            s.require(resume_project(a.name, published_read=release_read) == p, "定位已变，请重新核对本单")
         elif read_custody is None:
             out, ok = advance(p, a.action, a.fix)
         else:
