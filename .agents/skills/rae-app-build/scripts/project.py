@@ -1,7 +1,7 @@
 """Create app folders and render Markdown from a single feature register."""
 import argparse
 import subprocess
-from coordination import dependencies, metrics, views, trend
+from coordination import dependencies, metric_line, views, trend
 import json
 import re
 from pathlib import Path
@@ -89,18 +89,45 @@ def parse(text):
     return rows
 
 
-def summary(rows):
+def display_stats(p, rows, files=None):
+    """Use the completed on-disk chain, never enrich the locked register itself."""
+    import stage
+    import verified
+    import intake
+
+    if files is None:
+        if not (p / verified.TARGET).exists() and not (p / stage.STATE).exists():
+            return None
+        files = stage.snapshot(p)
+    try:
+        if not verified.is_current(files):
+            return None
+        holds = Path(stage.BOARD_HOLDS)
+        safe(holds)
+        if (stage.held(files) or intake.withdrawal(files)
+                or (holds.exists() and stage.paused(p.name, stage.paused_projects(holds.read_bytes())))):
+            return {"未统计": "暂停或撤回待核"}
+        if verified.target(files)["名称"] != p.name or parse(files[DATA]) != rows:
+            return {"未统计": "目标或清单变化，请重新核对"}
+        return verified.template_stats(files, verified.verdict(files))
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+        return {"未统计": "阶段记录或验收依据待核"}
+
+
+def summary(rows, stats=None):
     n = len(rows)
     done = sum(r["开发"] == "完成" for r in rows.values())
     passed = sum(r["验收"] == "通过" for r in rows.values())
     pending = sum(bool(r["人工"].strip()) for r in rows.values())
-    return f"共 {n} 项 · 开发完成 {done} · 程序验收通过 {passed} · 待人工 {pending} · {metrics(rows)}"
+    return f"共 {n} 项 · 开发完成 {done} · 程序验收通过 {passed} · 待人工 {pending} · {metric_line(rows, stats)}"
 
 
-def render(p, rows, phase="", pending=()):
+def render(p, rows, phase="", pending=(), *, files=None):
     if pending:
         phase += " · 整体未通过 · " + " · ".join(dict.fromkeys(x.split()[0] for x in pending))
-    head = f"# {p.name}{(' '+phase) if phase else ''}\n\n{summary(rows)}\n\n正式逐项独审请查当次受托结果，此页只汇总程序对照。\n\n"
+    stats = display_stats(p, rows, files)
+    overview = summary(rows, stats)
+    head = f"# {p.name}{(' '+phase) if phase else ''}\n\n{overview}\n\n正式逐项独审请查当次受托结果，此页只汇总程序对照。\n\n"
     table = ["| 功能 | 方式 | 开发 | 程序对照 |","| --- | --- | --- | --- |"]
     cards, human, todo = [], [], ["- " + item for item in pending]
     for key, r in sorted(rows.items()):
@@ -115,14 +142,14 @@ def render(p, rows, phase="", pending=()):
     write(p/"03 功能开发/功能卡.md", head+"\n\n".join(cards)+"\n", True)
     for name, lines in [("待办事项",todo),("人工介入事项",human)]:
         write(p/f"00 项目管理/{name}.md", f"# {name}\n\n"+"\n".join(lines or ["暂无"])+"\n", True)
-    for file, body in views(rows).items():
+    for file, body in views(rows, stats).items():
         write(p/file, body, True)
     index = Path(BOARD)
     safe(index)
     prefix = f"- [{p.name}](../"
     previous = index.read_text(encoding="utf8").splitlines() if index.exists() else []
     entries = [line for line in previous if not line.startswith(prefix)]
-    entries.append(f"{prefix}{quote((p/STATUS).as_posix())}) · {phase} {summary(rows)}")
+    entries.append(f"{prefix}{quote((p/STATUS).as_posix())}) · {phase} {overview}")
     board = ["# Project Replicate · 当前分支", "", "[操作说明](../.agents/skills/rae-app-build/references/tools.md)", ""]
     write(index, "\n".join((entries if previous else board+entries))+"\n", True)
 
@@ -167,7 +194,7 @@ def run(action, name):
             stage.require(verified.complete(result),"尚未完整验收")
         else:
             verified.validate(files)
-            render(p,rows,"· 阶段 "+str(result["有效阶段"])+"/7",verified.outstanding(result))
+            render(p,parse(files[DATA]),"· 阶段 "+str(result["有效阶段"])+"/7",verified.outstanding(result), files=files)
         import intake
         print(intake.display(files, result))
         return

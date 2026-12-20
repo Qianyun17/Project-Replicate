@@ -841,6 +841,8 @@ def advance(p, action, fix="", *, custody=None, status_files=None):
         ans["操作"] = "核查汇总后用 next 重新生成"
     if n == 8 and not v.complete(ans):
         ok = False
+    if action == "status":
+        ans["模板统计"] = v.template_stats(f, ans)
     out = guide(f, records, ans, p.name)
     return intake.handoff(Path.cwd(), p.name, f, out, custody), ok
 
@@ -854,6 +856,8 @@ def guide(f, records, ans, name):
     action = "next"
     details = {}
     step = ans["下一步"]
+    if n == 2:
+        details["模板登记"] = "复用或配置时，在第二卡相应功能下登记模板、模板版本（固定版本或提交号）、人工次数（整数）。待办写入人工字段，未知次数省略，不填零。"
     if n == 2 and v.target(f).get("恢复核验") == 1:
         details["异常核对"] = ("异常恢复填前置（状态读数）、输入（异常触发）、触发后读数，再按第1卡行为、输入、预期填恢复操作、恢复输入、预期。"
                               "同一前置和触发后读数的各项共用填全部相关 F 编号数组，独用填 []。逐项断言恢复结果。"
