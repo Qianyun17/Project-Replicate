@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 
 PROJECTS = "04 复刻项目总站"
@@ -91,7 +92,41 @@ def public_snapshots(repo, base_id, issue_root):
     return blobs
 
 
-def inspect(repo, project, head="HEAD", base="refs/remotes/origin/main"):
+_UNSET = object()
+
+
+def strict_json(raw):
+    def unique(pairs):
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise ValueError
+        return obj
+
+    try:
+        return json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
+    except (ValueError, RecursionError):
+        raise ValueError("公开清单或索引格式错误或含重复字段") from None
+
+
+def expected_snapshots(expected, project):
+    if (type(expected) is not dict or set(expected) != {"public_project", "issues"}
+            or expected["public_project"] != project or type(expected["issues"]) is not list):
+        raise ValueError("拟公开清单格式或项目不符")
+    result = {}
+    for row in expected["issues"]:
+        if (type(row) is not dict or set(row) != {"id", "revision", "sha256"}
+                or type(row["id"]) is not str or not re.fullmatch(r"I-[0-9a-f]{12}", row["id"])
+                or type(row["revision"]) is not int or row["revision"] < 1
+                or type(row["sha256"]) is not str or not re.fullmatch(r"[0-9a-f]{64}", row["sha256"])):
+            raise ValueError("拟公开清单条目无效")
+        name = f"{row['id']}/{row['revision']}.md"
+        if name in result:
+            raise ValueError("拟公开清单重复修订")
+        result[name] = row["sha256"]
+    return result
+
+
+def inspect(repo, project, head="HEAD", base="refs/remotes/origin/main", *, expected=_UNSET):
     repo = Path(repo).resolve(strict=True)
     if (not project or project in (".", "..") or any(char in project for char in '/\\\0<>:"|?*')
             or project.endswith((" ", ".")) or project.split(".")[0].casefold() in
@@ -100,6 +135,7 @@ def inspect(repo, project, head="HEAD", base="refs/remotes/origin/main"):
         raise ValueError("项目名必须是单个目录名")
     if PRIVATE_NAMES.search(project):
         raise ValueError("项目名含私件标记")
+    batch = None if expected is _UNSET else expected_snapshots(expected, project)
     base_id = git(repo, "rev-parse", "--verify", base + "^{commit}").decode().strip()
     head_id = git(repo, "rev-parse", "--verify", head + "^{commit}").decode().strip()
     if git(repo, "merge-base", base_id, head_id).decode().strip() != base_id:
@@ -142,10 +178,18 @@ def inspect(repo, project, head="HEAD", base="refs/remotes/origin/main"):
         spec = importlib.util.spec_from_file_location("local_issues", source)
         issues = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(issues)
-        issues.check_public_index(json.loads(index.decode("utf-8")), project, snapshots)
+        data = strict_json(index) if batch is not None else json.loads(index.decode("utf-8"))
+        issues.check_public_index(data, project, snapshots)
     if not project_files:
         raise ValueError("目标项目已被整项删除")
     result = {"base": base_id, "head": head_id, "project": project, "changed": changed}
+    if batch is not None:
+        previous = {path[len(issue_root):] for path in baseline}
+        if snapshots.keys() != previous | batch.keys():
+            raise ValueError("候选提交有遗漏或未列入本批的公开快照")
+        if any(snapshots[name] != digest for name, digest in batch.items()):
+            raise ValueError("拟公开快照原始内容摘要不符")
+        result["expected_checked"] = len(batch)
     review = sorted(touched.intersection(baseline))
     if review:
         result["review"] = review
@@ -157,11 +201,17 @@ if __name__ == "__main__":
     parser.add_argument("repo", type=Path)
     parser.add_argument("project")
     parser.add_argument("--head", default="HEAD")
+    parser.add_argument("--expected-public", choices=["-"], help="从标准输入核对独立审定的本批公开快照清单")
     args = parser.parse_args()
     try:
-        result = inspect(args.repo, args.project, args.head)
+        expected = strict_json(sys.stdin.buffer.read()) if args.expected_public else _UNSET
+        result = inspect(args.repo, args.project, args.head, expected=expected)
     except ValueError as error:
         parser.exit(1, str(error) + "\n")
     print(f"scope OK: {result['project']} {result['base'][:12]}..{result['head'][:12]} ({len(result['changed'])} files)")
+    if "expected_checked" in result:
+        print(f"已核本批拟公开快照 {result['expected_checked']} 件，仅限最终提交")
+    else:
+        print("未提供拟公开清单，本批完整性未核")
     for path in result.get("review", []):
         print("请审阅新增提交涉及的基线公开快照（最终内容相同）: " + path)
