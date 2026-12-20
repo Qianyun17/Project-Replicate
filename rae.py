@@ -728,11 +728,29 @@ def display_runs(files, n):
     return None
 
 
+DISPATCH_GUIDE = (
+    "受托主控核原委托、账头、停撤、实际依赖与两角色候命后，优先用 controller.run 办 prepare 并回读。"
+    "仅双方均未发且获准时取 packet，逐方核实占位、发送并回读原生回合，已发或不明不重发。"
+    "按清单 collect，重开 status 核累计。详见全流程执行「逐项派收」。"
+)
+
+
+def trial_result(trial):
+    basis = trial["basis"]
+    scope = ("含省略恢复对照，仍须独验。" if "省略恢复" in trial["runs"]
+             else "恢复待核，正常与重开可先验，不签恢复。")
+    info = dict(功能=basis["feature"], 独占入口=basis["entry"], 本项依赖=list(basis["dependencies"]),
+                范围=scope, 下一步="逐样本核本项依赖，齐备时立即携单项预检与独核摘要派收，不等整批第五。"
+                + DISPATCH_GUIDE + "缺可信方或条件未齐记原因和接续点，继续无冲突工作。")
+    return dict(有效阶段=4, 分项交接=info, 单项预检=trial, 摘要=s.digest(trial),
+                范围="仅开发预检。须由受托中控独立核实后预锁，整批仍须全量回归。")
+
+
 DEPENDENCY_REVIEW = (
     "设计者和独审各自从原样本逐样本反查正常、异常前置/触发/纠正/省略、保存重开和获准新样本的直接与间接调用。"
     "规划说明记依据、例外和待核，不披露盲样。实现位置逐行列文件并集，反查首行被谁调用。"
     "仅按已列路径同名比对，空表不证明独占，另核别名和漏项。命令行独占入口才可按条件预检，共用入口走整批。"
-    "规划说明逐项记提前预检或整批的理由。提前预检须第四已过、第五整批未过，"
+    "规划说明逐项记提前预检或整批的理由。预检成功即核分项派收条件，不等整批。提前预检须第四已过、第五整批未过，"
     "第五卡启动入口真实存在，驱动按 RAE_FEATURE 只返回该项并保留整批模式。"
     "不调序、不占位、不改旧锁。停撤先核，缺可信方不自派自签，条件未齐可按授权走整批。"
     "正式开发后逐样本核实际调用。漏项先退修，重审复验前不沿用受影响结论。"
@@ -910,7 +928,7 @@ def advance(p, action, fix="", *, custody=None, status_files=None):
         ans["模板统计"] = v.template_stats(f, ans)
     if n == 5 and v.kind(f) == "命令行" and v.target(f).get("实现位置核验") == 1:
         ans["分项独验"] = ("已完成可独立撤除的功能时，先按全流程执行「逐项派收」核驱动和原委托，"
-                         "单独 run 项目 --feature 功能编号。受托预锁后仅两方均未发时用 batch.blind_packet，实测后按清单 collect_verified，只累计分项，不代替第五至七阶段全量回归。")
+                         "单独 run 项目 --feature 功能编号。符合条件立即分项派收，不代替第五至七阶段全量回归。" + DISPATCH_GUIDE)
     if n in (3, 5) and v.target(f).get("实现位置核验") == 1:
         ans["依赖反查"] = DEPENDENCY_REVIEW
     out = guide(f, records, ans, p.name)
@@ -1176,8 +1194,7 @@ def main(*, read_custody=None):
             files, binding = dispatch.context(p, release())
             trial = feature_trial.execute(files, a.feature, binding)
             s.require(dispatch.context(p, release()) == (files, binding), "预检期间现场变化")
-            print(dump(dict(有效阶段=4, 单项预检=trial, 摘要=s.digest(trial),
-                            范围="仅开发预检。须由受托中控独立核实后预锁，整批仍须全量回归。")).decode())
+            print(dump(trial_result(trial)).decode())
             return
         if a.action == "design":
             files = s.snapshot(p)
@@ -1218,7 +1235,7 @@ def main(*, read_custody=None):
                       "受托期间安装或暂停状态已变")
         if a.action == "status":
             if out.get("有效阶段", 0) >= 5 and not out.get("停撤待核"):
-                out = {"独审交接": "先查原生委托与外部账头。新单须中控按全流程执行「逐项派收」先 prepare 回读，仅两方均未发且本次获准时用 batch.blind_packet 生成盲包和分工。主控核实并占位后再发，已发或不明先查，收件按清单 collect_verified 并重开 reader。项目自报或旧未锁记录不得补签。纯参数命令行适用时先用 batch.argv_cases 和 argv_edges.plan 预锁成组边界样本，按行核对双流和退出码。", **out}
+                out = {"独审交接": DISPATCH_GUIDE + "先核已有分项，不重复派工。每项按实锁依赖，不默认全树。项目自报或旧未锁记录不得补签。纯参数命令行适用时先用 batch.argv_cases 和 argv_edges.plan 预锁成组边界样本，按行核对双流和退出码。", **out}
             if resume:
                 out = {"续作项目": p.name,
                        "核对提示": "仅本机登记。在办与独审原件另核，不能据此签收或重派。",
