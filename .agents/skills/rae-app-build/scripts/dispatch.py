@@ -96,6 +96,7 @@ class Batch:
             s.require(self.snapshot() == files, '现场变化，保留原件')
             if recheck:
                 recheck()
+                s.require(self.snapshot() == files, "提交前现场变化，保留原件")
             self.append(head, events[len(prior):])
             s.require(self.ledger() == events, '账本未确认，先核实收件，不重派')
             return events[len(prior):]
@@ -152,7 +153,33 @@ class Batch:
         pin = s.digest(trial) if trial is not None else None
         return self.apply(head, plans, lock, recheck=recheck if trial is not None else None)
 
-    def collect(self, head, actors, packets):
+    def collect_verified(self, head, actors, *, trusted_read):
+        """Host must hold the grant, verified source and exclusive batch stable until CAS."""
+        import verified_return
+        from copy import deepcopy
+        actors = dict(actors)
+        record = deepcopy(trusted_read())
+        required = {'binding','head','actors','directory','decisions','manifests'}
+        require = s.require
+        require(type(record) is dict and set(record)==required and record['binding']==self.binding
+                and record['head']==head and record['actors']==actors, '未核本次回件归属或账头')
+        with self.rae.single_writer(readonly=True):
+            files = self.snapshot()
+            events = self.ledger()
+            require(s.digest(events)==head, '账头变化，先查原委托')
+            ids = verified_return.pending(events,self.binding,actors)
+            rows = audit.independent_progress(files,events)
+            active = {i for row in rows.values() for i in row['在办'].values()}
+            require(set(ids) <= active, '原派单有非当前在办锁')
+        packets,pins = verified_return.read(record,ids,actors)
+
+        def confirm():
+            require(trusted_read()==record, '本次授权或清单已变')
+            require(verified_return.read(record,ids,actors)==(packets,pins), '回件实物已变')
+            require(s.digest(self.ledger())==head, '原委托已变化')
+        return self.collect(head,actors,packets,recheck=confirm)
+
+    def collect(self, head, actors, packets, *, recheck=None):
         """Each packet carries independently checked exact UTF-8 bytes and their pinned hashes."""
         def receive(files, events, packet):
             eid = packet['id']
@@ -169,7 +196,7 @@ class Batch:
                                       authority={**self.binding, **actors},
                                       received_at=time.time_ns(), decision=decision)
             return updated[-1], extra
-        return self.apply(head, packets, receive)
+        return self.apply(head, packets, receive, recheck=recheck)
 
     def withdraw(self, head, reasons):
         def cancel(files, events, row):
