@@ -19,21 +19,27 @@ def fingerprint(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def verified_asset(root,k,item):
+    require(re.fullmatch(r'[MT]\d{3,}',k) and item['类型'] in ('模块','模板'),k)
+    require(item['状态'] in ('候选','已验证','跨项目复用','已停用'), '未知状态')
+    if item['状态'] in ('候选','已停用'):
+        return False
+    for f in ('名称','版本','适用','例外','接口','许可','依赖','复验','升级回退','来源'):
+        filled(item.get(f),k+' '+f)
+    for field in ('源码','测试'):
+        path = Path(item[field])
+        require(not path.is_absolute() and '..' not in path.parts and
+                path.parts[0] in ('03 共用资源','tests','.agents'),k+' 路径错误')
+        require(fingerprint(root / path)==item[field+'摘要'], k+' 内容变更，先复验')
+    return True
+
+
 def resources(terms):
     entries = read_object(INDEX)
     result = {}
     for k,item in entries.items():
-        require(re.fullmatch(r'[MT]\d{3,}',k) and item['类型'] in ('模块','模板'),k)
-        require(item['状态'] in ('候选','已验证','跨项目复用','已停用'), '未知状态')
-        if item['状态'] in ('候选','已停用'):
+        if not verified_asset(Path("."),k,item):
             continue
-        for f in ('名称','版本','适用','例外','接口','许可','依赖','复验','升级回退','来源'):
-            filled(item.get(f),k+' '+f)
-        for field in ('源码','测试'):
-            path = Path(item[field])
-            require(not path.is_absolute() and '..' not in path.parts and
-                    path.parts[0] in ('03 共用资源','tests','.agents'),k+' 路径错误')
-            require(fingerprint(path)==item[field+'摘要'], k+' 内容变更，先复验')
         if not terms or any(t.casefold() in (item['名称']+item['适用']).casefold() for t in terms):
             result[k]=item
     return result

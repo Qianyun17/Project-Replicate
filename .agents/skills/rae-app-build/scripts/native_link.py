@@ -317,6 +317,34 @@ def _summary(report):
                 限制='仅本次受托查询，未登记不代表未测，不授权推进、重派或签收')
 
 
+def _assignments(events, report):
+    """Opaque positions in this verified journal only, never caller credentials."""
+    if report['独核记录状态'] == '保管链待核':
+        return None
+    dispatches, people, locks = {}, {}, {}
+    for event in events:
+        if event['kind'] != 'lock':
+            continue
+        owner = event['authority']
+        refs = dict(委托=dispatches.setdefault(owner['dispatch'], len(dispatches) + 1),
+                    执行=people.setdefault(owner['operator'], len(people) + 1),
+                    独审=people.setdefault(owner['reviewer'], len(people) + 1))
+        locks[event['id']] = event['feature'], event['case'], refs
+    result = {}
+    for feature, row in report['逐项独审'].items():
+        actions = {}
+        for state in ('当前', '在办', '待复核'):
+            for action, value in row[state].items():
+                key = value if state == '在办' else value['锁']
+                target, case, refs = locks[key]
+                stage.require((target, case) == (feature, action) and action not in actions
+                              and case in ('正常', '保存重开', '异常恢复', '新样本'), '委托对应待核')
+                actions[action] = dict(状态=state, **refs)
+        if actions:
+            result[feature] = actions
+    return result
+
+
 def reviewed_continuation(rae, rpc, *, trusted_read, batch, head, current_grant, no_trigger=None, read_release=None):
     """Trusted host only. Bind the native record to a separately authorized status query."""
     import time
@@ -341,7 +369,8 @@ def reviewed_continuation(rae, rpc, *, trusted_read, batch, head, current_grant,
         require(files == batch.snapshot() and
                 rae.handoff_stamp(p, b['installation'], method, files, report) == b['snapshot'],
                 '受托状态与原交接不符')
-        return dict(派单数=count, **_summary(report))
+        return dict(派单数=count, **_summary(report), 动作归属=_assignments(events, report),
+                    序号说明='仅供保管方按本账锁首次出现顺序回查。委托单列，执行与独审共用人员序号。未列不代表未派。')
 
     try:
         initial = stage.digest(checked())
