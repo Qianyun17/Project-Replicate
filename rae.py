@@ -852,6 +852,9 @@ def prepare(p, f, records):
     if n <= 7 and v.card(n) not in f:
         write(p / v.card(n), v.template(n, f))
     if n == 7:
+        import comparison
+        if comparison.NAME not in f and v.card(2) in f:
+            project.write(p / comparison.NAME, comparison.template(v.read(f, v.card(2))['功能']))
         for name in v.DOCS:
             if name not in f:
                 fields = s.FIELDS if name == s.REPORT else s.DOCS[name]
@@ -859,6 +862,7 @@ def prepare(p, f, records):
                     p / name,
                     "# "
                     + p.name
+                    + ("\n\n" + comparison.LINK + "\n" if name == "README.md" else "")
                     + "\n"
                     + "".join(
                         "## " + k + "\n" + (continuity.report_prompt(k) if name == s.REPORT else "待填写") + "\n"

@@ -66,6 +66,9 @@ def pack(p,files,config):
     paths=config['文件']
     require(isinstance(paths,list) and entry in paths,'显式列出入口和已审阅文件')
     names=paths+['README.md',HAND,'06 部署与运行/使用说明.md','07 成品与交付/版本记录.md']
+    import comparison
+    if comparison.NAME in files:
+        names.append(comparison.NAME)
     data=launchers(kind,entry)
     for name in names:
         check_name(name)

@@ -1,5 +1,6 @@
 """Read Git objects only. Run this program from the trusted base revision."""
 import sys
+import re
 from pathlib import Path
 from continuity import CATALOG, validate
 from stage import BOARD_HOLDS, paused_projects, BASE, folder, git, snapshot, transition, require
@@ -36,17 +37,27 @@ def check(base,head):
         import verified, stage
         if not verified.is_current(new) and old.get(stage.STATE)!=new.get(stage.STATE):
             require(len(stage.progress(new))<len(stage.progress(old)),'新验收必须采用 6.0 证据')
-        import local_web, usable
+        import local_web, usable, comparison
         paused = stage.paused(project.name, holds)
         if usable.RECORD in old or usable.RECORD in new:
             require(local_web.RECORD not in new and local_web.RECORD not in old, '不得混用验收记录')
             import delivery_scope
             delivery_scope.inspect(Path.cwd(), project.name, head, base)
             print(project, usable.validate(project.name, old, new, paused))
+            comparison.validate(new, stage.read_json(new, usable.RECORD)['功能'])
         elif local_web.RECORD in old or local_web.RECORD in new:
             print(project, local_web.validate(project.name, old, new, paused))
+            record = stage.read_json(new, local_web.RECORD)
+            skills = {m[1].upper() for path in new
+                      if (m := re.match(r'04 程序源码/skills/laper-(s[0-9]+)-[^/]+/SKILL.md$', path))}
+            comparison.validate(new, record['功能'], set(record['草案']) | skills)
         else:
-            print(project, "已核对阶段", transition(old, new, paused))
+            level = transition(old, new, paused)
+            print(project, "已核对阶段", level)
+            if level == 7 and not paused and not stage.held(new):
+                features = (verified.read(new, verified.card(2))['功能'] if verified.is_current(new)
+                            else stage.parse(new[stage.DATA]))
+                comparison.validate(new, features)
     print("Checked projects:",len(projects))
 
 
