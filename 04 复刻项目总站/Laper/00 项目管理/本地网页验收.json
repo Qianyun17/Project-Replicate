@@ -207,7 +207,7 @@
     "requirements.txt": "f4ec071f37602cbb51d1baabf2ddcacf5b1cdffb02c65dfec0fa38871ea07cea",
     "启动网页版.command": "2c265bb9a8d9b084de9a47d8ea30278612f00d2a41816d615cd5cecae7c4960c",
     "start.py": "9c884f9317f1042fb2ecce4c9511b05861c1b4175c4f88a5650296ac847741cc",
-    "README.md": "8dcf9865b49249e890ba5020bc0cb48cc88a268079019304fd614379ca3b010c",
+    "README.md": "15eda7664dfc11683324b6eca80bda3ae0610a439d19c47074afef3004e4d123",
     ".gitignore": "533be36feaecbe7a8bed85461d2ea24b9a647033656f5b14ad1301b3938e6a5f",
     "04 程序源码/server.py": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0",
     "04 程序源码/index.html": "af37b68406437c15d74b0010f5849bf8637b238b0dff9fca9f925b97f5d8c0c0",
@@ -251,7 +251,8 @@
     "04 程序源码/skills/laper-s11-dialogue/SKILL.md": "347dfa85a949b9f4bd8ae3ed2ddd8023d96afb3b6fdfefcfcd6235eae20ee5eb",
     "04 程序源码/skills/laper-s13-impact/SKILL.md": "8935e51620984be5ab7aa963d06024dc0a6f9159ca976517639ed630018fa03c",
     "04 程序源码/skills/laper-s12-patch/SKILL.md": "aab0b9ef5be8f274ceb7d37184942ca4d0296199c17f4b121aed32ca84bcb3da",
-    "04 程序源码/skills/laper-s08-scene/SKILL.md": "62d619b6b44b721ded07dd0227ab6ffdd8efd0a4848a8b168daae78b284c8954"
+    "04 程序源码/skills/laper-s08-scene/SKILL.md": "62d619b6b44b721ded07dd0227ab6ffdd8efd0a4848a8b168daae78b284c8954",
+    "原版与复刻版功能对比表.md": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
   },
   "实测": {
     "检查启动": {
