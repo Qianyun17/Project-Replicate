@@ -148,6 +148,11 @@ class Batch:
                 data = audit.group_lock(files, key, plan['dependencies'], case, group, stamp)
             else:
                 data = audit.independent_lock(files, key, plan['dependencies'], plan['input'], plan['expected'], case)
+            if 'neutral' in plan:
+                import neutral
+                spec = json.loads(json.dumps(plan['neutral'], allow_nan=False))
+                neutral.declaration(files, data, spec)
+                early['neutral'] = spec
             return dict(kind='lock', id=eid, feature=key, case=case, reviewer=actors['reviewer'],
                         time=stamp, lock=data, authority={**self.binding, **actors}, **early), {}
         def recheck():

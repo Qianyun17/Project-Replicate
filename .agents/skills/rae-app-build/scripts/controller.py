@@ -127,6 +127,10 @@ def run(rae, action, *, trusted_read):
                 report,_ = rae.reviewed_status(batch.p,binding['method'],reader)
                 require(files == batch.snapshot(), '查账期间现场已变')
                 result['summary'] = native_link._summary(report)
+                import neutral
+                observed = neutral.projection(before, report)
+                if observed:
+                    result['保持不变旁证'] = observed
         require(s.digest(journal.read()) == s.digest(expected), '原账回读不符，先核原委托')
         check()
         return dict(identity=pins,head=s.digest(expected),**result)

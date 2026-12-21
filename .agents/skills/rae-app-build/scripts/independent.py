@@ -87,6 +87,10 @@ def assess(files, event, prior):
         import feature_trial
         require(prior['trial_digest'] and prior['trial_basis'] == feature_trial.basis(files, key),
                 '分项预检的程序、驱动或前置阶段变化')
+    instances = []
+    if 'neutral' in prior:
+        import neutral
+        neutral.declaration(files, lock, prior['neutral'])
     original_trace = []
     operator, reviewer = event["operator"], event["reviewer"]
     require(operator and reviewer and operator != reviewer and reviewer == prior["reviewer"], "身份或委托不符")
@@ -108,6 +112,9 @@ def assess(files, event, prior):
             require(data["actor"] == (operator if name == "execution" else reviewer), "原件执行身份不同")
             require(all(type(t) is int for t in [data["started"], data["ended"]])
                     and prior["time"] < data["started"] <= data["ended"] <= event["time"], "运行时点不符")
+            if 'neutral' in prior:
+                instances.extend(neutral.check(prior['neutral'], name, data))
+                require(len(set(instances)) == len(instances), '保持不变的原版、成品及省略场次重复')
             if grouped:
                 argv_edges.verify(lock, data)
                 if name == "original":
