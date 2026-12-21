@@ -38,6 +38,9 @@ class Route(unittest.TestCase):
         out = self.act("status")[0]
         self.assertEqual(out["有效阶段"], 3)
         self.assertEqual(out["连续失败"], 2)
+        self.assertEqual(out["验收范围"]["功能数"], len(out["功能清单"]))
+        self.assertEqual(out["验收范围"]["二卡摘要"], s.digest(v.read(before, v.card(2))))
+        self.assertIn("不归因产品", out["失败交回"]["下一步"])
         self.assertIn("换方案", out["下一步"])
         self.assertIn("中控核授权", out["下一步"])
         self.assertIn("送达不明不重派", out["下一步"])
@@ -87,5 +90,6 @@ class Route(unittest.TestCase):
         (self.p / rae.intake.NOTE).write_text("用户暂停本次复刻。", encoding="utf8")
         out = self.act("status")[0]
         self.assertTrue(out["停撤待核"])
+        self.assertNotIn("验收范围", out)
         self.assertNotIn("连续失败", out)
         self.assertNotIn("换方案", out["下一步"])

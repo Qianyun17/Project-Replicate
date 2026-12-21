@@ -1010,7 +1010,7 @@ def action_report(p, files, out, custody):
         if rows and rows[-1]["轮次"] == len(display_runs(files, stage) or []):
             item = rows[-1]
             report["失败交回"] = dict(阶段=stage, 轮次=item["轮次"], 记录=v.history(stage),
-                                  标记=item["标记"], 下一步="执行者附实得、缺口及备选交原中控。先核登记，再由中控审核、调整方法和分派。未明不重派，其他独立事项继续。")
+                                  标记=item["标记"], 下一步="先核版本、依赖与样本、目标窗口或进程、实际输入和本次响应。测试未到达或只读到旧结果，保留失败并标待核，不归因产品。执行者附实得、缺口及备选交原中控。先核登记，再由中控审核、调整方法和分派。未明不重派，其他独立事项继续。")
     return report
 
 
@@ -1392,6 +1392,9 @@ def guide(f, records, ans, name, *, advancing=False):
                     key = field.split("/")[0]
                     if key in tasks:
                         tasks[key]["待办"].insert(0, label + " " + field)
+        details["验收范围"] = dict(功能数=len(tasks), 二卡摘要=s.digest(v.read(f, v.card(2))),
+                               有逐项待办数=sum(bool(row["待办"]) for row in tasks.values()),
+                               说明="按有效二卡统计，待办数不代表未通过数，另核范围待核与整批检查。")
         details["功能清单"] = tasks
     if focus:
         step = f"先按顶层操作办理{focus}。" + step

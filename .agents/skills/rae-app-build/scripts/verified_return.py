@@ -38,6 +38,18 @@ def pending(events, binding, actors):
     return ids
 
 
+def read_pinned(p):
+    before = identity(p)
+    with p.open('rb') as f:
+        opened = identity(p, info=os.fstat(f.fileno()))
+        # Windows path and handle ctime can describe different events.
+        fields = 4 if os.name == "nt" else 5
+        require(opened[:fields] == before[:fields], '打开时原件已变')
+        data = f.read()
+        require(identity(p,info=os.fstat(f.fileno())) == opened and before == identity(p), '读取中原件已变')
+    return data, before
+
+
 def role_files(folder, role, keys, manifest, actor):
     require(isinstance(manifest,dict) and set(manifest) in (
         {'actor','files'}, {'actor','files','concat'}) and manifest['actor'] == actor
@@ -50,14 +62,7 @@ def role_files(folder, role, keys, manifest, actor):
     raw = {}
     for key in keys:
         p = folder/(key+'.json')
-        before = identity(p)
-        with p.open('rb') as f:
-            opened = identity(p, info=os.fstat(f.fileno()))
-            # Windows path and handle ctime can describe different events.
-            fields = 4 if os.name == "nt" else 5
-            require(opened[:fields] == before[:fields], '打开时原件已变')
-            data = f.read()
-            require(identity(p,info=os.fstat(f.fileno())) == opened and before == identity(p), '读取中原件已变')
+        data, before = read_pinned(p)
         require(independent.sha(data) == manifest['files'][key], '原件与逐件摘要不符')
         raw[key] = data
         pins[p.name] = before
