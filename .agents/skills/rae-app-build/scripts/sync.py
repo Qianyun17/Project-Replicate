@@ -7,8 +7,9 @@ from stage import snapshot, transition, BOARD_HOLDS, paused_projects, paused
 from coordination import TASKS, IMPROVE
 from project import BASE, BOARD, DATA, HAND, STATUS, folder, run, safe
 
-ORIGINS = {"https://github.com/Qianyun17/Project-Replicate.git",
+GITHUB = {"https://github.com/Qianyun17/Project-Replicate.git",
            "git@github.com:Qianyun17/Project-Replicate.git"}
+ORIGINS = GITHUB
 SECRET = re.compile(r"-----BEGIN [^\n]*PRIVATE KEY|gh[pousr]_[\w-]{15,}|github_pat_|sk-[\w-]{18,}|AKIA[A-Z0-9]{16}|(?:password|token|secret|api[_-]?key)\s*[\"']?\s*[:=]\s*[\"']?[^\s]{8,}", re.I)
 
 
@@ -32,10 +33,10 @@ def verify(path, project):
 def sync(action, name, files):
     p = folder(name)
     branch = git("branch","--show-current")
-    if branch != "projects/development" and not branch.startswith("projects/"+name.split()[0]+"/"):
+    if branch != "main" and not branch.startswith("projects/"+name.split()[0]+"/"):
         raise ValueError("仅允许项目开发分支")
-    if branch == "projects/development" and action != "start" and git("remote","get-url","origin").endswith("Qianyun17/Project-Replicate.git"):
-        raise ValueError("受保护分支。请使用 projects/项目编号/任务 分支推送后开 PR")
+    if action != "start" and git("remote","get-url","origin") in GITHUB:
+        raise ValueError("旧逐阶段推送已停用。完成验收后按《正式交付》向 main 提交")
     for flag in [[],["--push"]]:
         if git("remote","get-url",*flag,"--all","origin") not in ORIGINS:
             raise ValueError("核对远端地址")
@@ -43,7 +44,7 @@ def sync(action, name, files):
         raise ValueError("请从根目录启动并先核对已有暂存和冲突")
     ref = "refs/heads/"+branch
     remote = git("ls-remote","origin",ref).split()
-    base = remote[0] if remote else git("ls-remote","origin","refs/heads/projects/development").split()[0]
+    base = remote[0] if remote else git("ls-remote","origin","refs/heads/main").split()[0]
     git("fetch","origin",base)
     head = git("rev-parse","HEAD")
     if action == "start":

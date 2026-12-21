@@ -87,7 +87,7 @@ def main():
         parser.error('须指定项目编号与名称')
     data = doctor()
     if args.online or args.upgrade:
-        ref='refs/heads/projects/development'
+        ref='refs/heads/main'
         remote=tool('git','ls-remote','https://github.com/Qianyun17/Project-Replicate.git',ref)
         tip=remote.split()[0] if remote else None
         data['更新核对']={'远端':tip,'相同':tip==data['提交'] if tip else None,
@@ -112,7 +112,7 @@ def main():
         sys.exit(0 if result['结果']=='测试通过' else 1)
     if args.online:
         data['开发基线'] = tool('git','ls-remote','https://github.com/Qianyun17/Project-Replicate.git',
-                               'refs/heads/projects/development')
+                               'refs/heads/main')
         data['仓库角色'] = tool('gh','repo','view','Qianyun17/Project-Replicate','--json','viewerPermission',
                               '--jq','.viewerPermission')
     if args.eval:
