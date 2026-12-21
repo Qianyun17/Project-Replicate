@@ -175,3 +175,17 @@ class Blind(unittest.TestCase):
         self.assertNotIn('FORBIDDEN',json.dumps(packet))
         self.assertEqual(packet['rows'][0]['input'],raw)
         self.assertEqual(len(packet['rows']),1)
+
+
+class IdentityGuidance(unittest.TestCase):
+    def test_actor_handoff(self):
+        import blind
+
+        rows = [dict(id='A', binding='b', case='异常恢复', input='  sample  ')]
+        for web in (False, True):
+            packet = blind.packet(copy.deepcopy(rows), [], web=web)
+            self.assertEqual(packet['rows'], rows)
+            for role in ('operator', 'reviewer'):
+                for text in ('本人原生编号', '只回问原派发方', '父窗', '选题', '类别和时点'):
+                    self.assertIn(text, packet[role])
+                self.assertNotIn('  sample  ', packet[role])
