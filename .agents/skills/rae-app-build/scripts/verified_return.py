@@ -52,9 +52,12 @@ def role_files(folder, role, keys, manifest, actor):
         p = folder/(key+'.json')
         before = identity(p)
         with p.open('rb') as f:
-            require(identity(p,info=os.fstat(f.fileno())) == before, '打开时原件已变')
+            opened = identity(p, info=os.fstat(f.fileno()))
+            # Windows path and handle ctime can describe different events.
+            fields = 4 if os.name == "nt" else 5
+            require(opened[:fields] == before[:fields], '打开时原件已变')
             data = f.read()
-            require(identity(p,info=os.fstat(f.fileno())) == before == identity(p), '读取中原件已变')
+            require(identity(p,info=os.fstat(f.fileno())) == opened and before == identity(p), '读取中原件已变')
         require(independent.sha(data) == manifest['files'][key], '原件与逐件摘要不符')
         raw[key] = data
         pins[p.name] = before

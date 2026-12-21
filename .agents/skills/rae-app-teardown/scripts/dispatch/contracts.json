@@ -1,0 +1,1107 @@
+{
+  "1": {
+    "name": "REA 6.4.0",
+    "purpose": "清点输入和候选包，核实脚本定位",
+    "questions": [
+      "包清单",
+      "脚本定位",
+      "归档",
+      "入口核对"
+    ],
+    "patterns": [
+      "*.html",
+      "*.js",
+      "*.apk",
+      "*.zip",
+      "*.jar",
+      "*.exe",
+      "*.dll",
+      "*.app",
+      "*.wasm"
+    ]
+  },
+  "2": {
+    "name": "Craft Anything 0.6.1",
+    "purpose": "对照两端相同状态截图",
+    "questions": [
+      "像素",
+      "视觉差异",
+      "画面对照"
+    ],
+    "patterns": [
+      "*.png",
+      "*.jpg",
+      "*.webp"
+    ],
+    "goal": "compare-pixels",
+    "input": "两张等尺寸 RGB PNG 的 base64 和 web_pixels_compare 原始文本",
+    "output": "差异像素数与独立复算相同",
+    "action": "先 core_session_show，web_pixels_compare(before,after,tolerance=0)。尺寸不同时单独处理。",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "3": {
+    "name": "Ghidra MCP 2.0",
+    "purpose": "核对自有原生程序函数目录",
+    "questions": [
+      "原生函数目录"
+    ],
+    "patterns": [
+      "*.elf",
+      "*.dylib",
+      "*.so"
+    ],
+    "goal": "page-program-functions",
+    "input": "JSON program、pages、name、symbol",
+    "output": "程序名、地址范围、分页及符号一致",
+    "action": "get_program_info()，list_functions(offset=0,limit=100)，遗漏则按实际条数续页",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "4": {
+    "name": "LLDB",
+    "purpose": "自有调试构建的符号和行号",
+    "questions": [
+      "源码行",
+      "调试符号"
+    ],
+    "patterns": [
+      "*.dsym",
+      "*.pdb",
+      "*.dwarf"
+    ],
+    "goal": "lookup-object-symbol",
+    "input": "JSON {\"value\":42}，整数 2 至 99999，自制固定模板",
+    "output": "本次对象文件符号及行号吻合",
+    "action": "clang -g -c 后 lldb --no-lldbinit --batch --file cost.o -o image查符号；失败核对环境及生成物",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "5": {
+    "name": "webcrack",
+    "purpose": "阅读自有压缩脚本",
+    "questions": [
+      "压缩脚本"
+    ],
+    "patterns": [
+      "*.min.js",
+      "*.bundle.js"
+    ],
+    "goal": "fold-constant-expression",
+    "input": "JSON {\"value\":42}，整数 2 至 99999，自制固定模板",
+    "output": "常量折叠结果等于输入",
+    "action": "webcrack sample.js -o js，仅生成加法表达式；失败核对环境及生成物",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "6": {
+    "name": "ILSpy",
+    "purpose": "自有托管程序集结构",
+    "questions": [
+      "程序集"
+    ],
+    "patterns": [
+      "*.dll",
+      "*.nupkg"
+    ],
+    "goal": "check-dotnet-type",
+    "input": "JSON type、value、source、original、rebuilt",
+    "output": "回编前后类型存在，导出 Cost 返回预期常数",
+    "action": "ilspycmd --disable-updatecheck -l c 对照两次类表，-t 指定类型，失败核目标框架",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "7": {
+    "name": "EVMole",
+    "purpose": "自有合约公开方法清单",
+    "questions": [
+      "合约方法"
+    ],
+    "patterns": [
+      "*.sol",
+      "*.evm"
+    ],
+    "goal": "read-contract-selector",
+    "input": "JSON {\"value\":42}，整数 2 至 99999，自制固定模板",
+    "output": "固定 ABI 选择器及位置吻合",
+    "action": "evmole.contract_info(code, selectors=True)，仅固定自有样本；失败核对环境及生成物",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "8": {
+    "name": "Binwalk",
+    "purpose": "核对自有复合文件的分段",
+    "questions": [
+      "分段定位"
+    ],
+    "patterns": [
+      "*.img",
+      "*.bin"
+    ],
+    "goal": "locate-gzip-segment",
+    "input": "JSON {\"value\":42}，整数 2 至 99999，自制固定模板",
+    "output": "gzip 起点、大小与自制包吻合",
+    "action": "binwalk --log report.json named.gz，使用具名段；失败核对环境及生成物",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "9": {
+    "name": "Unblob",
+    "purpose": "核对自制嵌套包",
+    "questions": [
+      "嵌套包"
+    ],
+    "patterns": [
+      "*.tar.gz",
+      "*.tar.xz",
+      "*.cpio"
+    ],
+    "goal": "compare-gzip-content",
+    "input": "JSON {\"value\":42}，整数 2 至 99999，自制固定模板",
+    "output": "gzip 提取内容逐字节摘要一致",
+    "action": "unblob --process-num 1 --extract-dir out --report report.json --log report.log named.gz；失败核对环境及生成物",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "10": {
+    "name": "JADX",
+    "purpose": "自有包的类和资源",
+    "questions": [
+      "安卓类清单"
+    ],
+    "patterns": [
+      "*.apk",
+      "*.dex",
+      "*.jar"
+    ],
+    "goal": "decode-java-constant",
+    "input": "JSON {\"value\":42}，整数 2 至 99999，自制固定模板",
+    "output": "导出 Amount.cost 返回输入值",
+    "action": "javac -proc:none 后 jadx -d export Amount.class；失败核对环境及生成物",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "11": {
+    "name": "JADX 无界面接口",
+    "purpose": "按已知类名读取自有样本",
+    "questions": [
+      "指定类",
+      "批量类"
+    ],
+    "patterns": [
+      "*.dex"
+    ],
+    "goal": "match-loaded-class",
+    "input": "JSON class、source、value",
+    "output": "指定类、包、方法和返回值一致",
+    "action": "load_apk(path)，get_class_source(class_name)，unload_apk()，异常确认样本身份",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "12": {
+    "name": "JADX 图形界面插件",
+    "purpose": "离线虚拟机内人工选区复核",
+    "questions": [
+      "选区复核"
+    ],
+    "patterns": [],
+    "goal": "match-editor-selection",
+    "input": "JSON samples 两次 class、source、value、selected",
+    "output": "切换后两份选区分别对应源类",
+    "action": "仅隔离环境 fetch_current_class() 和 get_selected_text()，残留时核对当前类",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "13": {
+    "name": "Apktool",
+    "purpose": "安卓清单与资源往返",
+    "questions": [
+      "安卓资源"
+    ],
+    "patterns": [
+      "*.apk",
+      "androidmanifest.xml"
+    ],
+    "goal": "compare-android-resources",
+    "input": "JSON package、title、decodes 两份 manifest、strings XML 和 asset Base64",
+    "output": "解码前后包名、根属性、应用名、附件相同",
+    "action": "apktool d 自有包，b 重建，再 d 到新目录，差异按资源核对",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "14": {
+    "name": "ADB",
+    "purpose": "自有模拟器界面核验",
+    "questions": [
+      "模拟器安装",
+      "安卓界面"
+    ],
+    "patterns": [],
+    "goal": "check-emulator-action",
+    "input": "JSON devices、serial、install、package、field、before、after、expected",
+    "output": "模拟器就绪、安装成功、同一区域文本按预期变化",
+    "action": "adb devices -l 和 adb -s 序列 install，前后 uiautomator dump，缺失核实例",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "15": {
+    "name": "安卓模拟器",
+    "purpose": "自有安卓应用重启和存储恢复",
+    "questions": [
+      "安卓重启",
+      "模拟器冷启动"
+    ],
+    "patterns": [],
+    "goal": "check-cold-restart",
+    "input": "JSON avd_before/after/clean、boot_before/after、package、field、before、after、clean、expected",
+    "output": "同一 AVD 不同启动保留值，干净实例不同",
+    "action": "隔离 emulator -avd 名称 -no-snapshot，保存启动 ID 与界面 XML，异常核配置",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "16": {
+    "name": "Mango",
+    "purpose": "自有安卓版本目录索引",
+    "questions": [
+      "安卓版本索引"
+    ],
+    "patterns": [],
+    "goal": "match-apk-database",
+    "input": "JSON apk Base64、package、rows",
+    "output": "Application 行包名与 APK 独立摘要相同",
+    "action": "仅自有小包 full_analysis(skip_secrets=True)，重开 SELECT sha256,packageName FROM Application，差异核样本",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "18": {
+    "name": "Medusa",
+    "purpose": "仅离线模块目录，无设备操作",
+    "questions": [
+      "模块目录核对"
+    ],
+    "patterns": []
+  },
+  "20": {
+    "name": "mitmproxy",
+    "purpose": "本方合成离线请求样本",
+    "questions": [
+      "离线请求"
+    ],
+    "patterns": [
+      "*.flow",
+      "*.mitm"
+    ],
+    "goal": "check-synthetic-flow",
+    "input": "JSON stdout 和 expected 方法、路径、状态三元组",
+    "output": "合成离线请求响应按序逐条匹配",
+    "action": "mitmdump -n -r 自制.flow，仅校验无颜色双行输出，差异核记录顺序",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "21": {
+    "name": "AALpy",
+    "purpose": "从动作和输出归纳状态",
+    "questions": [
+      "状态机",
+      "状态推断",
+      "多步行为"
+    ],
+    "patterns": [
+      "*.trace.json"
+    ],
+    "goal": "learn-boolean-transitions",
+    "input": "JSON transitions 二维整数表，初态0，accepting 接受状态列表，holdout 留出动作数组列表",
+    "output": "可达状态逐项等价且留出轨迹逐步相同",
+    "action": "AALpy run_Lstar，DFA 模式；分歧检查首次不一致的动作序列",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "22": {
+    "name": "LearnLib",
+    "purpose": "Java 环境交互状态复核",
+    "questions": [
+      "Java状态机"
+    ],
+    "patterns": [],
+    "goal": "learn-java-transitions",
+    "input": "JSON transitions 二维整数表，初态0，accepting 接受状态列表，holdout 留出动作数组列表",
+    "output": "可达状态逐项等价且留出轨迹逐步相同",
+    "action": "LearnLib ClassicLStarDFA 编译固定模板，独立进程导出；分歧检查首次不一致的动作序列",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "26": {
+    "name": "Grok Build",
+    "purpose": "已单独要求且满足权限的外部复核",
+    "questions": [
+      "外部复核"
+    ],
+    "patterns": []
+  },
+  "27": {
+    "name": "Ollama",
+    "purpose": "本机离线生成候选",
+    "questions": [
+      "离线模型"
+    ],
+    "patterns": [],
+    "goal": "revise-chat",
+    "input": "两份 /api/chat 非流式响应 JSON 和预期标题",
+    "output": "同模型两次输出 JSON 的 title 按要求改变",
+    "action": "已准许回环 POST /api/chat，stream=false，第二轮带原输出。解析失败约束 JSON。",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "28": {
+    "name": "Open Lovable",
+    "purpose": "本方需求生成前端原型",
+    "questions": [
+      "前端原型"
+    ],
+    "patterns": [],
+    "goal": "check-local-archive",
+    "input": "应用前后组件源码和 localArchive ZIP 的 base64",
+    "output": "标题按要求替换且归档成员一致",
+    "action": "localGeneration 后仅审阅 App.tsx，在副本 localApply 后 localArchive。缺件查导出范围。",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "29": {
+    "name": "bolt.diy",
+    "purpose": "本地模型编辑组件",
+    "questions": [
+      "本地模型编辑"
+    ],
+    "patterns": [],
+    "goal": "revise-model-output",
+    "input": "/api/tags 原始 JSON、选定模型及两次 generateText 的 text",
+    "output": "模型已列出且标题按要求修订",
+    "action": "对现有本地 Provider 调用 getModelInstance({model,serverEnv}) 再 generateText({model,prompt})。缺模型先核发现列表。",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "30": {
+    "name": "screenshot-to-code",
+    "purpose": "由自有图片开发组件",
+    "questions": [
+      "截图生成"
+    ],
+    "patterns": [],
+    "goal": "review-screen-html",
+    "input": "输入 PNG base64 与两次生成的纯静态 HTML 片段",
+    "output": "片段主标题按预期修订，视口宽高对应输入图",
+    "action": "向已准许的截图入口提交 PNG 与视口，指定 main/h1 片段，再修订标题。含额外资源则重新约束输出。",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "32": {
+    "name": "Onlook",
+    "purpose": "可视修改本方组件",
+    "questions": [
+      "画布编辑"
+    ],
+    "patterns": [],
+    "goal": "check-canvas-save",
+    "input": "Onlook 原始、保存、取消另一处并重开后的 HTML 片段",
+    "output": "只改第二个同名按钮，取消保留第一项且重开一致",
+    "action": "画布选第二个按钮提交，另一个编辑后取消再重开。误改时核对元素顺序。",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "33": {
+    "name": "Python",
+    "purpose": "验证材料摘要，复算规则与整理测试数据",
+    "questions": [
+      "清点材料",
+      "复算",
+      "分析数据"
+    ],
+    "patterns": [
+      "*.py",
+      "*.html",
+      "*.js",
+      "*.json",
+      "*.csv",
+      "*.ts",
+      "*.css",
+      "*.xlsx",
+      "*.pdf"
+    ]
+  },
+  "34": {
+    "name": "Node.js",
+    "purpose": "脚本结构、事件和延时",
+    "questions": [
+      "脚本事件"
+    ],
+    "patterns": [
+      "*.js",
+      "*.mjs",
+      "*.cjs",
+      "*.ts",
+      "*.tsx",
+      "*.jsx",
+      "package.json"
+    ]
+  },
+  "35": {
+    "name": "TypeScript",
+    "purpose": "本方静态类型检查",
+    "questions": [
+      "类型检查"
+    ],
+    "patterns": [
+      "*.ts",
+      "*.tsx",
+      "tsconfig.json"
+    ],
+    "goal": "check-scalar-types",
+    "input": "{\"cases\":[{\"id\":\"a\",\"expected\":1,\"actual\":1}]}，1–64组，值为短文本、整数、布尔或null",
+    "output": "逐项类型相同，严格编译已包含样本",
+    "action": "tsc --strict --noEmit --listFiles，按行检查类型差异",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "36": {
+    "name": "Vite",
+    "purpose": "本方网页构建与资源路径",
+    "questions": [
+      "前端构建"
+    ],
+    "patterns": [
+      "vite.config.*"
+    ],
+    "goal": "bundle-local-entry",
+    "input": "{\"text\":\"Demo\"}，1–48位英文字母或数字",
+    "output": "页面引用本地脚本且构建内容含输入",
+    "action": "vite build --base=./，失败核对入口和产物引用",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "37": {
+    "name": "React",
+    "purpose": "组件状态与表单重绘",
+    "questions": [
+      "React组件"
+    ],
+    "patterns": [
+      "*.jsx",
+      "*.tsx"
+    ],
+    "goal": "react-ssr-output",
+    "input": "{\"text\":\"Demo\"}，1–48位英文字母或数字",
+    "output": "输入及空值的服务端渲染文本和属性相符",
+    "action": "Node + React renderToStaticMarkup，核对组件属性",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "38": {
+    "name": "Vue",
+    "purpose": "模板和事件双向绑定",
+    "questions": [
+      "Vue组件"
+    ],
+    "patterns": [
+      "*.vue"
+    ],
+    "goal": "vue-ssr-output",
+    "input": "{\"text\":\"Demo\"}，1–48位英文字母或数字",
+    "output": "输入及空值的服务端渲染文本和属性相符",
+    "action": "Node + Vue renderToString，核对组件属性",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "39": {
+    "name": "Electron",
+    "purpose": "桌面渲染通信与重开",
+    "questions": [
+      "Electron窗口"
+    ],
+    "patterns": [
+      "electron-builder.*",
+      "electron.vite.*"
+    ],
+    "goal": "electron-reopen-state",
+    "input": "自有 Electron main.cjs 输出三行 JSONL，如 {\"event\":\"save\",\"value\":\"Demo\",\"pid\":123}，随后 exit 和 reopen，exit 需 code=0，reopen 需 disk 字段",
+    "output": "旧进程存值退出，新进程磁盘和界面值相符",
+    "action": "人工用 electron main.cjs 同一隔离资料目录运行两次，记录真实 PID、退出及磁盘值，丢失时核查 userData",
+    "mode": "native",
+    "suffixes": [
+      ".jsonl"
+    ]
+  },
+  "40": {
+    "name": "Tauri",
+    "purpose": "本地桌面壳资源",
+    "questions": [
+      "Tauri打包"
+    ],
+    "patterns": [
+      "tauri.conf.json"
+    ],
+    "goal": "tauri-cargo-binary",
+    "input": "Cargo JSONL，含 {\"reason\":\"compiler-artifact\",\"target\":{\"kind\":[\"bin\"],\"name\":\"demo\"},\"executable\":\"target/debug/demo\",\"filenames\":[\"target/debug/demo\"]} 和 build-finished",
+    "output": "存在 tauri 库及匹配的应用二进制记录，构建成功",
+    "action": "本方已审工程 cargo build --offline --locked --message-format=json，缺件核对本地依赖，不证明窗口或打包",
+    "mode": "native",
+    "suffixes": [
+      ".jsonl"
+    ]
+  },
+  "41": {
+    "name": "Flutter",
+    "purpose": "移动组件重绘",
+    "questions": [
+      "Flutter组件"
+    ],
+    "patterns": [
+      "pubspec.yaml"
+    ],
+    "goal": "flutter-widget-events",
+    "input": "flutter test --machine JSONL，如 {\"type\":\"testStart\",\"test\":{\"id\":1,\"name\":\"tap\"}}，对应 testDone 和 done",
+    "output": "非隐藏测试逐一成功结束，无跳过或错误",
+    "action": "flutter test --no-pub --machine test/feature_test.dart，失败定位 testID 和断言",
+    "mode": "native",
+    "suffixes": [
+      ".jsonl"
+    ]
+  },
+  "42": {
+    "name": "Dart",
+    "purpose": "类型化移植与回调",
+    "questions": [
+      "Dart回调"
+    ],
+    "patterns": [
+      "*.dart"
+    ],
+    "goal": "dart-integer-transform",
+    "input": "{\"numbers\":[0,3,-2],\"scale\":2,\"offset\":1}，后两项可选且默认如示例，1–64个绝对值不超过10000的整数",
+    "output": "固定程序逐项输出 x*scale+offset，顺序与长度一致",
+    "action": "dart SDK 直接执行 main.dart，核对离线 SDK 及首个差异",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "43": {
+    "name": "Rust",
+    "purpose": "本方原生模块逻辑复算",
+    "questions": [
+      "Rust复算"
+    ],
+    "patterns": [
+      "*.rs",
+      "cargo.toml"
+    ],
+    "goal": "rust-integer-transform",
+    "input": "{\"numbers\":[0,3,-2],\"scale\":2,\"offset\":1}，后两项可选且默认如示例，1–64个绝对值不超过10000的整数",
+    "output": "固定程序逐项输出 x*scale+offset，顺序与长度一致",
+    "action": "rustc --edition=2021 main.rs，核对离线 SDK 及首个差异",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "44": {
+    "name": "Swift",
+    "purpose": "本方原生界面逻辑",
+    "questions": [
+      "Swift类型"
+    ],
+    "patterns": [
+      "*.swift"
+    ],
+    "goal": "swift-integer-transform",
+    "input": "{\"numbers\":[0,3,-2],\"scale\":2,\"offset\":1}，后两项可选且默认如示例，1–64个绝对值不超过10000的整数",
+    "output": "固定程序逐项输出 x*scale+offset，顺序与长度一致",
+    "action": "swift main.swift，核对离线 SDK 及首个差异",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "45": {
+    "name": "Kotlin",
+    "purpose": "安卓共享模型",
+    "questions": [
+      "Kotlin模型"
+    ],
+    "patterns": [
+      "*.kt",
+      "*.kts"
+    ],
+    "goal": "kotlin-integer-transform",
+    "input": "{\"numbers\":[0,3,-2],\"scale\":2,\"offset\":1}，后两项可选且默认如示例，1–64个绝对值不超过10000的整数",
+    "output": "固定程序逐项输出 x*scale+offset，顺序与长度一致",
+    "action": "kotlinc Main.kt -include-runtime -d app.jar 后 java -jar，核对离线 SDK 及首个差异",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "46": {
+    "name": "C# 与 .NET",
+    "purpose": "托管项目离线构建",
+    "questions": [
+      "dotnet构建"
+    ],
+    "patterns": [
+      "*.cs",
+      "*.csproj",
+      "*.sln",
+      "*.slnx"
+    ],
+    "goal": "dotnet-integer-transform",
+    "input": "{\"numbers\":[0,3,-2],\"scale\":2,\"offset\":1}，后两项可选且默认如示例，1–64个绝对值不超过10000的整数",
+    "output": "固定程序逐项输出 x*scale+offset，顺序与长度一致",
+    "action": "dotnet 离线还原及构建后运行 DLL，核对离线 SDK 及首个差异",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "47": {
+    "name": "Xcode",
+    "purpose": "本方苹果平台资源和构建",
+    "questions": [
+      "苹果构建"
+    ],
+    "patterns": [
+      "project.pbxproj",
+      "*.xcodeproj"
+    ],
+    "goal": "xcode-integer-transform",
+    "input": "{\"numbers\":[0,3,-2],\"scale\":2,\"offset\":1}，后两项可选且默认如示例，1–64个绝对值不超过10000的整数",
+    "output": "Xcode 版本、SDK 和固定 C 程序逐项 x*scale+offset 结果齐全",
+    "action": "xcodebuild -version，xcrun --sdk macosx clang main.c -o app，核对选定 SDK 和输出",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "48": {
+    "name": "Android 构建工具",
+    "purpose": "自有安卓项目构建",
+    "questions": [
+      "安卓构建"
+    ],
+    "patterns": [
+      "androidmanifest.xml",
+      "build.gradle*"
+    ],
+    "goal": "android-label-roundtrip",
+    "input": "{\"text\":\"Demo\"}，1–48位英文字母或数字",
+    "output": "APK 包名和应用标签与样本相符",
+    "action": "aapt2 compile/link/dump badging，失败核对 android.jar 和资源名",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "49": {
+    "name": "Git",
+    "purpose": "本方仓库改动范围",
+    "questions": [
+      "版本差异"
+    ],
+    "patterns": [],
+    "goal": "inspect-local-changes",
+    "input": "自制 UTF-8 单行文本 1–4096 字节，可带末尾 LF",
+    "output": "索引与工作区差异各自对应原文与追加行",
+    "action": "隔离空库 git add 后追加固定行，核 status --short、diff 和 diff --cached。差异为空先查索引。",
+    "mode": "auto",
+    "suffixes": [
+      ".txt"
+    ]
+  },
+  "50": {
+    "name": "SQLite",
+    "purpose": "只读数据库副本的表和事务",
+    "questions": [
+      "本地数据库"
+    ],
+    "patterns": [
+      "*.sqlite",
+      "*.sqlite3",
+      "*.db"
+    ]
+  },
+  "51": {
+    "name": "PostgreSQL",
+    "purpose": "隔离 PostgreSQL 测试库",
+    "questions": [
+      "PostgreSQL事务"
+    ],
+    "patterns": [
+      "postgresql.conf",
+      "*.pgsql"
+    ],
+    "goal": "verify-database-restore",
+    "input": "pg_dump/pg_restore 退出码及两库 SQL 查询 JSON",
+    "output": "不同库，结构、逐行主键和序列一致",
+    "action": "pg_dump -Fc 后 pg_restore --single-transaction 到空测试库。用 json_agg 按 id 排序，差异查序列。",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "52": {
+    "name": "PocketBase",
+    "purpose": "自有本地集合数据",
+    "questions": [
+      "PocketBase集合"
+    ],
+    "patterns": [
+      "pb_schema.json",
+      "pb_migrations/*"
+    ],
+    "goal": "compare-record-detail",
+    "input": "PocketBase records 第 1 页与单条详情 JSON",
+    "output": "分页、集合及指定记录内容对应",
+    "action": "GET /api/collections/{name}/records?page=1&perPage=10，按实际 id 取详情。空页先核可见性。",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "53": {
+    "name": "Playwright",
+    "purpose": "网页交互回归与下载",
+    "questions": [
+      "网页操作",
+      "下载验证"
+    ],
+    "patterns": [
+      "*.html",
+      "*.htm"
+    ],
+    "goal": "verify-download-reload",
+    "input": "Playwright 操作前、操作后及重载的 innerText 和下载原文",
+    "output": "输入、页面、下载与重载一致",
+    "action": "getByRole 唯一控件 fill，等待 toHaveText，先监听 download 再点击。差异查刷新与下载顺序。",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "54": {
+    "name": "Chrome DevTools MCP",
+    "purpose": "核实网页加载和异常请求",
+    "questions": [
+      "请求异常",
+      "资源加载"
+    ],
+    "patterns": [
+      "*.html",
+      "*.htm"
+    ],
+    "goal": "check-page-snapshot",
+    "input": "同页两份 take_snapshot 文本及已授权 get_network_request 文本",
+    "output": "状态变化与指定请求编号、成功状态对应",
+    "action": "list_pages 后 select_page，比较快照与既有去敏记录。缺响应时保留未知。",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "55": {
+    "name": "cua-driver",
+    "purpose": "本方原生窗口状态",
+    "questions": [
+      "桌面控件"
+    ],
+    "patterns": [],
+    "goal": "verify-window-toggle",
+    "input": "同窗两次 get_window_state elements 导出的勾选状态",
+    "output": "未截断，同窗同名唯一复选框发生切换",
+    "action": "list_windows 取 pid/window_id，仅用当前 element_token 点击后读回。树截断时缩小范围。",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "56": {
+    "name": "pytest",
+    "purpose": "本方 Python 边界回归",
+    "questions": [
+      "Python回归"
+    ],
+    "patterns": [
+      "*.py",
+      "pytest.ini"
+    ],
+    "goal": "pytest-scalar-regression",
+    "input": "{\"cases\":[{\"id\":\"a\",\"expected\":1,\"actual\":1}]}，1–64组，值为短文本、整数、布尔或null",
+    "output": "JUnit 逐项通过且类型和值一致",
+    "action": "pytest -q --junitxml=report.xml，按用例 ID 定位差异",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "57": {
+    "name": "Vitest",
+    "purpose": "本方脚本单元测试",
+    "questions": [
+      "脚本回归"
+    ],
+    "patterns": [
+      "*.test.js",
+      "*.test.ts",
+      "*.spec.ts",
+      "vitest.config.*"
+    ],
+    "goal": "vitest-scalar-regression",
+    "input": "{\"cases\":[{\"id\":\"a\",\"expected\":1,\"actual\":1}]}，1–64组，值为短文本、整数、布尔或null",
+    "output": "JUnit 逐项通过且类型和值一致",
+    "action": "vitest run --globals --reporter=junit，按用例 ID 定位差异",
+    "mode": "auto",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "58": {
+    "name": "FFmpeg",
+    "purpose": "视频抽帧和重建",
+    "questions": [
+      "视频抽帧"
+    ],
+    "patterns": [
+      "*.mp4",
+      "*.mov",
+      "*.webm",
+      "*.mkv"
+    ],
+    "goal": "roundtrip-video",
+    "input": "自制 RGB8 PNG，宽高各 1–256，无透明度",
+    "output": "2 fps 两帧 FFV1，1 秒，RGB 与原图及反色图一致",
+    "action": "ffmpeg -framerate 2 编码 FFV1 bgr0 后解码 rgb24，异常先查帧号和颜色空间。",
+    "mode": "auto",
+    "suffixes": [
+      ".png"
+    ]
+  },
+  "59": {
+    "name": "ffprobe",
+    "purpose": "核对媒体流、帧数和时长",
+    "questions": [
+      "视频时长"
+    ],
+    "patterns": [
+      "*.mp4",
+      "*.mov",
+      "*.webm",
+      "*.mkv",
+      "*.wav",
+      "*.mp3"
+    ]
+  },
+  "60": {
+    "name": "VLC",
+    "purpose": "独立播放核验",
+    "questions": [
+      "播放验证"
+    ],
+    "patterns": [],
+    "goal": "check-video-export",
+    "input": "导出前后 ffprobe -show_streams -count_frames -of json 与两张关键帧 RGB PNG 各一组",
+    "output": "视频轨道、帧数、时长和两帧顺序一致",
+    "action": "自有视频由 vlc-export 导出，独立提取首尾帧。编码有损不作精确通过。",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "61": {
+    "name": "OpenCV",
+    "purpose": "定位截图和帧差",
+    "questions": [
+      "区域差异",
+      "动画帧"
+    ],
+    "patterns": [
+      "*.avi"
+    ]
+  },
+  "62": {
+    "name": "Pillow",
+    "purpose": "图像尺寸、颜色和差异框",
+    "questions": [
+      "图像尺寸",
+      "差异框"
+    ],
+    "patterns": [
+      "*.png",
+      "*.jpg",
+      "*.jpeg",
+      "*.webp"
+    ]
+  },
+  "63": {
+    "name": "Sharp",
+    "purpose": "前端图像处理输出",
+    "questions": [
+      "图片缩放"
+    ],
+    "patterns": [
+      "*.avif"
+    ],
+    "goal": "convert-lossless-webp",
+    "input": "自制 RGB8 PNG，宽高各 1–256，无透明度",
+    "output": "等宽 WebP 经 Sharp 与 Pillow 解码像素均一致",
+    "action": "sharp.resize({width}).webp({lossless:true,exact:true})，色差先查输入色彩配置。",
+    "mode": "auto",
+    "suffixes": [
+      ".png"
+    ]
+  },
+  "64": {
+    "name": "Poppler",
+    "purpose": "按页核实 PDF 文本和布局",
+    "questions": [
+      "文档版式"
+    ],
+    "patterns": [
+      "*.pdf"
+    ]
+  },
+  "65": {
+    "name": "PyMuPDF",
+    "purpose": "页面坐标、文字与渲染",
+    "questions": [
+      "文档渲染"
+    ],
+    "patterns": [
+      "*.pdf"
+    ]
+  },
+  "66": {
+    "name": "openpyxl",
+    "purpose": "工作表、公式与缓存",
+    "questions": [
+      "表格公式"
+    ],
+    "patterns": [
+      "*.xlsx",
+      "*.xlsm"
+    ]
+  },
+  "67": {
+    "name": "python-pptx",
+    "purpose": "演示文稿页与图表",
+    "questions": [
+      "幻灯片结构"
+    ],
+    "patterns": [
+      "*.pptx"
+    ]
+  },
+  "68": {
+    "name": "Excel",
+    "purpose": "原生表格复核",
+    "questions": [
+      "Excel重开"
+    ],
+    "patterns": [],
+    "goal": "verify-cell-bold",
+    "input": "保存前与重开后 XLSX base64，单表数字单元格",
+    "output": "工作表、坐标和值不变且加粗切换",
+    "action": "Excel 在副本指定单元格切换加粗、保存关闭重开。异常核工作表与样式。",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "69": {
+    "name": "PowerPoint",
+    "purpose": "原生幻灯片复核",
+    "questions": [
+      "PowerPoint重开"
+    ],
+    "patterns": [],
+    "goal": "verify-slide-insert",
+    "input": "插入前和重开后 PPTX base64、末页标题",
+    "output": "页数增加一且前页文字不变，新末页有标题占位符",
+    "action": "PowerPoint 用标题布局末尾插页，保存关闭重开。异常核顺序和布局。",
+    "mode": "native",
+    "suffixes": [
+      ".json"
+    ]
+  },
+  "70": {
+    "name": "7-Zip",
+    "purpose": "归档目录和完整性",
+    "questions": [
+      "压缩包测试"
+    ],
+    "patterns": [
+      "*.7z",
+      "*.zip",
+      "*.tar",
+      "*.gz"
+    ],
+    "goal": "verify-archive",
+    "input": "自制 UTF-8 单行文本 1–4096 字节，可带末尾 LF",
+    "output": "单成员 sample.txt 解包与原文逐字节一致",
+    "action": "7zz a 自建新包，再 l -slt、t、x 到空目录，失败核成员与校验结果。",
+    "mode": "auto",
+    "suffixes": [
+      ".txt"
+    ]
+  }
+}

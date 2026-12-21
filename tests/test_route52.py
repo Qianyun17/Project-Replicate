@@ -29,6 +29,7 @@ class Advice(unittest.TestCase):
         text = stream.getvalue()
         tag = out['失败登记核对']['记录'][0]['标记']
         self.assertIn(tag, text.splitlines())
+        self.assertIn("执行层失败即回报", text)
         self.assertLess(text.index('history'), text.index('修复'))
         self.assertNotIn('private-value', text)
         self.script(4, "print({'F001':'70'})")
@@ -36,6 +37,7 @@ class Advice(unittest.TestCase):
         with contextlib.redirect_stderr(clean):
             self.assertTrue(rae.advance(self.p, 'run', '改正换算倍率并复验')[1])
         self.assertNotIn('RAE失败记录', clean.getvalue())
+        self.assertNotIn('重新分派', clean.getvalue())
 
     def test_timeout_and_broken_chain(self):
         self.ready()

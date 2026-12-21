@@ -1,5 +1,6 @@
 import copy
 import json
+import os
 import unittest
 from pathlib import Path
 import test_verified as base
@@ -99,13 +100,20 @@ class Receive(unittest.TestCase):
         p.write_bytes(data)
         self.file('execution','A').write_bytes(data)
         self.assertRaises(ValueError,self.collect)
-        self.file('execution','A').unlink()
-        p.unlink()
+
+    def test_linked_receipt(self):
+        p = self.file('execution', 'B')
+        # Keep the exact expected bytes in the fixture's allowed input directory.
+        target = p.rename(p.parent / 'Z' / p.name)
         try:
-            p.symlink_to(self.file('execution','Z'))
+            p.symlink_to(target)
         except OSError as e:
-            self.skipTest(str(e))
-        self.assertRaises(ValueError,self.collect)
+            if os.name == 'nt' and getattr(e, 'winerror', None) == 1314:
+                self.skipTest('native symlinks unavailable')
+            raise
+        with self.assertRaisesRegex(ValueError, '回件目录或原件类型异常'):
+            self.collect()
+        self.assertEqual(len(self.events), 3)
 
     def test_changed(self):
         def replace():
