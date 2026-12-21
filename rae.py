@@ -653,6 +653,9 @@ def checks(p, f, n, prior, repair):
         write(p / v.history(n), runs + [record])
         print(reason, file=sys.stderr)
         return False
+    if n == 4:
+        from probe_guard import check_probe
+        check_probe(s.raw(f[path]))
     wanted = v.expected(f, n)
     control = "不适用"
     if entry7:
