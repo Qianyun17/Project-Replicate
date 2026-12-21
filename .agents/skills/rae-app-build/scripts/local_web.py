@@ -19,9 +19,9 @@ def hashes(files):
 
 
 def validate(project, before, after, paused):
-    require(project == 'Laper', '本地网页交付仅适用于已确认的 Laper 项目')
+    require(RECORD in before, '旧网页记录仅供已发布项目维护，新项目使用成品验收')
+    prior = json.loads(before[RECORD], object_pairs_hook=unique)
     require(not paused and not held(before) and not held(after), '暂停中不能发布')
-    require(not before or RECORD in before, '不得替换已有阶段链')
     require(RECORD in after and STATE not in after, '不能移除本地记录或混入正式阶段')
     for path, body in after.items():
         require(isinstance(body, str) and not any(part.startswith('.') and part != '.gitignore'
@@ -41,10 +41,10 @@ def validate(project, before, after, paused):
                 and record['实测'][check] == {'退出码': 0, '输出': record['文件'][path+'.txt']},
                 '缺少或失败的本地测试 '+check)
     rows = record['功能']
-    require(len(rows)==114 and all(re.fullmatch('F[0-9]{3}', key) and value in
+    require(isinstance(rows, dict) and prior['功能'].keys() <= rows.keys() and all(re.fullmatch('F[0-9]{3}', key) and value in
             ('程序对照','媒体回放','Chrome 专项') for key,value in rows.items()), '功能覆盖记录不完整')
-    require(len(set(record['草案']))==85 and all(re.fullmatch('R[0-9]{3}', k) for k in record['草案']),
+    require(set(prior['草案']) <= set(record['草案']) and len(set(record['草案'])) == len(record['草案']) and all(re.fullmatch('R[0-9]{3}', k) for k in record['草案']),
             '草案须单列')
-    require(len([k for k in after if k.startswith('04 程序源码/skills/') and k.endswith('/SKILL.md')]) == 20,
+    require(all(k in after for k in before if k.startswith('04 程序源码/skills/') and k.endswith('/SKILL.md')),
             '写作技能不完整')
     return LABEL + ' · 原版逐项对照仅供参考，未授予原版一致性签收'

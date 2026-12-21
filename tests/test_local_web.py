@@ -25,21 +25,21 @@ class LocalWeb(unittest.TestCase):
         self.files[web.RECORD]=json.dumps(self.record)
 
     def test_distinct(self):
-        self.assertIn(web.LABEL,web.validate('Laper',{},self.files,False))
-        for name,before,paused in [('Other',{},False),('Laper',{},True),('Laper',{web.STATE:'{}'},False)]:
+        self.assertIn(web.LABEL,web.validate('Legacy',self.files,self.files,False))
+        for name,before,paused in [('Other',{},False),('Legacy',self.files,True),('Legacy',{web.STATE:'{}'},False)]:
             with self.assertRaises(ValueError):
                 web.validate(name,before,self.files,paused)
 
     def test_changes(self):
         for patch in [{'start.py':'changed'},{'.env':'private'},{web.STATE:'{}'}]:
             with self.assertRaises(ValueError):
-                web.validate('Laper',{},dict(self.files,**patch),False)
+                web.validate('Legacy',self.files,dict(self.files,**patch),False)
         for key in ('功能','草案'):
             with self.assertRaises(ValueError):
-                web.validate('Laper',{},dict(self.files,**{web.RECORD:json.dumps({**self.record,key:[]})}),False)
+                web.validate('Legacy',self.files,dict(self.files,**{web.RECORD:json.dumps({**self.record,key:[]})}),False)
 
     def test_failed(self):
         self.record['实测']['检查网页']['退出码']=1
         self.files[web.RECORD]=json.dumps(self.record)
         with self.assertRaises(ValueError):
-            web.validate('Laper',{},self.files,False)
+            web.validate('Legacy',self.files,self.files,False)

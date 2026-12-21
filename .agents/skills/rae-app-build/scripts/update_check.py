@@ -124,7 +124,7 @@ def check(rae, phase, number):
         problems = []
         if not head or env["来源"] == "待核":
             problems.append("来源或提交不明")
-        if branch != ("" if phase == "trial" else "portable"):
+        if branch != ("" if phase == "trial" else "main"):
             problems.append("分支不符")
         if paused:
             problems.append("存在暂停项目")
@@ -155,7 +155,7 @@ def check(rae, phase, number):
             if phase == "ready":
                 if read(folder / "receipt.json") != raw:
                     problems.append("初检后自检回执变化")
-                target = git("rev-parse", "--verify", "refs/remotes/origin/portable^{commit}")
+                target = git("rev-parse", "--verify", "refs/remotes/origin/main^{commit}")
                 result["目标"] = target
                 if target == head or git("merge-base", head, target) != head:
                     problems.append("无可快进更新或已分叉")

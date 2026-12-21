@@ -22,7 +22,7 @@ class Stage(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(tmp.name)
-        git("init","--bare","--initial-branch=projects/development","remote")
+        git("init","--bare","--initial-branch=main","remote")
         git("clone","remote","work")
         os.chdir("work")
         git("config","user.name","Local Test")

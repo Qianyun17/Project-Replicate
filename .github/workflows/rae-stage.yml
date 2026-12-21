@@ -1,7 +1,7 @@
 name: RAE stage policy
 on:
   pull_request:
-    branches: [main, projects/development]
+    branches: [main]
     types: [opened, reopened, synchronize, ready_for_review, edited]
 permissions:
   contents: read
@@ -19,8 +19,8 @@ jobs:
         run: |
           set -euo pipefail
           git init -q
-          git fetch --no-tags --depth=2 "https://github.com/$GITHUB_REPOSITORY.git" "refs/pull/$PR_NUMBER/merge"
+          git fetch --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "refs/pull/$PR_NUMBER/merge"
           test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse FETCH_HEAD^1)" = "$BASE_SHA"
-          git archive "$BASE_SHA" .agents/skills/rae-app-build/scripts | tar -x
+          git archive "$BASE_SHA" issue_workflow.py .agents/skills/rae-app-build/scripts | tar -x
           python3 -B .agents/skills/rae-app-build/scripts/check_pr.py "$BASE_SHA" "$GITHUB_SHA"
