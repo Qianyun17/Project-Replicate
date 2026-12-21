@@ -101,3 +101,93 @@ def execute(files, key, binding):
     trial = dict(binding=binding, basis=info, history=s.digest(files.get(v.history(5))), runs=results)
     validate(files, key, trial, binding)
     return trial
+
+
+def _local_routes(files, features, records):
+    """Route by declared files only. The actual trial still has to run."""
+    import coordination
+    import rae
+
+    task = v.target(files)
+    if len(records) >= 5 or v.kind(files) != '命令行' or task.get('恢复核验') != 3:
+        return dict.fromkeys(features, '整批')
+    design = v.read(files, v.card(3))['方案']
+    paths = {k: independent.implementation_paths(task, design[k], k) for k in features}
+    shared = rae.entry_references(task, design)
+    graph = coordination.dependencies({k: {'依赖': row.get('依赖', '无')} for k, row in features.items()})
+    route = {}
+    for key, fileset in paths.items():
+        if key in shared:
+            route[key] = '整批'
+            continue
+        pending = set(graph[key])
+        seen = set()
+        while pending:
+            dep = pending.pop()
+            seen.add(dep)
+            pending.update(set(graph[dep]) - seen)
+        if (any(not files.get(p, '').strip() for p in fileset)
+                or any(not set(paths[d]).issubset(fileset) for d in seen)):
+            route[key] = '待依赖'
+        else:
+            route[key] = '可独立预检'
+
+    # Check common stage prerequisites once, even for a large design.
+    try:
+        prior = records[-1]['摘要']
+        v.material(files, 5, prior)
+        if v.history(5) in files:
+            runs = v.read(files, v.history(5))
+            last = runs[-1]
+            s.require(v.consecutive_failures(files, 5, prior, runs) > 0
+                      and last['执行依据'] == rae.execution_basis(files, 5, {}, rae.run_sources(files))
+                      and last['样本锁'] == v.sample_lock(files, 5)
+                      and last['退出码'] == 0 and last['撤除成品'] == '不能通过',
+                      '第五失败依据待核')
+            got, expected = last['实得'], v.expected(files, 5)
+            s.require(got.keys() == expected.keys(), '第五实得不全')
+            different = {k for k in expected if got[k] != expected[k]}
+            s.require(different, '未定位到逐项差异')
+            route.update(dict.fromkeys(different, '失败退修'))
+    except (ValueError, KeyError, TypeError, AttributeError, IndexError):
+        return {k: '待核' if r == '可独立预检' else r for k, r in route.items()}
+    return route
+
+
+def routes(files, report):
+    """Project the current handoff. Never infer dispatch from a lock or a missing journal."""
+    import intake
+
+    if (report.get('有效阶段', 0) < 4 or report.get('停撤待核') or s.held(files)
+            or intake.withdrawal(files) or v.target(files).get('实现位置核验') != 1):
+        return {}
+    try:
+        records = v.validate(files)
+        features = v.read(files, v.card(2))['功能']
+        rows = report['逐项独审']
+        s.require(len(records) == report['有效阶段'] and features.keys() == rows.keys(), '快照待核')
+        local = _local_routes(files, features, records)
+        known = report['独核记录状态'] in ('未登记', '本轮已读取')
+        items = {}
+        for key, row in rows.items():
+            actions = {}
+            for case in independent.CASES:
+                if not known:
+                    status = '待核'
+                elif case in row['待复核']:
+                    status = '待复核'
+                elif case in row['在办']:
+                    status = '在办，已锁待核发送'
+                elif case in row['当前']:
+                    status = '已验' if row['当前'][case]['判定'] == '实测' else '已核不适用范围'
+                else:
+                    status = '未登记'
+                actions[case] = status
+            items[key] = dict(本地=local[key], 独核=actions)
+        return dict(逐项=items,
+                    接续='先核授权、停撤、原委托与在办。待核查第五入口、驱动及末轮依据，失败沿原号退修。'
+                         '整批沿原阶段推进。可独立预检仅指可审驱动后 run --feature，未过第五须受托复核当前预检。'
+                         '受托主控用 controller.run 的 status 查原账及原生派收，冲突、未明或在办不重派。'
+                         '仅核准缺项按原流程 prepare。已验限本动作，不代替全量回归。')
+    except (ValueError, KeyError, TypeError, AttributeError, IndexError):
+        return dict(待核='先核当前阶段、功能依赖与保管链，不据此派单。')

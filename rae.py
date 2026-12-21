@@ -24,6 +24,7 @@ import verified as v
 import audit
 import intake
 import continuity
+import reuse
 from intake import SHIPPED, unchanged_example, resume_project
 import preflight
 from cycle import save
@@ -616,7 +617,7 @@ def execution_basis(files, n, dependencies, source):
                      v.environment(files, n).get("原生记录摘要")])
 
 
-def checks(p, f, n, prior, repair):
+def checks(p, f, n, prior, repair, *, record_failure=False):
     stamp = v.material(f, n, prior)
     path = v.SCRIPTS[n]
     runs = v.read(f, v.history(n)) if v.history(n) in f else []
@@ -767,8 +768,17 @@ def checks(p, f, n, prior, repair):
         if intake.withdrawal(f):
             print(intake.CHECK, file=sys.stderr)
             return False
-        print("先用 issue_workflow.py list --project 查本项目，history 核原号。相符复用，新问题才 add；"
-              "未结进展附证 update。有标记时单独一行写入详情或说明，写后 history 回查。", file=sys.stderr)
+        if record_failure:
+            import issue_actions
+            try:
+                notice = issue_actions.after_run(ROOT, p.name, n, runs, record)
+            except Exception:
+                # The run receipt is already durable. A lost acknowledgement must not cause a retry.
+                notice = "本机问题登记待核，先查历史和索引，不重复写入。"
+            if notice:
+                print(notice, file=sys.stderr)
+        print("先用 issue_workflow.py list --project 查本项目，history 核原号。相符复用，未结进展附证 update。"
+              "确实漏记时按失败标记补录，写后 history 回查。", file=sys.stderr)
         print(intake.RETURN_FAILURE, file=sys.stderr)
         print(f"修复 {path} 或实现后必须单独 run --fix 全量复测，其他命令成功不能替代。", file=sys.stderr)
         print(control, file=sys.stderr)
@@ -970,7 +980,37 @@ def trial_choices(files, references):
     return choices
 
 
-def advance(p, action, fix="", *, custody=None, status_files=None):
+def action_report(p, files, out, custody):
+    """Enrich the same snapshot after stop handling. Never write or delegate here."""
+    import feature_trial
+    import issue_actions
+
+    report = intake.handoff(Path.cwd(), p.name, files, out, custody)
+    if report.get("停撤待核"):
+        return report
+    if routes := feature_trial.routes(files, report):
+        report["逐项接续"] = routes
+    if custody is None:
+        report["经验参考"] = reuse.advice(ROOT, files, report["有效阶段"])
+    check = report.get("失败登记核对", {})
+    if check.get("记录"):
+        view = issue_actions.preview(Path.cwd(), p.name, files)
+        if view.get("待核"):
+            check["登记办理"] = "安装、原件或问题历史待核，先查原号"
+        else:
+            report["失败登记核对"] = check = view
+            check["登记办理"] = "主控先核同单历史和实际差异，退出查询后按标记和现场摘要调用 issue_actions.record，回查原号及修订。"
+    stage = report["有效阶段"] + 1
+    if stage in v.SCRIPTS and "上次检查" in report:
+        rows = [item for item in check.get("记录", []) if item["阶段"] == stage]
+        if rows and rows[-1]["轮次"] == len(display_runs(files, stage) or []):
+            item = rows[-1]
+            report["失败交回"] = dict(阶段=stage, 轮次=item["轮次"], 记录=v.history(stage),
+                                  标记=item["标记"], 下一步="执行者附实得、缺口及备选交原中控。先核登记，再由中控审核、调整方法和分派。未明不重派，其他独立事项继续。")
+    return report
+
+
+def advance(p, action, fix="", *, custody=None, status_files=None, record_failure=False):
     s.require(status_files is None or action == "status", "仅查回可用已核实快照")
     f = s.snapshot(p) if status_files is None else status_files
     s.require(not s.held(f), "暂停，保留现场")
@@ -1019,7 +1059,7 @@ def advance(p, action, fix="", *, custody=None, status_files=None):
             records, reason = v.judge(f)
     if action == "run":
         s.require(n in v.SCRIPTS, "当前无需执行，先用 next")
-        ok = checks(p, f, n, records[-1]["摘要"], fix)
+        ok = checks(p, f, n, records[-1]["摘要"], fix, record_failure=record_failure)
         f = s.snapshot(p)
         records, reason = v.judge(f)
     if action != "status":
@@ -1139,7 +1179,7 @@ def advance(p, action, fix="", *, custody=None, status_files=None):
                 out = {**out, "任务对照": task_view(f, n)}
         except (ValueError, KeyError, TypeError, AttributeError):
             pass  # Preserve the existing draft error.
-    return intake.handoff(Path.cwd(), p.name, f, out, custody), ok
+    return action_report(p, f, out, custody), ok
 
 
 def task_view(files, n):
@@ -1549,7 +1589,7 @@ def main(*, read_custody=None, read_release=None):
                     report["首行被其他项列用"] = refs
                     if len(records) < 5 and (choices := trial_choices(files, refs)):
                         report["分项预检规划"] = choices
-                report["经验参考"] = continuity.advice(ROOT)
+                report["经验参考"] = reuse.advice(ROOT, files, 2)
             print(dump(report).decode())
             return
         if a.action == "begin":
@@ -1561,7 +1601,7 @@ def main(*, read_custody=None, read_release=None):
             out, ok = handoff_snapshot(p, a.expect_handoff)
             s.require(resume_project(a.name, published_read=release_read) == p, "定位已变，请重新核对本单")
         elif read_custody is None:
-            out, ok = advance(p, a.action, a.fix)
+            out, ok = advance(p, a.action, a.fix, record_failure=a.action == "run")
         else:
             method = release()
             out, ok = reviewed_status(p, method, read_custody)
@@ -1610,7 +1650,7 @@ def main(*, read_custody=None, read_release=None):
                 ok = False
         entering_design = a.action == "next" and out.get("有效阶段") == 2
         if not out.get("停撤待核") and (a.action in ("begin", "status") or entering_design):
-            out = {"经验参考": continuity.advice(ROOT), **out}
+            out = {"经验参考": out.pop("经验参考") if "经验参考" in out else continuity.advice(ROOT), **out}
         if "依赖反查" in out:
             out = {"依赖反查": out["依赖反查"], **out}
     print(dump(out).decode())

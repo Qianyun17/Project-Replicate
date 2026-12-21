@@ -100,26 +100,33 @@ def _read(data,tool):
             _check(im.width*im.height<=10000000 and getattr(im,'n_frames',1)==1,'image size')
             yield [im.size,_hash(im.convert('RGBA').tobytes())]
 
-def compare(left,right):
-    """Compare two distinct, small, caller-reviewed exports. Never evaluates formulas."""
-    a,b=Path(left),Path(right)
-    ext=a.suffix.lower()
-    _check(ext==b.suffix.lower() and not a.samefile(b),'need distinct files with same format')
-    tool={'.xlsx':66,'.pptx':67,'.pdf':65,'.png':62,'.jpg':62,'.jpeg':62,'.webp':62}[ext]
+def _export_tool(ext):
+    return {'.xlsx':66,'.pptx':67,'.pdf':65,'.png':62,'.jpg':62,'.jpeg':62,'.webp':62}[ext]
+
+
+def _compare_bytes(tool, blobs):
     scope={66:'sheet names, cell types, formats, values, formulas and existing caches; no recalculation',
            67:'text, geometry, first plot categories and chart series; no master or appearance',
            65:'page size and 72 dpi rendering only',62:'single-frame decoded RGBA'}[tool]
     pins=[]
     units=[]
-    for p in (a,b):
-        data=_file(p)
+    for data in blobs:
         pins.append(_hash(data))
         units.append([_hash(json.dumps(row,default=str,allow_nan=False).encode()) for row in _read(data,tool)])
-    _check(all(units) and pins==[_hash(_file(x)) for x in (a,b)],'empty or changing export')
+    _check(all(units),'empty export')
     x,y=units
     differences=[n+1 for n in range(max(len(x),len(y))) if x[n:n+1]!=y[n:n+1]]
     return dict(tool=tool,inputs=pins,scope=scope,match=not differences,different_units=differences,
                 status='compared',adoption_verified=False)
+
+def compare(left,right):
+    """Compare two distinct, small, caller-reviewed exports. Never evaluates formulas."""
+    a,b=Path(left),Path(right)
+    ext=a.suffix.lower()
+    _check(ext==b.suffix.lower() and not a.samefile(b),'need distinct files with same format')
+    report=_compare_bytes(_export_tool(ext), (_file(a),_file(b)))
+    _check(report['inputs']==[_hash(_file(x)) for x in (a,b)],'changing export')
+    return report
 
 def audit(left,right,record):
     current=compare(left,right)
