@@ -134,3 +134,104 @@ def run(rae, action, *, trusted_read):
         require(s.digest(journal.read()) == s.digest(expected), '原账回读不符，先核原委托')
         check()
         return dict(identity=pins,head=s.digest(expected),**result)
+
+
+def sample_digest(actual):
+    """Host-normalized (ordered argv, exact stdin bytes, framed files/start state bytes)."""
+    if type(actual) is tuple and len(actual) == 3:
+        argv, stdin, extra = actual
+        if (type(argv) is list and all(type(a) is str for a in argv)
+                and type(stdin) is bytes and type(extra) is bytes):
+            return s.digest([argv, stdin.hex(), extra.hex()])
+    return None
+
+
+def sample_origins(plans, features, *, binding, head, frozen, current, proposals,
+                   history, covered, as_of, decode):
+    """Optional custody-only comparison before prepare. Never a grant or a lock.
+
+    Independently check native authorship, time, scope, exposure and ability to
+    influence code. Supply verified rows only. Pin frozen/current with the same
+    digest of binding, second card and implementation/dependency snapshot.
+    history = [(record_id, use, actual)] across this job, including card inputs,
+    withdrawn locks and fixes. covered means the declared corpus was supplied.
+    decode(feature, plan_input) returns sample_digest's tuple or None if unknown.
+    argv_group is the existing pure-argv, empty-stdin case.
+    proposals = [dict(id=lock_id, row=group_id_or_empty, question=proposal_id,
+    actor=native_id, final=terminal_sha256, point=observation, time=unix_ns,
+    origin='独审' or '预留', input=sample_digest(actual))]. Use only a terminal
+    containing this question, point and input or digest. Leave uncertain roles
+    unresolved. Retain report privately, recheck pins before and after locking.
+    """
+    import argv_edges
+    import re
+
+    def sha(value):
+        return type(value) is str and re.fullmatch('[0-9a-f]{64}', value) is not None
+
+    def label(value):
+        return type(value) is str and bool(value.strip())
+
+    known = [(ref, use, actual, sample_digest(actual)) for ref, use, actual in history]
+    unknown = [ref for ref, use, _, key in known if not key or not label(ref)
+               or use not in ('开发', '退修', '回归', '曝光', '保管')]
+    version = '待核'
+    if sha(frozen) and sha(current):
+        version = '对应' if frozen == current else '变化'
+    def conflicts(source):
+        return any(p.get('final') == source['final'] and p.get('question') == source['question']
+                   and any(p.get(k) != source.get(k) for k in ('input', 'point', 'actor'))
+                   for p in proposals)
+
+    ids = [p['id'] for p in plans]
+    rows = []
+    for plan in plans:
+        if plan['case'] != '新样本':
+            continue
+        feature = plan['feature']
+        if 'argv_group' in plan:
+            matrix = argv_edges.cases(features[feature]['样本'], **plan['argv_group']['spec'])
+            inputs = [(item['id'], (item['argv'], b'', b'')) for item in matrix]
+        else:
+            try:
+                actual = decode(feature, plan['input'])
+            except (ValueError, TypeError, LookupError):
+                actual = None
+            inputs = [('', actual)]
+        for row, actual in inputs:
+            key = sample_digest(actual)
+            refs = [p for p in proposals if p.get('id') == plan['id'] and p.get('row') == row]
+            source = refs[0] if len(refs) == 1 else {}
+            origin = '来源冲突' if len(refs) > 1 else '来源未证'
+            if ids.count(plan['id']) != 1:
+                origin = '锁号冲突'
+            elif sha(source.get('final')) and label(source.get('question')) and conflicts(source):
+                origin = '同题来源冲突'
+            elif key and sha(source.get('input')) and source['input'] != key:
+                origin = '提案输入冲突'
+            elif (key and source.get('input') == key and sha(source.get('final'))
+                  and all(label(source.get(k)) for k in ('actor', 'question', 'point'))
+                  and type(as_of) is int and type(source.get('time')) is int and 0 < source['time'] <= as_of
+                  and source.get('origin') in ('独审', '预留')):
+                origin = source['origin'] + '材料对应'
+            hits = [(ref, use) for ref, use, _, other in known if key and key == other]
+            same_args = [ref for ref, _, value, other in known
+                         if key and other and key != other and value[0] == actual[0]]
+            if any(use in ('开发', '退修', '回归', '曝光') for _, use in hits):
+                result = '只算回归'
+            elif (not key or origin not in ('独审材料对应', '预留材料对应') or version != '对应'
+                  or unknown or covered is not True or not sha(head) or not binding):
+                result = '待核'
+            else:
+                result = '仅保管交集' if hits else '列明范围未命中'
+            rows.append(dict(id=plan['id'], row=row, feature=feature, input_sha=key,
+                             来源=origin, 依据=[s.digest(p) for p in refs], 命中=hits,
+                             仅同参=same_args, 对照=result))
+    for item in rows:
+        item['同批交集'] = [[r['id'], r['row']] for r in rows if r is not item
+                         and item['input_sha'] and r['input_sha'] == item['input_sha']]
+    converted = [[r['id'], r['row'], r['input_sha']] for r in rows]
+    return dict(版本=version, 覆盖齐备=covered is True and not unknown, 不可比=unknown,
+                依据=s.digest([binding, head, frozen, current, features, plans, converted, proposals,
+                           [(r, u, k) for r, u, _, k in known], covered, as_of]),
+                逐题=rows, 限制='仅核传入材料，未命中不证明未见，不认证身份、不授权或签收')
