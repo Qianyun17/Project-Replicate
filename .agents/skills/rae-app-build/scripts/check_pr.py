@@ -36,7 +36,12 @@ def check(base,head):
         import verified, stage
         if not verified.is_current(new) and old.get(stage.STATE)!=new.get(stage.STATE):
             require(len(stage.progress(new))<len(stage.progress(old)),'新验收必须采用 6.0 证据')
-        print(project, "已核对阶段", transition(old,new,stage.paused(project.name,holds)))
+        import local_web
+        paused = stage.paused(project.name, holds)
+        if local_web.RECORD in old or local_web.RECORD in new:
+            print(project, local_web.validate(project.name, old, new, paused))
+        else:
+            print(project, "已核对阶段", transition(old, new, paused))
     print("Checked projects:",len(projects))
 
 
