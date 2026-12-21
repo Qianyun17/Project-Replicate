@@ -1122,7 +1122,61 @@ def advance(p, action, fix="", *, custody=None, status_files=None):
     if n == 3:
         ans["模板复核"] = TEMPLATE_DESIGN
     out = guide(f, records, ans, p.name, advancing=action in ("run", "next"))
+    if (action == "status" and custody is None and n in (1, 2) and v.target(f).get("逐操作")
+            and v.target(f).get("恢复核验") == 3 and "操作追溯" in out):
+        try:
+            if v.kind(f) == "命令行":
+                out = {**out, "任务对照": task_view(f, n)}
+        except (ValueError, KeyError, TypeError, AttributeError):
+            pass  # Preserve the existing draft error.
     return intake.handoff(Path.cwd(), p.name, f, out, custody), ok
+
+
+def task_view(files, n):
+    """Local draft evidence only. Never infer completeness from aligned cards."""
+    def field(row, key, path):
+        value = row.get(key)
+        if not isinstance(value, str) or not value.strip():
+            return f"未填写或格式待核，见 {path}/{key}"
+        return value if len(value) <= 160 else f"请读全文 {path}/{key}"
+
+    target = v.target(files)
+    one = v.read(files, v.card(1))
+    entries = one.get("入口")
+    source = field(target, "请求", "目标.json")
+    view = {"登记请求": source if target.get("请求性质") == "显式摘要" else "核本轮原委托，见目标.json/请求性质"}
+    if one.get("任务") != target.get("请求") or target.get("请求性质") != "显式摘要":
+        view["首卡任务"] = field(one, "任务", "1.json")
+    if not isinstance(entries, dict) or not entries:
+        return dict(view, 入口="待核 1.json/入口")
+    rows = view["入口"] = {}
+    for key, entry in entries.items():
+        if len(rows) >= 12 or len(key) > 32 or not isinstance(entry, dict):
+            view["其余待核"] = "逐项读全 1.json/入口"
+            break
+        rows[key] = {k: field(entry, k, "1.json/入口/" + key) for k in ("行为", "预期")}
+    if n == 1:
+        return view
+    try:
+        two = v.read(files, v.card(2))
+        view["独立查漏"] = field(two, "独立查漏", "2.json")
+        features, excluded, checked = two["功能"], two["排除"], two["复查入口"]
+        if not (isinstance(features, dict) and isinstance(excluded, dict) and isinstance(checked, list)):
+            raise ValueError
+        if len(features) > 24 or any(len(k) > 32 for k in features):
+            view["对应待核"] = "读全 2.json/功能、排除、复查入口"
+            return view
+        for key, row in rows.items():
+            row["功能引用"] = [k for k, item in features.items() if item.get("入口") == key]
+            if key in excluded:
+                row["排除依据"] = field(excluded[key], "依据", "2.json/排除/" + key)
+        if any(item.get("入口") not in entries for item in features.values()) or excluded.keys() - entries.keys():
+            view["对应待核"] = "对照 2.json/功能、排除 与 1.json/入口"
+        if set(checked) != set(entries) or len(checked) != len(entries):
+            view["复查差异"] = "对照 2.json/复查入口 与 1.json/入口"
+    except (ValueError, KeyError, TypeError, AttributeError):
+        view["对应待核"] = "核 2.json/独立查漏、功能、排除、复查入口"
+    return view
 
 
 def guide(f, records, ans, name, *, advancing=False):
@@ -1209,7 +1263,15 @@ def guide(f, records, ans, name, *, advancing=False):
                 raise
             form = None
         if n == 1 and "操作追溯" in details and v.target(f).get("恢复核验") == 3 and form in ("未核定", "命令行", ""):
+            ans["操作"] = "若为命令行，成稿先用 status 核任务对照。补齐当前卡后执行 next。"
             details["操作追溯"] += "若为命令行，按用户一次提交划界，复合输入原样保留整段，另列可分离的准备和另次重开。"
+        if n in (1, 2) and form == "命令行" and v.target(f).get("恢复核验") == 3 and "操作追溯" in details:
+            details["操作追溯"] += ("首卡主控、二卡原独审先从本轮委托和原版反查起点、操作与独立结果，再对照登记。"
+                                  "已有状态下可独立提交的查看与改动分别列，重开样本不能替代；仅准备、探针或不可分的批内步骤不拆。"
+                                  "任务对照只作资料，登记相符不证明齐全。")
+            if n == 2:
+                ans["操作"] = "成稿先用 status 查任务对照，变动只补核差异。" + ans["操作"]
+                ans["查漏要求"] = "深拆依据逐项写可追溯来源，按帮助和下游结果独立倒查，逐功能填写结果、依据、入口。漏项保留原锁交主控纠偏，受限写恢复条件。"
         if form == "网页":
             import blind
             details["触发核对"] = details.get("触发核对", "") + blind.WEB_TRACE
