@@ -202,7 +202,52 @@ def classify(root, issue, revision, category, note, files):
     return row
 
 
-def record(root, project, title, detail, files, category=None, candidate_confirmation=False):
+def freeze_evidence(root, db, row):
+    """Keep explicitly selected, sanitized proof in the same local transaction."""
+    if not row['evidence']:
+        raise ValueError('留存须指定已脱敏的证据文件')
+    db.execute('CREATE TABLE IF NOT EXISTS frozen_evidence (digest TEXT PRIMARY KEY, body BLOB NOT NULL)')
+    for name, digest in row['evidence'].items():
+        path = root / name
+        if (path.resolve() != path or path.stat().st_nlink != 1
+                or path.is_relative_to(root / '.local/issue-workflow')
+                or path.is_relative_to(root / '05 问题与改进/.local')):
+            raise ValueError('请另存脱敏原件，不留存链接、问题库或索引')
+        body = path.read_bytes()
+        if hashlib.sha256(body).hexdigest() != digest:
+            raise ValueError('留存时原件已变')
+        db.execute('INSERT OR IGNORE INTO frozen_evidence VALUES (?,?)', (digest, body))
+        if frozen_bytes(db, digest) != body:
+            raise ValueError('留存原件不符')
+    row['frozen_revision'] = row['revision']
+
+
+def frozen_bytes(db, digest):
+    found = db.execute('SELECT body FROM frozen_evidence WHERE digest=?', (digest,)).fetchone()
+    if not found or hashlib.sha256(found[0]).hexdigest() != digest:
+        raise ValueError('留存原件缺失或已变')
+    return found[0]
+
+
+def check_history(root, db, row):
+    result = {}
+    for name, digest in row['evidence'].items():
+        try:
+            current = evidence(root, [name]) == {name: digest}
+        except (OSError, ValueError):
+            current = False
+        saved = '未留存'
+        if row.get('frozen_revision') == row['revision']:
+            try:
+                frozen_bytes(db, digest)
+                saved = '相符'
+            except (ValueError, sqlite3.Error, TypeError):
+                saved = '缺失或不符'
+        result[name] = dict(当前相符=current, 本修订留存=saved)
+    return result
+
+
+def record(root, project, title, detail, files, category=None, candidate_confirmation=False, *, freeze=False):
     if not all(x.strip() for x in (project, title, detail)):
         raise ValueError('项目、问题、影响与关闭条件不得为空')
     if category is None:
@@ -214,11 +259,16 @@ def record(root, project, title, detail, files, category=None, candidate_confirm
                category=category, candidate_confirmation=bool(candidate_confirmation))
     with connect(root) as db:
         db.execute('BEGIN IMMEDIATE')
+        row.pop('frozen_revision', None)
+        if freeze:
+            freeze_evidence(root, db, row)
         append_event(root, db, row)
     return row
 
 
-def transition(root, issue, revision, state, note, files, *, candidate_confirmation=False):
+def transition(root, issue, revision, state, note, files, *, candidate_confirmation=False, freeze=False):
+    if freeze and state == 'closed':
+        raise ValueError('关闭沿用复验证据，请在复验时留存')
     if state not in ('open', 'fixed', 'verified', 'closed') or not note.strip():
         raise ValueError('需要有效状态和处理/复验说明')
     with connect(root) as db:
@@ -250,6 +300,9 @@ def transition(root, issue, revision, state, note, files, *, candidate_confirmat
         row.pop('progress_from', None)
         if progress:
             row['progress_from'] = revision
+        row.pop('frozen_revision', None)
+        if freeze:
+            freeze_evidence(root, db, row)
         append_event(root, db, row)
     return row
 
@@ -463,8 +516,10 @@ def main():
     sub.add_parser('setup')
     s = sub.add_parser('list'); s.add_argument('--project')
     s = sub.add_parser('add'); s.add_argument('--project', required=True); s.add_argument('--title', required=True); s.add_argument('--detail', required=True); s.add_argument('--evidence', action='append', default=[]); s.add_argument('--category', choices=['未分类', '体系问题', '复刻问题']); s.add_argument('--candidate-confirmation', action='store_true')
+    s.add_argument('--freeze', action='store_true', help='本机留存本次已脱敏附件')
     s = sub.add_parser('update'); s.add_argument('id'); s.add_argument('--revision', type=int, required=True); s.add_argument('--state', required=True); s.add_argument('--note', required=True); s.add_argument('--evidence', action='append', default=[])
     s.add_argument('--candidate-confirmation', action='store_true')
+    s.add_argument('--freeze', action='store_true', help='本机留存本次已脱敏附件')
     s = sub.add_parser('classify', help='仅追加未分类问题的归类依据，不改变业务状态')
     s.add_argument('id')
     s.add_argument('--revision', type=int, required=True)
@@ -473,6 +528,7 @@ def main():
     s.add_argument('--evidence', action='append', required=True)
     s = sub.add_parser('share'); s.add_argument('id'); s.add_argument('--kind', choices=['体系问题', '复刻问题'], required=True); s.add_argument('--summary', required=True); s.add_argument('--public-project')
     s = sub.add_parser('history'); s.add_argument('id')
+    s.add_argument('--check', action='store_true', help='逐修订核对当前文件与留存附件')
     s = sub.add_parser('public-list'); s.add_argument('--public-project', required=True)
     sub.add_parser('reindex')
     a = p.parse_args()
@@ -482,11 +538,15 @@ def main():
         elif a.command == 'share': result = share(ROOT, a.id, a.kind, a.summary, a.public_project)
         elif a.command == 'public-list': result = public_list(ROOT, a.public_project)
         elif a.command == 'reindex': result = local_index(ROOT)
-        elif a.command == 'add': result = record(ROOT, a.project, a.title, a.detail, a.evidence, a.category, a.candidate_confirmation)
+        elif a.command == 'add': result = record(ROOT, a.project, a.title, a.detail, a.evidence, a.category, a.candidate_confirmation, freeze=a.freeze)
         elif a.command == 'classify': result = classify(ROOT, a.id, a.revision, a.category, a.note, a.evidence)
-        elif a.command == 'update': result = transition(ROOT, a.id, a.revision, a.state, a.note, a.evidence, candidate_confirmation=a.candidate_confirmation)
+        elif a.command == 'update': result = transition(ROOT, a.id, a.revision, a.state, a.note, a.evidence, candidate_confirmation=a.candidate_confirmation, freeze=a.freeze)
         else:
-            with read_db(ROOT) as db: result = [json.loads(x[0]) for x in db.execute('SELECT data FROM events WHERE issue=? ORDER BY revision', (a.id,))]
+            with read_db(ROOT) as db:
+                result = [json.loads(x[0]) for x in db.execute('SELECT data FROM events WHERE issue=? ORDER BY revision', (a.id,))]
+                if a.check:
+                    for row in result:
+                        row['附件核对'] = check_history(ROOT, db, row)
     except (OSError, ValueError, sqlite3.Error) as exc:
         p.exit(1, str(exc) + '\n')
     print(json.dumps(result, ensure_ascii=False, indent=2))

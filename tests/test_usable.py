@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import sys
 import unittest
+import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'.agents/skills/rae-app-build/scripts'))
 import usable as u
@@ -19,6 +20,23 @@ class Delivery(unittest.TestCase):
     def pack(self):
         proof = json.dumps(dict(项目='Demo', 入口=self.entry, 版本=u.fingerprint(self.files), 读数=self.rows))
         return {**self.files, u.PROOF:proof, u.RECORD:json.dumps(dict(self.plan, 实测摘要=hashlib.sha256(proof.encode()).hexdigest()))}
+
+    def test_local_originals(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            for key, row in self.rows.items():
+                data = key.encode()
+                (base/(key+'.bin')).write_bytes(data)
+                row['原件摘要'] = hashlib.sha256(data).hexdigest()
+            after = self.pack()
+            self.assertEqual(set(u.check_originals('Demo', {}, after, False, base)['逐件摘要相符']), set(self.rows))
+            proof = base/'重开.bin'
+            proof.write_bytes(b'F001')
+            with self.assertRaises(ValueError):
+                u.check_originals('Demo', {}, after, False, base)
+            proof.unlink()
+            with self.assertRaises(ValueError):
+                u.check_originals('Demo', {}, after, False, base)
 
     def test_scope(self):
         old = self.pack()

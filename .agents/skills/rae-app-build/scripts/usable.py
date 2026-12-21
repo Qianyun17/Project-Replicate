@@ -59,3 +59,23 @@ def validate(name, before, after, paused):
                 and re.fullmatch('[0-9a-f]{64}', row['原件摘要']),
                 '缺实测或结果不符 '+key)
     return LABEL + ' · 仅核记录与交付内容，原版一致性未签收'
+
+
+def check_originals(name, before, after, paused, directory):
+    """Local cross-check only. The controller supplies the trusted proof directory."""
+    from verified_return import identity, read_pinned
+    validate(name, before, after, paused)
+    rows = stage.read_json(after, PROOF)['读数']
+    stage.safe(directory)
+    require(directory.is_absolute() and directory.resolve() == directory, '请指定独立原件目录的实际绝对路径')
+    pin = identity(directory, folder=True)
+    expected = {key + '.bin' for key in rows}
+    require({p.name for p in directory.iterdir()} == expected, '原件与本次验收范围不一致')
+    pins = {}
+    for key, row in rows.items():
+        proof = directory / (key + '.bin')
+        raw, pins[proof] = read_pinned(proof)
+        require(raw and hashlib.sha256(raw).hexdigest() == row['原件摘要'], '原件为空或摘要不符 '+key)
+    require(all(identity(p) == stamp for p, stamp in pins.items())
+            and identity(directory, folder=True) == pin, '核对期间原件已变')
+    return dict(版本=fingerprint(after), 逐件摘要相符=list(rows))

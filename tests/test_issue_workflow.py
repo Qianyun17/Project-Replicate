@@ -18,6 +18,28 @@ class IssueWorkflowTests(unittest.TestCase):
     def add(self, project='A'):
         return w.record(self.root, project, 'export broken', 'impact and closing condition', ['proof.txt'])
 
+    def test_freeze_per_revision(self):
+        r = w.record(self.root, 'A', 'x', 'y', ['proof.txt'], freeze=True)
+        (self.root/'proof.txt').write_text('new')
+        self.assertFalse(w.status(self.root)[0]['evidence_current'])
+        new = w.transition(self.root, r['id'], 1, 'fixed', 'updated', ['proof.txt'], freeze=True)
+        with w.connect(self.root) as db:
+            self.assertEqual(w.check_history(self.root, db, r)['proof.txt'],
+                             dict(当前相符=False, 本修订留存='相符'))
+            self.assertEqual(w.frozen_bytes(db, new['evidence']['proof.txt']), b'new')
+            db.execute('DELETE FROM frozen_evidence')
+            self.assertEqual(w.check_history(self.root, db, r)['proof.txt']['本修订留存'], '缺失或不符')
+        old = self.add()
+        with w.read_db(self.root) as db:
+            self.assertEqual(w.check_history(self.root, db, old)['proof.txt']['本修订留存'], '未留存')
+
+    def test_no_freeze_without_real_proof(self):
+        self.add()
+        for names in ([], ['.local/issue-workflow/issues.db']):
+            with self.assertRaises(ValueError):
+                w.record(self.root, 'A', 'x', 'y', names, freeze=True)
+        self.assertEqual(len(w.status(self.root)), 1)
+
     def test_setup_preserves_user_content_and_is_idempotent(self):
         (self.root / 'AGENTS.md').write_text('user instruction')
         w.setup(self.root)
