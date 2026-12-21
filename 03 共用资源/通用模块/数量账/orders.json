@@ -1,0 +1,1 @@
+{"table":"orders","key":"id","required":false,"adjust":"set","batch":"savepoint"}
