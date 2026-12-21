@@ -280,6 +280,13 @@ class Journal:
                 self.db.execute('CREATE TABLE journal (binding TEXT PRIMARY KEY, data TEXT NOT NULL)')
                 self.db.execute('INSERT INTO journal VALUES (?,?)', (self.binding, '[]'))
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        # Each append owns its transaction. This scope only owns the connection.
+        self.close()
+
     def close(self):
         self.db.close()
 
