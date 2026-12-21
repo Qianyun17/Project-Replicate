@@ -1,0 +1,1 @@
+{"table":"stock","key":"sku","required":true,"adjust":"delta","batch":"transaction"}
