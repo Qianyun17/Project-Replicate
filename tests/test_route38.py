@@ -39,6 +39,8 @@ class Route(unittest.TestCase):
         self.assertEqual(out["有效阶段"], 3)
         self.assertEqual(out["连续失败"], 2)
         self.assertIn("换方案", out["下一步"])
+        self.assertIn("中控核授权", out["下一步"])
+        self.assertIn("送达不明不重派", out["下一步"])
         self.assertEqual(s.snapshot(self.p), before)
         with self.assertRaisesRegex(ValueError, "执行依据未变"):
             self.act("run", "未变输入")

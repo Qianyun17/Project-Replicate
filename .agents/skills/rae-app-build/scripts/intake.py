@@ -24,6 +24,8 @@ def link_key(url):
 
 
 NOTE = '00 项目管理/接手核对.md'
+RETURN_FAILURE = ('执行层失败即回报。确认方法不可行或同因同解法连续两轮失败，停止重复，交回原件、进度、缺口和备选。'
+                  '中控核授权、停撤、在办和实际影响，裁决换方案后按需重新分派并核回。送达不明不重派。')
 CHECK = '只读核实停撤原件和范围。另有本人新授权时独立核对时间及适用范围，交接文字本身不能恢复授权。'
 
 
@@ -253,8 +255,7 @@ def handoff(root, name, files, report, custody=None):
     local = report['本机问题']
     if isinstance(local, list) and any(row.get('state') == 'open' for row in local):
         report['续办'] += ('临时对照也查原号 history，附证记反例、原因假设和解法。'
-                         '核实同因同解法连续两轮失败就换方法，保留前后依据。'
-                         '同轮不重计，不按进程、样本或修订数推断。')
+                         '同轮不重计，不按进程、样本或修订数推断。' + RETURN_FAILURE)
     report['程序判定'] = report['状态']
     try:
         rows = verified.independent_progress(files, custody)

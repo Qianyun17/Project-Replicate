@@ -54,6 +54,7 @@ def installation():
         *ROOT.glob(".agents/skills/**/*.py"),
         *ROOT.glob(".agents/skills/**/*.md"),
         *ROOT.glob(".agents/skills/**/*.yaml"),
+        ROOT / ".agents/skills/rae-app-teardown/scripts/dispatch/contracts.json",
         *ROOT.glob(".cursor/rules/*mdc"),
         *ROOT.glob("03 */Notion/*.md"),
         *[
@@ -768,6 +769,7 @@ def checks(p, f, n, prior, repair):
             return False
         print("先用 issue_workflow.py list --project 查本项目，history 核原号。相符复用，新问题才 add；"
               "未结进展附证 update。有标记时单独一行写入详情或说明，写后 history 回查。", file=sys.stderr)
+        print(intake.RETURN_FAILURE, file=sys.stderr)
         print(f"修复 {path} 或实现后必须单独 run --fix 全量复测，其他命令成功不能替代。", file=sys.stderr)
         print(control, file=sys.stderr)
         print("禁止修改期望以迎合实现。登记异常只影响相关项。", file=sys.stderr)
@@ -1328,8 +1330,7 @@ def guide(f, records, ans, name, *, advancing=False):
                     if count >= 2:
                         details["连续失败"] = count
                         step = (f"第 {n} 阶段连续失败 {count} 次，不能据此认定同因。先核历次方案；"
-                                "同一解法已失败两次必须换方案，已换路则核新方案实效。"
-                                "保留原件，记录原因、替代办法和复测范围，继续无冲突工作。" + step)
+                                + intake.RETURN_FAILURE + "已换路则核新方案实效，继续无冲突工作。" + step)
     elif n == 8 and ans["有效阶段"] == 7:
         action = "status"
         if v.outstanding(ans):

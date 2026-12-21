@@ -25,7 +25,7 @@ class Examples(unittest.TestCase):
         fixture = base.PackagedEntry()
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
-        program = b'import sys\nif len(sys.argv)>1: assert open(sys.argv[2],"rb").read()==bytes([255])\nprint("\\n90")'
+        program = b'import sys\nsys.stdout.reconfigure(newline=chr(10))\nif len(sys.argv)>1: assert open(sys.argv[2],"rb").read()==bytes([255])\nprint("\\n90")'
         if distinct:
             program = program.replace(b'print(', b'print("45" if sys.argv[1:2]==["B"] else ')
         fixture.entry.write_bytes(program)
