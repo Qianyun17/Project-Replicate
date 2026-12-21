@@ -163,10 +163,10 @@ def failed_attempts(files, n):
     return failed, skipped
 
 
-def issue_links(root, name, local):
-    """Look up references in all revisions, even if a later fix replaced the evidence."""
+def issue_history(root, name):
+    """Project revisions in ledger order, checked before returning."""
     import issue_workflow
-    tags, paths, latest = {}, {}, {}
+    latest, history = {}, []
     with issue_workflow.read_db(root) as db:
         db.execute('PRAGMA busy_timeout=0')
         rows = db.execute("SELECT issue,revision,data FROM events "
@@ -177,12 +177,22 @@ def issue_links(root, name, local):
                           and type(row['revision']) is int and row['revision'] == revision
                           and revision == latest.get(key, {}).get('revision', 0) + 1, '修订待核')
             latest[key] = row
-            for field in ('detail', 'note'):
-                for line in row[field].splitlines():
-                    if line.startswith('RAE失败记录 '):
-                        tags.setdefault(line, set()).add(key)
-            for path in row['evidence'].keys():
-                paths.setdefault(path, set()).add(key)
+            history.append(row)
+    return history
+
+
+def issue_links(root, name, local):
+    """Look up references in all revisions, even if a later fix replaced the evidence."""
+    tags, paths, latest = {}, {}, {}
+    for row in issue_history(root, name):
+        key = row['id']
+        latest[key] = row
+        for field in ('detail', 'note'):
+            for line in row[field].splitlines():
+                if line.startswith('RAE失败记录 '):
+                    tags.setdefault(line, set()).add(key)
+        for path in row['evidence'].keys():
+            paths.setdefault(path, set()).add(key)
     stage.require(isinstance(local, list) and len(local) == len(latest)
                   and all(all(r[k] == latest[r['id']][k] for k in ('revision', 'title', 'state'))
                           for r in local), '读取时记录有变化')

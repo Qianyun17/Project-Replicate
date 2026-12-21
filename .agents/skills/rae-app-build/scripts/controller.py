@@ -32,9 +32,10 @@ def _identity(directory, creating):
     return pins
 
 
-def run(rae, action, *, trusted_read):
+def run(rae, action, *, trusted_read, command_read=None):
     """One host-confirmed operation. On *any* uncertain response inspect the original ledger first."""
     require = s.require
+    require(command_read is None or action == 'status', '辅助核对仅限受托查账')
     record = deepcopy(trusted_read())
     require(Path.cwd() == rae.ROOT and action in FIELDS and type(record) is dict
             and set(record) == COMMON and record['action'] == action, '须核本次受托动作')
@@ -131,6 +132,12 @@ def run(rae, action, *, trusted_read):
                 observed = neutral.projection(before, report)
                 if observed:
                     result['保持不变旁证'] = observed
+            if command_read is not None:
+                import command_check
+                check()
+                result['辅助核对'] = command_check.review(rae.ROOT, binding, head, command_read)
+                with rae.single_writer(readonly=True):
+                    require(files == batch.snapshot(), '查账期间现场已变')
         require(s.digest(journal.read()) == s.digest(expected), '原账回读不符，先核原委托')
         check()
         return dict(identity=pins,head=s.digest(expected),**result)
