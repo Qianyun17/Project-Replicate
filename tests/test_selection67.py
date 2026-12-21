@@ -56,3 +56,13 @@ class Selection(unittest.TestCase):
         self.assertFalse(ok)
         self.assertTrue(held['停撤待核'])
         self.assertNotIn('首次选样', str(held))
+
+    def test_selection_and_authorized_replacement_share_one_rule(self):
+        from pathlib import Path
+        guide = rae.SAMPLE_SELECTION
+        doc = Path(rae.__file__).parent / '02 应用复刻与开发/全流程执行.md'
+        self.assertIn(guide, doc.read_text(encoding='utf-8'))
+        for word in ('逐动作', '已撤且获准换锁', '开发、退修和派收', '只算回归',
+                     '未命中不证明未见', '受托核原版和合法预锁本身不算曝光',
+                     '主控兼任实现', '六卡已锁不改', '只作旁证'):
+            self.assertIn(word, guide)
