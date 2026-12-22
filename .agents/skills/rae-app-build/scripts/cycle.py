@@ -306,8 +306,10 @@ def bundle(p, files, revision, method):
 
 
 def regression(root):
+    runner = "00 工作台/系统配置/selftest.py"
+    args = [runner] if (root / runner).is_file() else ["-m", "unittest", "discover", "-s", "tests"]
     r = subprocess.run(
-        [sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests"],
+        [sys.executable, "-B", *args],
         cwd=root,
         capture_output=True,
     )

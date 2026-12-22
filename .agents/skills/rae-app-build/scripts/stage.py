@@ -279,7 +279,7 @@ def main():
         raise ValueError('暂停中')
     import verified
     if verified.is_current(files):
-        require(args.action=='status','6.0 项目用 rae.py next / run')
+        require(args.action=='status','6.0 项目用 "00 工作台/系统配置/rae.py" next / run')
         import intake
         print(json.dumps(intake.display(files, verified.verdict(files)),ensure_ascii=False))
         progress(files)

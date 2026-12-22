@@ -22,5 +22,7 @@ jobs:
           git fetch --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "refs/pull/$PR_NUMBER/merge"
           test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse FETCH_HEAD^1)" = "$BASE_SHA"
-          git archive "$BASE_SHA" issue_workflow.py .agents/skills/rae-app-build/scripts | tar -x
+          issues="00 工作台/系统配置/issue_workflow.py"
+          if ! git cat-file -e "$BASE_SHA:$issues"; then issues=issue_workflow.py; fi
+          git archive "$BASE_SHA" "$issues" .agents/skills/rae-app-build/scripts | tar -x
           python3 -B .agents/skills/rae-app-build/scripts/check_pr.py "$BASE_SHA" "$GITHUB_SHA"

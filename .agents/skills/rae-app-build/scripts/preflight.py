@@ -172,7 +172,7 @@ def inspect(root, task="build", needs=()):
         if versions or alternatives:
             setup = "先核实候选解释器来源及 --version，用 3.11+ 重查，确认均不可用后才补装。" + setup
     else:
-        setup = command_prefix() + "-B -X utf8 rae.py doctor " + task + "".join(" --need " + item for item in needs)
+        setup = command_prefix() + "-B -X utf8 \"00 工作台/系统配置/rae.py\" doctor " + task + "".join(" --need " + item for item in needs)
 
     return {
         "隔离环境待核": alternatives, "解释器命令待核": versions,

@@ -40,7 +40,7 @@ def execute(args):
     if verified.is_current(files) and action in ('first','tasks','cycle','handoff','bundle','export-first','import-first'):
         stage.require(action not in ('export-first','import-first'),'6.0 直接携带项目与执行证据，不导入旧手填进度')
         if action in ('first','tasks','cycle') or n<7:
-            return intake.display(files, {**verified.verdict(files),'执行入口':preflight.command_prefix() + '-B -X utf8 rae.py next "' + p.name + '"'})
+            return intake.display(files, {**verified.verdict(files),'执行入口':preflight.command_prefix() + '-B -X utf8 \"00 工作台/系统配置/rae.py\" next "' + p.name + '"'})
     if action in ('export-first','import-first','first','handoff','cycle','tasks'):
         from first import ledger, transfer
         home=Path('.local')/'first'/p.name

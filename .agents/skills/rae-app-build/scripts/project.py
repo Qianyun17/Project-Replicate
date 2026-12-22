@@ -1,11 +1,14 @@
 """Create app folders and render Markdown from a single feature register."""
 import argparse
+import sys
 import subprocess
 from coordination import dependencies, metric_line, views, trend
 import json
 import re
 from pathlib import Path
 from urllib.parse import quote
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "00 工作台/系统配置"))
 
 BASE = "04 复刻项目总站"
 BOARD = "00 工作台/README.md"

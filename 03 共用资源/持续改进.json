@@ -5,9 +5,9 @@
     "例外": "功能不可比或人工缺失时不推断改善",
     "方法": "按验收和模板证据计算复用率，按共同编号核对人工增量",
     "版本": "4.1.0",
-    "证据": "tests/test_coordination.py",
-    "sha256": "361558a00c609f2219252da4adb1a7a726b0c52b2df9df75aa5b1044371e7968",
-    "复验": "python3 -B -m unittest discover -s tests -p test_coordination.py",
+    "证据": "03 共用资源/通用模块/体系自检/test_coordination.py",
+    "sha256": "261e91802ea5fb8a1a0f0a824cba08d3a64355cfa845de757e29349feba98b73",
+    "复验": "python3 -B \"00 工作台/系统配置/selftest.py\" -p test_coordination.py",
     "撤回": "保留编号标记已撤回，方法 PR 回退后重跑全套测试",
     "状态": "已复验"
   },
@@ -17,9 +17,9 @@
     "例外": "不能替代真实跨账号独立复核",
     "方法": "从受审版本读取可用记录，保留复盘，证据变更后重新验证",
     "版本": "4.1.0",
-    "证据": "tests/test_continuity.py",
-    "sha256": "a7e55dd6706c729942c2615f4e38380c3f950fb1ac62e994b7d93cebd671a158",
-    "复验": "python3 -B -m unittest discover -s tests -p test_continuity.py",
+    "证据": "03 共用资源/通用模块/体系自检/test_continuity.py",
+    "sha256": "760778d144a65478a2fa8fe1dcfe6012ed441358a03f9a9413e048a77eac8e4e",
+    "复验": "python3 -B \"00 工作台/系统配置/selftest.py\" -p test_continuity.py",
     "撤回": "保留编号标记已撤回，方法 PR 回退后重跑全套测试",
     "状态": "已复验"
   }
