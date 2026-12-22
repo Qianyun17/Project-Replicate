@@ -111,6 +111,7 @@ class Scope:
     binding: str
     evidence: Path
     allowed: frozenset
+    stage_pin: str = ""
 
 
 @dataclass(frozen=True)
@@ -183,7 +184,10 @@ def plan(scope, request):
         row["applicable"] = row_id in candidates
         if row_id in candidates:
             row["reason"] = candidates[row_id]
-    pin = sha(encode([scope.binding, request, list(candidates)]))
+    material = [scope.binding, request, list(candidates)]
+    if scope.stage_pin:
+        material.append(scope.stage_pin)
+    pin = sha(encode(material))
     return dict(status="planned" if candidates else "no_match", attempted=False, plan=pin,
                 candidates=list(candidates), inventory=catalog)
 

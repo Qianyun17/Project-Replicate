@@ -1008,6 +1008,14 @@ def action_report(p, files, out, custody):
             report["失败登记核对"] = check = view
             check["登记办理"] = "主控先核同单历史和实际差异，退出查询后按标记和现场摘要调用 issue_actions.record，回查原号及修订。"
     stage = report["有效阶段"] + 1
+    tool_phase = {1: "research", 2: "research", 3: "research",
+                  5: "development", 6: "acceptance", 7: "acceptance"}.get(stage)
+    if tool_phase and custody is None:
+        report["工具计划"] = {
+            "阶段": tool_phase,
+            "脚本": ".agents/skills/rae-app-teardown/scripts/tool_flow.py",
+            "入口": "仅在当前功能有待判明事实时，按《全流程执行》提交计划。核同版原件后才采用结果或退修。",
+        }
     if stage in (2, 3, 4, 5, 6):
         report["执行分派"] = model_route.hint(
             preflight.command_prefix() + '-B -X utf8 "00 工作台/系统配置/rae.py" ')

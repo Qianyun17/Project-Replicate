@@ -52,19 +52,29 @@ def scope_for(project_name, phase, inputs):
         target = verified.target({verified.TARGET: flow.read_file(project_root, verified.TARGET, 512000)})
         if target["名称"] != project_name:
             raise flow.Denied("target_mismatch")
-        # A retained stage snapshot limits scope. The operator separately checks live rae status.
         state = optional(stage.STATE)
         records = json.loads(state).get("完成") if state else []
         if (type(records) is not list or len(records) > 7
                 or any(row["阶段"] != number or not re.fullmatch(r"[a-f0-9]{64}", row["摘要"])
                        for number, row in enumerate(records, 1))):
             raise flow.Denied("invalid_stage_record")
+        snapshot_pin = flow.sha(state)
+        if phase is not None:
+            with rae.single_writer(readonly=True):
+                files = stage.snapshot(project_root)
+                effective, _ = verified.judge(files)
+            if (stage.raw(files.get(stage.STATE, b"")) != state
+                    or verified.target(files) != target
+                    or stage.held(files) or intake.withdrawal(files)
+                    or effective != records):
+                raise flow.Denied("effective_stage_changed")
+            snapshot_pin = stage.digest(files)
         level = len(records)
         if ((phase == "research" and level > 2)
                 or (phase == "development" and level < 4)
                 or (phase == "acceptance" and level < 5)):
             raise flow.Denied("stage_mismatch")
-        return (flow.sha(flow.encode([str(project_root), method, generation, target])), flow.sha(state))
+        return (flow.sha(flow.encode([str(project_root), method, generation, target])), snapshot_pin)
 
     identity, state = inspect()
     evidence = ROOT / ".local/tool-flow" / identity
@@ -76,7 +86,8 @@ def scope_for(project_name, phase, inputs):
             raise flow.Denied("stage_changed")
         return checked
 
-    return flow.Scope(project_root, identity, evidence, allowed), current
+    return flow.Scope(project_root, identity, evidence, allowed,
+                      stage_pin=state if phase is not None else ""), current
 
 
 def emit(record):
