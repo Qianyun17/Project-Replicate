@@ -191,6 +191,9 @@ raise SystemExit(post_upload.main())
         self.assertEqual(report["key"], after + "/Demo")
         todo = report["notion"]
         self.assertEqual(todo["status"], "待核")
+        for instruction in ("「已复刻项目」下", "独立成品子页", "禁止改写原拆解页", "读回子页和父级导航"):
+            self.assertIn(instruction, todo["action"])
+        self.assertNotIn("更新原项目页和汇总", todo["action"])
         self.assertEqual(todo["project"], "tree/main/" + quote(self.root.rstrip("/")))
         self.assertEqual(todo["acceptance"], f"blob/{after}/" + quote(self.root + "本次上传.md"))
         self.assertIsNone(todo["comparison"])
