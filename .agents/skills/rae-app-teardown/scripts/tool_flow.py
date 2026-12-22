@@ -87,13 +87,13 @@ def scope_for(project_name, phase, inputs):
         return checked
 
     return flow.Scope(project_root, identity, evidence, allowed,
-                      stage_pin=state if phase is not None else ""), current
+                      stage_pin=state if phase is not None else "", phase=phase), current
 
 
 def emit(record):
     print(json.dumps(record, ensure_ascii=False, allow_nan=False))
     successful = {"planned", "inventory", "no_match", "verified_result",
-                  "reference_verified", "observation_ready"}
+                  "reference_verified", "observation_ready", "observations_ready"}
     if record["status"] == "verified_difference":
         return 1
     return 0 if record["status"] in successful else 2
@@ -110,10 +110,12 @@ def unique(pairs):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("inventory", "plan", "run", "verify-use", "read-observation"))
+    parser.add_argument("action", choices=("inventory", "plan", "run", "verify-use",
+                                           "read-observation", "observe-features"))
     parser.add_argument("project", nargs="?")
     parser.add_argument("--allow-read", action="append", default=[])
     parser.add_argument("--expect-plan")
+    parser.add_argument("--expect-snapshot")
     parser.add_argument("--node", nargs=2, metavar=("ABSOLUTE_PATH", "SHA256"))
     parser.add_argument("--chrome", nargs=2, metavar=("ABSOLUTE_PATH", "SHA256"))
     parser.add_argument("--loopback-url")
@@ -143,23 +145,35 @@ def main():
         if len(request_bytes) > 64000:
             raise flow.Denied("task_too_large")
         request = json.loads(request_bytes, object_pairs_hook=unique)
-        scope, current = scope_for(args.project, request["phase"], args.allow_read)
+        observing = args.action == "observe-features"
+        if observing and (args.phase is None or not re.fullmatch("[a-f0-9]{64}", args.expect_snapshot or "")):
+            raise flow.Denied("verified_stage_required")
+        scope, current = scope_for(args.project, args.phase if observing else request["phase"], args.allow_read)
+        if observing and scope.stage_pin != args.expect_snapshot:
+            raise flow.Denied("stage_changed")
         if args.action == "plan":
             return emit(flow.plan(scope, request, loopback_url=args.loopback_url))
 
         def authorize(binding, action, tool, pins):
             # The trusted operator invokes run using the pinned plan and independently
             # supplied exact input paths. The request has no grant or executable fields.
-            return bool(re.fullmatch("[a-f0-9]{64}", args.expect_plan or "")
-                        and action in ("compare", "node_syntax", "web_download", "host")
+            if observing and action == "read_observation":
+                return current() == binding
+            has_pin = observing or re.fullmatch("[a-f0-9]{64}", args.expect_plan or "")
+            return bool(has_pin and action in flow.ACTIONS
                         and tool not in flow.RESTRICTED and current() == binding)
 
         def authorize_loopback(binding, pin, url):
-            return binding == scope.binding and pin == args.expect_plan and url == args.loopback_url
+            approved_plan = (bool(re.fullmatch("[a-f0-9]{64}", pin)) if observing else pin == args.expect_plan)
+            return binding == scope.binding and approved_plan and url == args.loopback_url
 
         for entry in (args.node, args.chrome):
             if entry and Path(entry[0]).resolve().is_relative_to(ROOT):
                 raise flow.Denied("repository_runtime")
+        if observing:
+            return emit(flow.observe_features(scope, request, current=current, authorize=authorize,
+                                              node=args.node, chrome=args.chrome, loopback_url=args.loopback_url,
+                                              authorize_loopback=authorize_loopback))
         report = flow.run(scope, request, expected=args.expect_plan, current=current,
                           authorize=authorize, node=args.node, chrome=args.chrome,
                           loopback_url=args.loopback_url, authorize_loopback=authorize_loopback)

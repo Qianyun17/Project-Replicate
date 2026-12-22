@@ -268,6 +268,40 @@ class ToolFlow(unittest.TestCase):
             with self.subTest(target=target), self.assertRaisesRegex(flow.Denied, "invalid_loopback_url"):
                 flow.plan(scope, task, loopback_url=target)
 
+    def test_observe_features_runs_each_fact_and_surfaces_missing_evidence(self):
+        scope = replace(self.scope, phase="acceptance", stage_pin="a" * 64)
+        task = {key: value for key, value in self.request.items() if key != "action"}
+        host = flow.HostOperation(Mock(return_value="1.0"), Mock(return_value=b"observed receipt"),
+                                  Mock(return_value={"count": 3}))
+
+        def observe(tasks, current=None, authorize=None):
+            return flow.observe_features(
+                scope, tasks, current=current or (lambda: scope.binding),
+                authorize=authorize or self.authorize, adapters={70: host},
+            )
+
+        report = observe([{**task, "feature": "F010", "question": "无明确问题"},
+                          {**task, "feature": "F011", "phase": "development"},
+                          task, task])
+        self.assertEqual(report["status"], "observations_incomplete")
+        self.assertEqual([item["status"] for item in report["items"]],
+                         ["no_match", "denied", "observation_ready", "existing_attempt"])
+        observation = report["items"][2]
+        self.assertEqual(observation["values"], {"count": 3})
+        self.assertEqual(observation["feature"], "F012")
+        self.assertFalse(report["adoption_verified"])
+        self.assertFalse(observation["adoption_verified"])
+        host.invoke.assert_called_once()
+
+        stale = observe([task], current=lambda: "moved")["items"][0]
+        self.assertEqual((stale["status"], stale["reason"]), ("denied", "stage_changed"))
+        result = observe([{**task, "feature": "F013"}],
+                         authorize=lambda _, action, *_args: action != "read_observation")
+        self.assertEqual(result["items"][0]["status"], "observation_unverified")
+        self.assertNotIn("values", result["items"][0])
+        self.assertNotIn("observed", result["items"][0])
+        self.assertEqual(host.invoke.call_count, 2)
+
     def test_read_observation_checks_routing_inputs_and_original_receipt(self):
         operation = flow.HostOperation(Mock(return_value="1.0"), Mock(return_value=b"original receipt"),
                                        Mock(return_value={"files": 3}))

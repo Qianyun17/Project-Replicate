@@ -15,7 +15,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "00 工作台/系统配置"))
 import rae
-import development_order
+from test_write_host import Host
+from write_host import Card
 
 
 class FormalEntry(unittest.TestCase):
@@ -106,39 +107,56 @@ class FormalEntry(unittest.TestCase):
         worker.mkdir()
         custody.mkdir()
         self.enterContext(patch.object(rae.v, "judge", return_value=([{}] * 4, "")))
-        terminal = {"turn": {"status": "completed"}}
-        host = type("Host", (), {"call": None, "wait": lambda *args: (terminal, {"status": "done"})})()
-        connection = self.enterContext(patch.object(development_order, "connect",
-                                                     return_value=contextlib.nullcontext(host)))
-        self.enterContext(patch.object(development_order.native_route, "start", return_value="controller"))
-
-        def native_run(call, cwd, owner, *, mode, authorize, decide, reserve, receive, record):
-            assignment = dict(cwd=str(cwd), owner=owner, child="executor", turn="child-turn",
-                              promptSha256="a" * 64, status="returned")
-            self.assertEqual(mode, "workspace-write")
-            self.assertTrue(authorize(assignment))
-            self.assertTrue(reserve(assignment))
-            self.assertTrue((custody / "fixture-order.pending").is_file())
-            self.assertEqual(list(worker.iterdir()), [])
-            (worker / "index.html").write_text("<p>fixture</p>", encoding="utf-8")
-            event, accepted = receive(assignment)
-            self.assertTrue(accepted)
-            self.assertTrue(record(owner, assignment, event))
-            return assignment
-
-        self.enterContext(patch.object(development_order.native_route, "run", side_effect=native_run))
+        host = Host(Card("fixture-order", "Fixture", "a" * 64, worker, "code", "simple", "fixture",
+                         ("index.html",)))
 
         def grant(c):
-            return dict(context=c, owner="main", turn="parent-turn", order="fixture-order",
+            return dict(context=c, owner="owner", turn="parent-turn", order="fixture-order",
                         workspace=str(worker), custody=str(custody), artifacts=["index.html"],
                         level="simple", expires=int(time.time()) + 60, sole_writer=True,
                         withdrawn=False, in_flight=False)
 
         with contextlib.redirect_stdout(io.StringIO()) as output:
-            rae.main(["dispatch-write", "Fixture", "--request", "fixture"], read_development=grant)
+            rae.main(["dispatch-write", "Fixture", "--request", "fixture"], read_development=grant,
+                     development_host=host)
         result = json.loads(output.getvalue())
-        self.assertEqual(list(result["artifacts"]), ["index.html"])
-        self.assertTrue((custody / "fixture-order.jsonl").is_file())
-        with self.assertRaises(FileExistsError):
-            rae.main(["dispatch-write", "Fixture", "--request", "fixture"], read_development=grant)
-        connection.assert_called_once()
+        self.assertEqual([item["path"] for item in result["delivery"]], ["index.html"])
+        self.assertTrue((custody / "order-fixture-order" / "receipts.jsonl").is_file())
+        with self.assertRaisesRegex(ValueError, "已有占位"):
+            rae.main(["dispatch-write", "Fixture", "--request", "fixture"], read_development=grant,
+                     development_host=host)
+        self.assertEqual(len(host.sent), 1)
+
+    def test_stage_card_collects_tool_results_without_manual_receipt_parameters(self):
+        self.begin(self.grant)
+        self.enterContext(patch.object(rae.v, "judge", return_value=([{}] * 5, "")))
+        path = "04 程序源码/fixture.html"
+        (self.project / path).write_text("<p>fixture</p>", encoding="utf-8")
+        declaration = {"待核事实": "核下载输出", "文件": [path], "事实读数": ["download", "text"],
+                       "输入读数": ["filled"], "控件": {"field": "文本", "button": "下载"}}
+        self.enterContext(patch.object(rae.v, "read", return_value={
+            "工具验收": {"F001": [declaration], "F002": [declaration]},
+            "新样本": {"F001": {"输入": "aaa", "预期": "a"}, "F002": {"输入": "bbb", "预期": "b"}},
+        }))
+        stamp = rae.s.digest(rae.s.snapshot(self.project))
+        response = {"status": "observations_incomplete", "stage_pin": stamp,
+                    "items": [
+                        {"feature": "F001", "phase": "acceptance", "status": "observation_ready",
+                         "stage_pin": stamp, "plan": "a"*64, "receipt_sha256": "b"*64,
+                         "tool": 53, "values": {"filled": "aaa", "download": {"text": "A"}}},
+                        {"feature": "F002", "phase": "acceptance", "status": "missing_dependency",
+                         "reason": "fixture"},
+                    ]}
+        call = self.enterContext(patch.object(rae.subprocess, "run", return_value=subprocess.CompletedProcess(
+            [], 2, stdout=rae.dump(response))))
+        _, findings = rae.collect_stage_observations(self.project, lambda ctx: {"context": ctx, "allowed": True})
+        self.assertEqual(findings[0]["实得"], "A")
+        self.assertFalse(findings[0]["符合预期"])
+        self.assertEqual(findings[1]["工具状态"], "missing_dependency")
+        self.assertFalse(findings[1]["符合预期"])
+        self.assertIn("observe-features", call.call_args.args[0])
+        self.assertEqual(json.loads(call.call_args.kwargs["input"])[0]["args"]["value"], "aaa")
+        response["items"][0]["values"]["download"]["text"] = "a"
+        call.return_value = subprocess.CompletedProcess([], 2, stdout=rae.dump(response))
+        _, findings = rae.collect_stage_observations(self.project, lambda ctx: {"context": ctx, "allowed": True})
+        self.assertTrue(findings[0]["符合预期"])

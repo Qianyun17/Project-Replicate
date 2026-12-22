@@ -120,6 +120,7 @@ class Scope:
     evidence: Path
     allowed: frozenset
     stage_pin: str = ""
+    phase: str | None = None
 
 
 @dataclass(frozen=True)
@@ -524,6 +525,86 @@ def read_observation(scope, pin, *, feature, phase, receipt_sha256, authorize):
                 action=row["action"], stage_pin=row["stage_pin"], inputs=row["inputs"],
                 dependency=row["dependency"], scope=row.get("scope", values.get("scope")),
                 artifacts=row.get("artifacts", {}), values=values, adoption_verified=False)
+
+
+def observe_features(scope, tasks, *, current, authorize, node=None, chrome=None,
+                     adapters=None, loopback_url=None, authorize_loopback=None,
+                     review_replacement=None):
+    """Select, run and read back each fact for one verified project stage.
+
+    The host supplies the scope and live authorization. A usable observation
+    is evidence for the formal stage to consume. An existing attempt requires
+    a check of the original receipt and is never run again here.
+    """
+    if scope.phase not in PHASES or not re.fullmatch(r"[a-f0-9]{64}", scope.stage_pin):
+        raise Denied("verified_stage_required")
+    if type(tasks) not in (list, tuple) or not tasks:
+        raise Denied("feature_tasks_required")
+
+    items = []
+    for request in tasks:
+        row = dict(phase=scope.phase, feature=None, attempted=False)
+        if type(request) is not dict:
+            items.append(dict(row, status="denied", reason="invalid_task"))
+            continue
+        row["feature"] = request.get("feature") if type(request.get("feature")) is str else None
+        if request.get("phase") != scope.phase or "action" in request:
+            reason = "task_phase_mismatch" if request.get("phase") != scope.phase else "manual_action"
+            items.append(dict(row, status="denied", reason=reason))
+            continue
+
+        try:
+            if current() != scope.binding:
+                raise Denied("stage_changed")
+            proposal = plan(scope, request)
+            endpoint = loopback_url if proposal["action"] == "web_download" else None
+            if endpoint is not None:
+                proposal = plan(scope, request, loopback_url=endpoint)
+        except Denied as exc:
+            items.append(dict(row, status="denied", reason=str(exc)))
+            continue
+        except OSError as exc:
+            items.append(dict(row, status="scope_unverified", error=type(exc).__name__))
+            continue
+
+        row.update(plan=proposal["plan"], action=proposal["action"], candidates=proposal["candidates"])
+        if proposal["status"] != "planned":
+            row["status"] = proposal["status"]
+            if "missing" in proposal:
+                row["missing"] = proposal["missing"]
+            items.append(row)
+            continue
+
+        try:
+            result = run(scope, request, expected=proposal["plan"], authorize=authorize, current=current,
+                         node=node, chrome=chrome, adapters=adapters, loopback_url=endpoint,
+                         authorize_loopback=authorize_loopback, review_replacement=review_replacement)
+        except OSError as exc:
+            items.append(dict(row, status="outcome_unknown", attempted=None, error=type(exc).__name__,
+                              next="check_original_result"))
+            continue
+        fields = ("status", "attempted", "tool", "receipt_sha256", "reason", "error", "next", "next_step")
+        row.update({key: result[key] for key in fields if key in result})
+        if result["status"] not in OBSERVED_RESULTS:
+            items.append(row)
+            continue
+
+        def authorize_readback(*args):
+            return current() == scope.binding and authorize(*args) is True
+
+        try:
+            observation = read_observation(scope, result["plan"], phase=scope.phase,
+                                           feature=request["feature"], receipt_sha256=result["receipt_sha256"],
+                                           authorize=authorize_readback)
+        except Denied as exc:
+            observation = dict(status="observation_unverified", reason=str(exc))
+        except OSError as exc:
+            observation = dict(status="observation_unverified", error=type(exc).__name__)
+        items.append({**row, **observation, "run_status": result["status"]})
+
+    ready = all(row["status"] == "observation_ready" for row in items)
+    return dict(status="observations_ready" if ready else "observations_incomplete",
+                stage_pin=scope.stage_pin, items=items, adoption_verified=False)
 
 
 def verify_use(scope, pin, downstream, pointer, *, authorize):

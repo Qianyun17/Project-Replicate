@@ -14,7 +14,22 @@ import model_route as policy
 import native_route as route
 
 
+class NativeRPCError(ValueError):
+    def __init__(self, method, code):
+        super().__init__(f"Codex {method} 未成功，核实原生状态")
+        self.method = method
+        self.code = code if type(code) is int else None
+
+
+class NativeStop(ValueError):
+    def __init__(self, reason, message):
+        super().__init__(message)
+        self.reason = reason
+
+
 class Session:
+    sandbox_modes = (route.READ_ONLY,)
+
     def __init__(self, process):
         self.process = process
         self.queue = Queue()
@@ -43,20 +58,27 @@ class Session:
         try:
             line = self.queue.get(timeout=max(0, deadline - time.monotonic()))
         except Empty:
-            raise ValueError("等待原生回执超时，先查原件，勿重复提交") from None
+            raise NativeStop("timeout", "等待原生回执超时，先查原件，勿重复提交") from None
         if not line:
-            raise ValueError("宿主连接中断，先核派发状态")
+            raise NativeStop("disconnected", "宿主连接中断，先核派发状态")
         msg = json.loads(line)
         if "method" in msg and "id" in msg:
-            raise ValueError("只读任务请求额外权限或操作，停止派发")
+            raise NativeStop("approval-requested", "原生任务请求额外权限或操作，停止派发")
         if msg.get("method") == "model/rerouted":
-            raise ValueError("原生模型改派，不能按原设置签收")
+            raise NativeStop("model-rerouted", "原生模型改派，不能按原设置签收")
         return msg
 
     def call(self, method, **params):
         if method == "thread/start":
-            params.update(sandbox="read-only", ephemeral=True)
+            mode = params.get("sandbox", route.READ_ONLY)
+            if mode not in self.sandbox_modes:
+                raise ValueError("原生宿主未开放该沙箱模式")
+            params.update(sandbox=mode, ephemeral=True)
         if method == "turn/start":
+            sandbox = params.get("sandboxPolicy")
+            if sandbox is not None and sandbox.get("type") not in {
+                    route.sandbox_policy(mode)["type"] for mode in self.sandbox_modes}:
+                raise ValueError("原生宿主未开放该回合沙箱模式")
             params.setdefault("outputSchema", RESULT)
         self.serial += 1
         self.write(dict(id=self.serial, method=method, params=params))
@@ -65,12 +87,12 @@ class Session:
             msg = self.next_message(deadline)
             if msg.get("id") == self.serial:
                 if "error" in msg:
-                    raise ValueError(f"Codex {method} 未成功，核实原生状态")
+                    raise NativeRPCError(method, msg["error"].get("code"))
                 result = msg["result"]
                 if method == "thread/start":
                     sandbox = result["sandbox"]
-                    if sandbox["type"] != "readOnly" or sandbox.get("networkAccess"):
-                        raise ValueError("未取得只读且无网络的执行环境")
+                    if sandbox["type"] != route.sandbox_policy(mode)["type"] or sandbox.get("networkAccess"):
+                        raise ValueError("原生执行环境的写入范围或网络与请求不符")
                 return result
             if msg.get("method") in ("item/completed", "turn/completed"):
                 self.events.append(msg)
@@ -97,15 +119,18 @@ class Session:
 
 
 @contextmanager
-def connect(root):
+def connect(root, *, session_type=Session, log_dir=None):
     binary = shutil.which("codex")
     if not binary or Path(binary).resolve().is_relative_to(root):
         raise ValueError("请从本机可信 Codex CLI 的外层终端运行")
-    with subprocess.Popen([binary, "app-server"], cwd=root, stdin=subprocess.PIPE,
+    argv = [binary, "app-server"]
+    if log_dir is not None:
+        argv.extend(("--log-dir", str(log_dir)))
+    with subprocess.Popen(argv, cwd=root, stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                           text=True, encoding="utf8") as p:
         try:
-            yield Session(p)
+            yield session_type(p)
         finally:
             p.stdin.close()
             try:
