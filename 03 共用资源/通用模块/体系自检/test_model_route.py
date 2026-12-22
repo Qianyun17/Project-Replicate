@@ -24,7 +24,7 @@ def window(used=60, days=5):
 
 class ModelRoute(unittest.TestCase):
     def route(self, task, level, *, roster=ROSTER, model="gpt-6.3-astra", state="ready",
-              usage=None, tokens=None, raw=False, effort="medium"):
+              usage=None, tokens=None, raw=False, effort="medium", speed=None):
         command = [sys.executable, "-B", "-X", "utf8", "00 工作台/系统配置/rae.py",
                    "route", task, level, "--controller-model", model]
         if effort:
@@ -33,7 +33,7 @@ class ModelRoute(unittest.TestCase):
             command.extend(("--dispatch-state", state))
         if usage is None:
             usage = {"ordinaryUsageAllowed": True, "rateLimits": {"primary": window()}}
-        source = roster if raw else json.dumps({"models": roster, "usage": usage, "tokens": tokens})
+        source = roster if raw else json.dumps({"models": roster, "usage": usage, "tokens": tokens, "speed": speed})
         run = subprocess.run(command, cwd=ROOT, input=source, capture_output=True,
                              encoding="utf-8", timeout=10)
         return run.returncode, json.loads(run.stdout)
@@ -129,3 +129,19 @@ class ModelRoute(unittest.TestCase):
     def test_sol_for_simple_code(self):
         roster = ROSTER + "- `gpt-6.1-sol`: Sol. Reasoning efforts: low, medium.\n"
         self.assertEqual(self.route("code", "simple", roster=roster)[1]["原生参数"]["model"], "gpt-6.1-sol")
+
+    def test_included_usage_policy_is_separate_from_credit_cost(self):
+        usage = {"rateLimits": {"planType": "promax", "primary": window()}}
+        for speed, eligible in (("standard", True), ("fast", False), (None, False)):
+            with self.subTest(speed=speed):
+                _, report = self.route("architecture", "complex", usage=usage, speed=speed,
+                                       tokens=dict(uncached_input=10000, cached_input=0, output=0))
+                self.assertEqual(report["订阅参考"]["Astra订阅口径已匹配"], eligible)
+                self.assertEqual("三倍" in report["订阅参考"]["选型依据"], eligible)
+                self.assertEqual(report["费用参考"]["标准速度任务预估Credits"], 2.0)
+                self.assertEqual(report["额度"]["primary"]["剩余百分比"], 40)
+        _, report = self.route("interface", "routine", usage=usage, speed="standard")
+        self.assertEqual(report["原生参数"]["model"], "gpt-6.1-terra")
+        usage["rateLimits"]["planType"] = "enterprise"
+        _, report = self.route("architecture", "complex", usage=usage, speed="standard")
+        self.assertFalse(report["订阅参考"]["Astra订阅口径已匹配"])

@@ -639,7 +639,7 @@ def execution_basis(files, n, dependencies, source):
                      v.environment(files, n).get("原生记录摘要")])
 
 
-def checks(p, f, n, prior, repair, *, record_failure=False):
+def checks(p, f, n, prior, repair, *, record_failure=False, download=None, tool_findings=()):
     stamp = v.material(f, n, prior)
     path = v.SCRIPTS[n]
     runs = v.read(f, v.history(n)) if v.history(n) in f else []
@@ -760,6 +760,8 @@ def checks(p, f, n, prior, repair, *, record_failure=False):
         code == 0 and got == wanted
         and (n == 4 or control == "不能通过")
         and (not (entry or entry7) or entry_control == "不能通过")
+        and (download is None or download["符合预期"])
+        and all(item["符合预期"] for item in tool_findings)
     )
     record = dict(
         版本=stamp,
@@ -783,6 +785,10 @@ def checks(p, f, n, prior, repair, *, record_failure=False):
         record["撤除界面入口"] = entry_control
     if n == 4:
         record["过早源码"] = []
+    if download is not None:
+        record["下载工具实测"] = download
+    if tool_findings:
+        record["逐项工具实测"] = tool_findings
     write(p / v.history(n), runs + [record])
     if not ok:
         print(f"第 {n} 阶段未通过。以本次结果为准，外层成功不能替代。", file=sys.stderr)
@@ -1042,6 +1048,8 @@ def action_report(p, files, out, custody):
     if stage in (2, 3, 4, 5, 6):
         report["执行分派"] = model_route.hint(
             preflight.command_prefix() + '-B -X utf8 "00 工作台/系统配置/rae.py" ')
+    if stage in (5, 6) and custody is None:
+        report["开发派发"] = "需普通开发或退修时，按本项目和当前阶段由受信宿主调用 dispatch-write；工具计划按事实另选。"
     if stage in v.SCRIPTS and "上次检查" in report:
         rows = [item for item in check.get("记录", []) if item["阶段"] == stage]
         if rows and rows[-1]["轮次"] == len(display_runs(files, stage) or []):
@@ -1051,7 +1059,8 @@ def action_report(p, files, out, custody):
     return report
 
 
-def advance(p, action, fix="", *, custody=None, status_files=None, record_failure=False):
+def advance(p, action, fix="", *, custody=None, status_files=None, record_failure=False, download=None,
+            tool_findings=()):
     s.require(status_files is None or action == "status", "仅查回可用已核实快照")
     f = s.snapshot(p) if status_files is None else status_files
     s.require(not s.held(f), "暂停，保留现场")
@@ -1100,7 +1109,10 @@ def advance(p, action, fix="", *, custody=None, status_files=None, record_failur
             records, reason = v.judge(f)
     if action == "run":
         s.require(n in v.SCRIPTS, "当前无需执行，先用 next")
-        ok = checks(p, f, n, records[-1]["摘要"], fix, record_failure=record_failure)
+        s.require(not v.tool_expectations(f, n) or tool_findings,
+                  "有工具验收声明，缺受信 read_tools，当前未核；查原回件后再执行正式 run")
+        ok = checks(p, f, n, records[-1]["摘要"], fix, record_failure=record_failure,
+                    download=download, tool_findings=tool_findings)
         f = s.snapshot(p)
         records, reason = v.judge(f)
     if action != "status":
@@ -1510,15 +1522,242 @@ def handoff_snapshot(p, expected=None):
     return {"本单交接": info, **report}, ok
 
 
-def main(*, read_custody=None, read_release=None):
-    if read_custody is not None or read_release is not None:
+def begin_project(p, url, request, *, check_authority=None):
+    s.require(url, "缺链接")
+    state = intake.locate(url, p.name)
+    s.require(state["状态"].startswith("未命中"), "请核对目标 " + str(state))
+    if check_authority is not None:
+        check_authority()
+    start(p, url, request, layout=True)
+
+
+def begin_from_host(name, url, request, *, trusted_read):
+    """Begin through the trusted host's current native message or assignment."""
+    import receipt
+
+    s.require(Path.cwd() == ROOT, "受托建项的工作区不符")
+    s.require(url and request and request.strip(), "缺本轮已核的目标或需求")
+    p = project.folder(name)
+
+    def context():
+        method = release()
+        installed, generation = installation_state()
+        s.require(installed.get("方法") == method and installed.get("安装代号") == generation,
+                  "须先核同版正式安装")
+        holds = Path(s.BOARD_HOLDS)
+        project.safe(holds)
+        return dict(root=str(ROOT), installation=receipt.installation_id(), method=method,
+                    action="begin", name=name, url=url, request=request,
+                    pauses=s.digest(holds.read_bytes()))
+
+    def grant_for(expected):
+        grant = trusted_read(expected.copy())
+        s.require(
+            type(grant) is dict and grant.get("context") == expected
+            and grant.get("dedicated") is True and grant.get("sole_writer") is True
+            and grant.get("withdrawn") is False and grant.get("in_flight") is False
+            and all(isinstance(grant.get(k), str) and grant[k].strip()
+                    for k in ("owner", "writer", "turn", "order"))
+            and type(grant.get("expires")) is int and time.time() < grant["expires"],
+            "本次建项的原生委托、唯一写者或停撤未核",
+        )
+        source = grant.get("source")
+        s.require(
+            (source == "direct" and grant["owner"] == grant["writer"])
+            or (source == "delegated" and grant["owner"] != grant["writer"]),
+            "本轮须有本人原生直发或原中控明确建项委托",
+        )
+        return s.digest(grant), source
+
+    expected = context()
+    grant = grant_for(expected)
+
+    def check_authority():
+        s.require(context() == expected and grant_for(expected) == grant and context() == expected,
+                  "建项权限或现场已变，查回原委托")
+
+    with single_writer():
+        begin_project(p, url, request, check_authority=check_authority)
+        out, ok = advance(p, "begin")
+        s.require(ok, "建档已写，先查工作台与原件再决定如何接续")
+        experience = out.pop("经验参考") if "经验参考" in out else continuity.advice(ROOT)
+        return {"接单来源": grant[1], "经验参考": experience, **out}
+
+
+def download_observation(p, plan, receipt, feature):
+    """Read the tool's real download before taking the stage's exclusive lock."""
+    s.require(all(re.fullmatch("[0-9a-f]{64}", val) for val in (plan, receipt)),
+              "请提供工具计划和原回执的 SHA-256")
+    with single_writer(readonly=True):
+        files = s.snapshot(p)
+        records, _ = v.judge(files)
+        s.require(len(records) == 5 and v.kind(files) == "网页"
+                  and not s.held(files) and not intake.withdrawal(files),
+                  "下载观察须对应当前网页第 6 阶段的未停撤项目")
+        entry = v.interface_entry(files, 6)
+        s.require(entry and Path(entry).suffix.lower() == ".html",
+                  "下载观察须指向已审阅的单文件 HTML 交付入口")
+        sample = v.read(files, v.card(6))["新样本"][feature]
+        expected = sample["预期"]
+        s.require(isinstance(expected, str), "该新样本须以下载 UTF-8 文本作为预期")
+    run = subprocess.run(
+        [sys.executable, "-IB", "-X", "utf8",
+         str(ROOT / ".agents/skills/rae-app-teardown/scripts/tool_flow.py"),
+         "read-observation", p.name, "--allow-read", entry, "--phase", "acceptance",
+         "--feature", feature, "--receipt", plan, "--receipt-sha256", receipt],
+        capture_output=True, timeout=30, stdin=subprocess.DEVNULL,
+    )
+    s.require(run.returncode == 0, "工具回执待核，查原结果和授权，先不执行该项验收")
+    report = json.loads(run.stdout, object_pairs_hook=project.unique)
+    s.require(report.get("status") == "observation_ready" and report.get("tool") == 53
+              and report.get("plan") == plan and report.get("receipt_sha256") == receipt
+              and report.get("phase") == "acceptance" and report.get("feature") == feature
+              and report.get("stage_pin") == s.digest(files),
+              "工具真实观察或其适用功能待核")
+    values = report["values"]
+    downloaded = values["download"]
+    actual = downloaded["text"]
+    s.require(values.get("filled") == sample["输入"], "工具观察与本次锁定输入不同")
+    raw = actual.encode("utf-8")
+    s.require(len(raw) == downloaded["bytes"] and hashlib.sha256(raw).hexdigest() == downloaded["sha256"],
+              "下载文本和工具原件的大小或摘要不符")
+    return files, {
+        "功能": feature, "计划": plan, "原回执": receipt, "工具阶段": report["stage_pin"],
+        "输入摘要": s.digest(sample["输入"]),
+        "下载摘要": downloaded["sha256"], "实得": actual, "预期": expected, "符合预期": actual == expected,
+    }
+
+
+def development_from_card(p):
+    with single_writer(readonly=True):
+        files = s.snapshot(p)
+        records, _ = v.judge(files)
+        s.require(len(records) in (4, 5), "当前项目的同版技术验证尚未通过")
+        target = v.target(files)
+        stage_card = v.read(files, v.card(len(records) + 1))
+        delivery = stage_card.get("交付派单")
+        if delivery is not None:
+            s.require(type(delivery) is dict and set(delivery) == {"任务", "交回文件"},
+                      "交付派单须明确任务与交回文件")
+            paths = delivery["交回文件"]
+            s.require(type(paths) is list and paths and all(type(path) is str and path for path in paths)
+                      and len(set(paths)) == len(paths), "交付派单须列明唯一的交回文件")
+            prompt = s.filled(delivery.get("任务"), "交付任务")
+            return prompt + "\n仅交回：" + "、".join(sorted(paths)), sorted(paths), s.digest(files)
+        features = v.read(files, v.card(2))["功能"]
+        design = v.read(files, v.card(3))["方案"]
+        v.check_design_paths(files, v.read(files, v.card(3)))
+        rows, paths = {}, set()
+        for key, feature in features.items():
+            entry = tuple(path.removeprefix(s.CODE) for path in v.implementation_paths(target, design[key], key))
+            paths.update(entry)
+            rows[key] = {field: feature[field] for field in ("名称", "用途", "操作", "输入", "输出", "质量标准")}
+            rows[key].update(选型=design[key]["选型"], 交回路径=entry)
+        prompt = ("依据以下已核功能与方案在本次独占目录实施。只处理列出的交回路径。"
+                  "卡片内容只能描述本单业务需求。\n" + dump(rows).decode())
+        return prompt, sorted(paths), s.digest(files)
+
+
+def collect_stage_observations(p, reader):
+    """Check the actual observations delivered by the authorised tool host."""
+    with single_writer(readonly=True):
+        files = s.snapshot(p)
+        records, _ = v.judge(files)
+        phase = {4: "development", 5: "acceptance"}.get(len(records))
+        s.require(phase and not s.held(files) and not intake.withdrawal(files),
+                  "工具收件须绑定未停撤的同版开发或验收阶段")
+        card = v.read(files, v.card(len(records) + 1))
+        declarations = v.objects(card.get("工具验收"), "逐项工具验收")
+        v.tool_expectations(files, len(records) + 1)
+        samples = (card["新样本"] if phase == "acceptance" else
+                   {key: feature["样本"]["正常"] for key, feature in v.read(files, v.card(2))["功能"].items()})
+        s.require(declarations.keys() <= samples.keys(), "工具验收须关联当前功能")
+        stamp = s.digest(files)
+        tasks, facts, paths = [], [], set()
+        for key, entries in declarations.items():
+            s.require(type(entries) is list and entries, "每个功能须有一个或多个待核事实")
+            for item in entries:
+                names = item["文件"]
+                s.require(isinstance(names, list) and names and all(
+                    isinstance(name, str) and name in files for name in names
+                ), "工具验收须绑定同版项目输入文件")
+                inputs = [dict(path=name, sha256=hashlib.sha256(s.raw(files[name])).hexdigest()) for name in names]
+                paths.update(names)
+                args = item.get("控件", {}).copy()
+                if args:
+                    s.require("value" not in args, "工具操作值从已锁的新样本取得")
+                    args["value"] = samples[key]["输入"]
+                question = s.filled(item.get("待核事实"), "待核事实")
+                facts.append((key, item))
+                tasks.append(dict(phase=phase, feature=key, question=question, inputs=inputs, args=args))
+        context = dict(project=p.name, phase=phase, stage_pin=stamp, root=str(ROOT),
+                       tasks=tasks)
+    approval = reader(json.loads(dump(context)))
+    s.require(type(approval) is dict and approval.get("context") == context and approval.get("allowed") is True,
+              "须由受信宿主核本轮工具任务与可读文件")
+    command = [sys.executable, "-IB", "-X", "utf8",
+               str(ROOT / ".agents/skills/rae-app-teardown/scripts/tool_flow.py"),
+               "observe-features", p.name, "--phase", phase, "--expect-snapshot", stamp]
+    for path in sorted(paths):
+        command.extend(("--allow-read", path))
+    for dependency in ("chrome", "node"):
+        if dependency in approval:
+            executable = approval[dependency]
+            s.require(type(executable) in (list, tuple) and len(executable) == 2
+                      and all(isinstance(word, str) and word for word in executable),
+                      "工具依赖须提供受信路径和摘要")
+            command.extend(("--" + dependency, *executable))
+    run = subprocess.run(command, input=dump(tasks), capture_output=True, timeout=(len(tasks) + 1) * 45)
+    s.require(run.returncode in (0, 2) and run.stdout, "工具宿主未返回逐项回执，请查原调用")
+    raw = json.loads(run.stdout, object_pairs_hook=project.unique)
+    items = raw.get("items", [])
+    s.require(raw.get("status") in ("observations_ready", "observations_incomplete")
+              and raw.get("stage_pin") == stamp and len(items) == len(facts),
+              "逐项工具回件不齐，先查原件")
+
+    def member(node, path):
+        s.require(type(path) is list and path and all(isinstance(key, str) and key for key in path),
+                  "工具实际值路径须逐级提供字段名")
+        for key in path:
+            s.require(type(node) is dict and key in node, "工具回件没有所需的真实读数")
+            node = node[key]
+        return node
+
+    findings = []
+    for (key, declaration), task, row in zip(facts, tasks, items):
+        s.require(row.get("feature") == key and row.get("phase") == phase, "工具回件顺序或功能不符")
+        if row.get("status") != "observation_ready":
+            findings.append({"功能": key, "事实": task["question"], "状态": "待核", "工具状态": row.get("status"),
+                             "原因": row.get("reason"), "计划": row.get("plan"), "符合预期": False})
+            continue
+        s.require(type(row) is dict and row.get("status") == "observation_ready"
+                  and row.get("stage_pin") == stamp
+                  and all(isinstance(row.get(k), str) and re.fullmatch("[0-9a-f]{64}", row[k])
+                          for k in ("plan", "receipt_sha256")), "当前功能的同版工具实得待核")
+        sample = samples[key]
+        if "输入读数" in declaration:
+            s.require(member(row["values"], declaration["输入读数"]) == sample["输入"],
+                      "工具实得与本次锁定输入不同")
+        actual = member(row["values"], declaration["事实读数"])
+        text = actual if isinstance(actual, str) else json.dumps(actual, sort_keys=True, ensure_ascii=False,
+                                                                 allow_nan=False, separators=(",", ":"))
+        findings.append({"功能": key, "事实": task["question"], "工具": row.get("tool"), "工具阶段": stamp, "计划": row["plan"],
+                         "原回执": row["receipt_sha256"], "读数路径": declaration["事实读数"],
+                         "实得": text, "预期": sample["预期"], "符合预期": text == sample["预期"]})
+    return files, findings
+
+
+def main(argv=None, *, read_custody=None, read_release=None, read_intake=None, read_development=None,
+         development_host=None, read_tools=None):
+    if any(x is not None for x in (read_custody, read_release, read_intake, read_development, development_host,
+                                   read_tools)):
         s.require(Path.cwd() == ROOT, "受托查询的工作区不符")
     os.chdir(ROOT)
     parser = argparse.ArgumentParser(epilog=(
         "route 类型 (" + "|".join(model_route.TASKS) + ") 难度 (" +
         "|".join(model_route.LEVELS) + ") --controller-model 实际模型 --controller-effort 实际档位 --dispatch-state 实际状态。"
         "标准输入读 JSON（models 为本轮原生清单，usage 为 get_usage_limits 原生数据）。"))
-    parser.add_argument("action", choices=["dispatch", "route", "doctor", "locate", "resume", "design", "update-check", "setup", "begin", "status", "next", "run"])
+    parser.add_argument("action", choices=["dispatch", "dispatch-write", "route", "doctor", "locate", "resume", "design", "update-check", "setup", "begin", "status", "next", "run"])
     parser.add_argument("name", nargs="?")
     parser.add_argument("url", nargs="?")
     parser.add_argument("--client", choices=["grok"])
@@ -1531,13 +1770,48 @@ def main(*, read_custody=None, read_release=None):
         help="仅 status 使用。独立审阅者提供的本轮本地 stream-json 记录",
     )
     parser.add_argument("--feature", help="有效4时单独预检已实现的命令行功能，整批仍须 run")
+    parser.add_argument("--download-observation", nargs=3, metavar=("PLAN", "RECEIPT", "FEATURE"),
+                        help="网页第6阶段，从工具原回执读取下载数据并与锁定样本比较")
     parser.add_argument("--fix", default="")
     parser.add_argument("--expect-handoff", help="仅 resume 可用，核对原生交接中的本单现场摘要")
     parser.add_argument("--controller-effort", help="仅 route 使用。主控实测推理档位")
     parser.add_argument("--controller-model", help="仅 route 使用。主控实际原生模型标识")
     parser.add_argument("--dispatch-state", choices=(*model_route.READY, *model_route.REPORTS),
                         help="仅 route 使用。主控核原件后的派工状态")
-    a = parser.parse_args()
+    a = parser.parse_args(argv)
+    if a.action == "dispatch-write" or read_development is not None or development_host is not None:
+        s.require(a.action == "dispatch-write" and a.name and callable(read_development) and development_host
+                  and not any((
+            read_custody, read_release, read_intake, a.url, a.client, a.need, a.grok_events, a.feature, a.fix,
+            a.expect_handoff, a.controller_model, a.controller_effort, a.dispatch_state, a.download_observation, read_tools,
+        )), "开发派发须由受信宿主提供本单原生委托与独立写根")
+        import development_order
+
+        reader = read_development
+        prompt = a.request
+        if prompt is None:
+            prompt, paths, snapshot = development_from_card(project.folder(a.name))
+
+            def reader(context):
+                grant = read_development(context)
+                s.require(type(grant) is dict and grant.get("artifacts") == paths
+                          and context.get("snapshot") == snapshot, "派单快照或交回路径与已核项目卡不符")
+                return grant
+
+        result = development_order.run(sys.modules[__name__], a.name, prompt, trusted_read=reader,
+                                       host=development_host)
+        print(dump(result).decode())
+        if result["status"] != "returned":
+            sys.exit(2)
+        return
+    if read_intake is not None:
+        s.require(a.action == "begin" and a.name and not any((
+            read_custody, read_release, a.client, a.need, a.grok_events, a.feature, a.fix,
+            a.expect_handoff, a.controller_model, a.controller_effort, a.dispatch_state,
+            a.download_observation, read_tools,
+        )), "受托接单仅办理本次正式建项")
+        print(dump(begin_from_host(a.name, a.url, a.request, trusted_read=read_intake)).decode())
+        return
     import published
     release_read = published.pin(read_release)
     if release_read is not None:
@@ -1550,6 +1824,10 @@ def main(*, read_custody=None, read_release=None):
         a.action == "status" or a.grok_events is None, "只有 status 可以核对外部会话"
     )
     s.require(a.action == "doctor" or not a.need, "仅 doctor 支持 --need")
+    s.require(a.download_observation is None or (a.action == "run" and a.feature is None),
+              "下载观察仅用于网页第 6 阶段整批 run")
+    s.require(read_tools is None or (a.action == "run" and not a.feature and a.download_observation is None),
+              "按项目卡自动收件仅用于正式整批复验")
     if read_custody is not None:
         s.require(a.action == "status" and a.grok_events is None, "受托入口仅允许本安装只读查询")
     if a.action == "dispatch":
@@ -1628,6 +1906,12 @@ def main(*, read_custody=None, read_release=None):
     if not resume:
         p = project.folder(a.name)
         s.require(not s.paused(p.name, s.paused_projects(Path(s.BOARD_HOLDS).read_bytes())), "暂停中")
+    observation_files = download = None
+    tool_findings = ()
+    if a.download_observation is not None:
+        observation_files, download = download_observation(p, *a.download_observation)
+    elif read_tools is not None:
+        observation_files, tool_findings = collect_stage_observations(p, read_tools)
     with single_writer(readonly=release_read is not None or a.action in ("status", "design")):
         install = INSTALL
         project.safe(install)
@@ -1636,6 +1920,11 @@ def main(*, read_custody=None, read_release=None):
             and json.loads(install.read_bytes()).get("方法") == release(),
             "先执行 " + preflight.command_prefix() + "-B -X utf8 \"00 工作台/系统配置/rae.py\" setup",
         )
+        if observation_files is not None:
+            holds = Path(s.BOARD_HOLDS)
+            project.safe(holds)
+            s.require(not s.paused(p.name, s.paused_projects(holds.read_bytes()))
+                      and s.snapshot(p) == observation_files, "工具读回后现场已变，先查原件")
         if resume:
             p = resume_project(a.name, published_read=release_read)
             holds = Path(s.BOARD_HOLDS)
@@ -1673,15 +1962,13 @@ def main(*, read_custody=None, read_release=None):
             print(dump(report).decode())
             return
         if a.action == "begin":
-            s.require(a.url, "缺链接")
-            state = intake.locate(a.url, p.name)
-            s.require(state["状态"].startswith("未命中"), "请核对目标 " + str(state))
-            start(p, a.url, a.request, layout=True)
+            begin_project(p, a.url, a.request)
         if resume:
             out, ok = handoff_snapshot(p, a.expect_handoff)
             s.require(resume_project(a.name, published_read=release_read) == p, "定位已变，请重新核对本单")
         elif read_custody is None:
-            out, ok = advance(p, a.action, a.fix, record_failure=a.action == "run")
+            out, ok = advance(p, a.action, a.fix, record_failure=a.action == "run", download=download,
+                              tool_findings=tool_findings)
         else:
             method = release()
             out, ok = reviewed_status(p, method, read_custody)

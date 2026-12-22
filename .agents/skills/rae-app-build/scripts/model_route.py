@@ -44,6 +44,9 @@ STANDARD = {
     "gpt-6-luna": (2.5, 0.25, 12.5),
     "gpt-5.6-luna": (5, 0.5, 30),
 }
+SUBSCRIPTION_SOURCE = "https://learn.chatgpt.com/docs/pricing"
+ASTRA_USAGE_SOURCE = "https://community.openai.com/t/what-does-permanent-3x-usage-actually-mean-in-codex/1434789/3"
+ASTRA_USAGE_PLANS = ("plus", "pro", "promax", "business")
 TOKEN_FIELDS = ("uncached_input", "cached_input", "output")
 
 NATIVE_ROW = re.compile(r"^- `(gpt-[\w.-]+)`: .*\bReasoning efforts: ([^.]+)\.$")
@@ -85,7 +88,7 @@ def preferences(task, level):
 
 def inputs(source):
     if not source.lstrip().startswith("{"):
-        return source, {}, None
+        return source, {}, None, None
     try:
         payload = json.loads(source)
     except ValueError:
@@ -94,22 +97,38 @@ def inputs(source):
     usage = payload.get("usage")
     if not isinstance(models, str) or (usage is not None and not isinstance(usage, dict)):
         raise ValueError("分派 JSON 需要 models 原生清单与 usage 原生额度对象。")
+    speed = payload.get("speed")
+    if speed not in (None, "standard", "fast", "ultrafast"):
+        raise ValueError("速度须来自受托宿主，未核实则留空。")
     tokens = payload.get("tokens")
     if tokens is None:
-        return models, usage or {}, None
+        return models, usage or {}, None, speed
     if (not isinstance(tokens, dict) or set(tokens) != set(TOKEN_FIELDS) or
             any(type(tokens[k]) is not int or not 0 <= tokens[k] <= 10**12 for k in TOKEN_FIELDS)):
         raise ValueError("tokens 须提供三项非负整数：未缓存输入、缓存输入、输出。")
-    return models, usage or {}, tuple(tokens[k] for k in TOKEN_FIELDS)
+    return models, usage or {}, tuple(tokens[k] for k in TOKEN_FIELDS), speed
 
 
-def allowance(usage, now):
+def usage_bucket(usage):
     by_id = usage.get("rateLimitsByLimitId")
     bucket = by_id.get("codex") if isinstance(by_id, dict) else None
     if bucket is None:
         bucket = usage.get("rateLimits")
     if not isinstance(bucket, dict) or bucket.get("limitId") not in (None, "codex"):
         bucket = {}
+    return bucket
+
+
+def require_included_usage(usage):
+    quota = allowance(usage, time.time())
+    credits_data = usage_bucket(usage).get("credits")
+    if (quota["状态"] not in ("可用", "紧张") or not isinstance(credits_data, dict)
+            or credits_data.get("hasCredits") is not False or credits_data.get("unlimited") is not False):
+        raise ValueError("额度不可用，或无法确认仅消耗订阅内额度，未开始新回合")
+
+
+def allowance(usage, now):
+    bucket = usage_bucket(usage)
     blocked = any(source.get("ordinaryUsageAllowed") is False
                   or source.get("spendControlReached") is True
                   or source.get("rateLimitReachedType")
@@ -164,7 +183,7 @@ def plan(task, level, controller, state, read_models, controller_effort=None):
     if (controller, controller_effort) != (CONTROLLER, EFFORT):
         return {**result, "状态": "待中控核实",
                 "操作": "由原生界面核实中控模型及 medium 推理。当前会话若不符，由获准的 Astra 主控接手。"}
-    source, usage, tokens = inputs(read_models())
+    source, usage, tokens, speed = inputs(read_models())
     quota = allowance(usage, time.time())
     result["额度"] = quota
     if quota["状态"] == "受限":
@@ -179,8 +198,24 @@ def plan(task, level, controller, state, read_models, controller_effort=None):
     if not candidates:
         return {**result, "状态": "待中控核实",
                 "操作": "本轮清单缺适合的模型及推理组合。重新核原生能力或调整任务拆分。"}
-    # Order by suitability for included usage. Purchased-credit rates are informational.
     model = candidates[0]
+    astra_usage = speed == "standard" and quota["套餐"] in ASTRA_USAGE_PLANS
+    reason = "按任务能力、难度和原生可用档位排序"
+    if astra_usage and model in ASTRA and all(candidate in candidates for candidate in ASTRA):
+        # The two capable Astra generations have equal Standard credit rates.
+        model = CONTROLLER
+        reason = "同套餐标准速度下，优先采用订阅内可用量约为 6.2 Astra 三倍的 6.3 Astra"
+    elif model in SOL and any(candidate in candidates for candidate in ASTRA):
+        reason = "当前难度由 Sol 胜任，标准 Credits 费率低于同场可用的 Astra"
+    subscription = {
+        "速度": speed or "未知",
+        "选型依据": reason,
+        "Astra订阅口径已匹配": astra_usage,
+        "Astra订阅口径来源": ASTRA_USAGE_SOURCE,
+        "较低标准费率参考": "6.1 Sol 与 6.2 Sol 标准费率相同，低于 Astra",
+        "6.1 Sol订阅口径": "无长上下文附加费" if quota["套餐"] in ASTRA_USAGE_PLANS else "当前套餐未核适用",
+        "Sol订阅口径来源": SUBSCRIPTION_SOURCE,
+    }
     cost = {
         "标准速度Credits每百万": dict(zip(TOKEN_FIELDS, STANDARD[model])),
         "标准速度任务预估Credits": None if tokens is None else credits(STANDARD[model], tokens),
@@ -192,4 +227,4 @@ def plan(task, level, controller, state, read_models, controller_effort=None):
         action = "余量相对距重置时间偏紧，缩小上下文、减少并行和重复尝试，保留足够的推理级别。" + action
     return {**result, "状态": "有执行建议",
             "原生参数": {"model": model, "reasoning_effort": effort},
-            "费用参考": cost, "操作": action}
+            "订阅参考": subscription, "费用参考": cost, "操作": action}

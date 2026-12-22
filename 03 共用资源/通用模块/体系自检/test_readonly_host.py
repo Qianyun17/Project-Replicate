@@ -20,16 +20,20 @@ class Native:
         self.allowance_reads = 0
 
     def call(self, method, **params):
+        if method == "account/read":
+            return {"account": {"type": "chatgpt"}}
         if method == "thread/start":
             key = str(len(self.threads))
             self.threads[key] = dict(id=key, cwd=str(ROOT), model=params["model"],
                                      reasoningEffort=params["config"]["model_reasoning_effort"])
-            return {"thread": self.threads[key]}
+            return {"thread": self.threads[key], "sandbox": {"type": "readOnly", "networkAccess": False},
+                    "approvalPolicy": "never", "serviceTier": "default"}
         if method == "thread/read":
             return {"thread": self.threads[params["threadId"]]}
         if method == "account/rateLimits/read":
             self.allowance_reads += 1
-            return {"rateLimits": {"primary": dict(usedPercent=8, resetsAt=4102444800)}}
+            return {"rateLimits": {"primary": dict(usedPercent=8, resetsAt=4102444800),
+                                   "credits": {"hasCredits": False, "unlimited": False}}}
         if method == "model/list":
             return {"data": [dict(model="gpt-6-luna", supportedReasoningEfforts=[dict(reasoningEffort="low")])]}
         if method == "turn/start":
