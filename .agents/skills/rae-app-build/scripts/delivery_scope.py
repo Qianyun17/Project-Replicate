@@ -64,7 +64,7 @@ def changes(repo, root, issue_root, *revisions):
     return paths
 
 
-def check_history(repo, root, issue_root, base_id, head_id):
+def check_history(repo, root, issue_root, base_id, head_id, inspect_blob=None):
     # Traverse every branch. Compare merge resolutions to the first parent;
     # the other parents are independently visited unless already in the base.
     touched = set()
@@ -76,6 +76,13 @@ def check_history(repo, root, issue_root, base_id, head_id):
         try:
             paths = changes(repo, root, issue_root, *parents[:1], commit)
             touched.update(path for path in paths if path.startswith(issue_root))
+            if inspect_blob:
+                changed = set(paths)
+                for item in git(repo, "ls-tree", "-rz", commit, "--", root, issue_root).split(b"\0"):
+                    if item:
+                        meta, name = item.split(b"\t", 1)
+                        if name.decode() in changed:
+                            inspect_blob(name.decode(), git(repo, "cat-file", "blob", meta.split()[2].decode()))
         except ValueError as error:
             raise ValueError(f"新增提交 {commit}: {error}") from error
     return touched
@@ -126,7 +133,7 @@ def expected_snapshots(expected, project):
     return result
 
 
-def inspect(repo, project, head="HEAD", base="refs/remotes/origin/main", *, expected=_UNSET):
+def inspect(repo, project, head="HEAD", base="refs/remotes/origin/main", *, expected=_UNSET, inspect_blob=None):
     repo = Path(repo).resolve(strict=True)
     if (not project or project in (".", "..") or any(char in project for char in '/\\\0<>:"|?*')
             or project.endswith((" ", ".")) or project.split(".")[0].casefold() in
@@ -145,7 +152,7 @@ def inspect(repo, project, head="HEAD", base="refs/remotes/origin/main", *, expe
     changed = changes(repo, root, issue_root, base_id, head_id)
     if not changed or not any(path.startswith(root) for path in changed):
         raise ValueError("缺少本次项目交付文件")
-    touched = check_history(repo, root, issue_root, base_id, head_id)
+    touched = check_history(repo, root, issue_root, base_id, head_id, inspect_blob)
     baseline = public_snapshots(repo, base_id, issue_root)
     current = {}
     tree = git(repo, "ls-tree", "-rz", head_id, "--", root, issue_root)

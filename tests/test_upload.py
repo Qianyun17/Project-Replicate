@@ -1,0 +1,100 @@
+"""Use trusted tools against disposable Git objects, including old web deliveries."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+
+import test_delivery_scope as fixtures
+
+S = fixtures.SOURCE.parent
+
+
+class Upload(unittest.TestCase):
+    setUp = fixtures.DeliveryScopeTest.setUp
+    git_run = fixtures.DeliveryScopeTest.git_run
+    write = fixtures.DeliveryScopeTest.write
+    commit = fixtures.DeliveryScopeTest.commit
+    root = '04 复刻项目总站/Demo/'
+
+    def begin(self, old=None, paused=False):
+        self.write('00 工作台/暂停项目.json', json.dumps({'Demo':'暂停'} if paused else {}))
+        if old:
+            self.write(self.root+old, '历史结论保留')
+        self.commit()
+        self.base = self.git_run('git','rev-parse','HEAD').decode().strip()
+        self.write(self.root+'README.md', '[本次上传与验收情况](本次上传.md)')
+        self.write(self.root+'项目验收标准.md', '必须可导出')
+        self.write(self.root+'项目验收结果.md', '未通过')
+        (self.work/self.root/'样本.mov').write_bytes(b'\xff\x00video')
+
+    def prepare(self):
+        self.git_run('git','add','-A')
+        data = json.dumps({'项目验收标准':'必须可导出','实际验收结果':'未通过，导出为空'}).encode()
+        subprocess.run([sys.executable,'-B','-X','utf8',str(S/'upload.py'),'Demo'],
+                       input=data,cwd=self.work,env=self.env,check=True,stdout=subprocess.PIPE)
+        self.commit()
+
+    def check(self, ok=True):
+        r = subprocess.run([sys.executable,'-B','-X','utf8',str(S/'check_pr.py'),self.base,'HEAD'],
+                           cwd=self.work,env=self.env,capture_output=True)
+        self.assertEqual(r.returncode == 0, ok, r.stderr.decode(errors='replace'))
+        if ok:
+            self.assertIn('项目验收另计',r.stdout.decode())
+        return r.stderr
+
+    def test_partial_with_binary_and_stale_proof(self):
+        self.begin()
+        self.prepare()
+        self.check()
+        text=(self.work/self.root/'本次上传.md').read_text(encoding='utf8')
+        self.assertIn('未通过，导出为空', text)
+        self.assertIn('待核', text)
+        self.assertIn('随附材料', text)
+        self.write(self.root+'新案例.txt','new')
+        self.commit()
+        self.check(False)
+
+    def test_old_contract_and_cases(self):
+        self.begin('00 项目管理/本地网页验收.json')
+        self.prepare()
+        self.check()
+        self.base = self.git_run('git','rev-parse','HEAD').decode().strip()
+        (self.work/self.root/'本次上传.md').unlink()
+        self.write(self.root+'案例二.txt','another example')
+        self.prepare()
+        self.check()
+
+    def test_stage_and_mixed_project(self):
+        self.begin('00 项目管理/阶段.json')
+        self.prepare()
+        self.check()
+        self.write('04 复刻项目总站/Other/file','other')
+        self.commit()
+        self.check(False)
+
+    def test_usable_and_private(self):
+        self.begin('00 项目管理/成品验收.json')
+        self.prepare()
+        self.check()
+        self.write(self.root+'.env','private')
+        self.commit()
+        self.check(False)
+
+    def test_pause(self):
+        self.begin(paused=True)
+        self.prepare()
+        self.check(False)
+
+    def test_intermediate_secret(self):
+        self.begin()
+        self.write(self.root+'public.txt','password='+'example12345')
+        self.commit()
+        (self.work/self.root/'public.txt').unlink()
+        self.prepare()
+        self.assertIn('疑似凭据',self.check(False).decode())
+
+    def test_missing_note_keeps_formal_check(self):
+        self.begin()
+        self.commit()
+        self.check(False)
