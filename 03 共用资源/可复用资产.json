@@ -52,5 +52,41 @@
     "测试": "03 共用资源/通用模块/数量账/selfcheck.py",
     "源码摘要": "700e5528ea9fd4ff25f75898d1153bd196e4f6ca499efac2f76adf05d20b08e9",
     "测试摘要": "6563f17355bb25f4157ec092ce8d2bd562ec78352d17aa9f43d8de574045c970"
+  },
+  "M003": {
+    "名称": "文件证据核对",
+    "类型": "模块",
+    "版本": "1.0.0",
+    "状态": "已验证",
+    "来源": "e7888006 的 resources.fingerprint、continuity.validate 与 issue_workflow.evidence 文件摘要办法，已在项目资产索引合成样例中复验",
+    "适用": "可信工作树中的单文件来源、证据范围与固定摘要回读",
+    "例外": "限单文件与稳定工作树；真实项目采用、Windows 行为和业务证据内容另验",
+    "接口": "fingerprint(root, relative) 和 check_reference(root, reference)，详见同目录 README.md",
+    "许可": "本仓库自有实现，仅按授权使用",
+    "依赖": "Python 3.11+ 标准库",
+    "复验": "python3 -B \"00 工作台/系统配置/selftest.py\" -v -p test_post_assets.py",
+    "升级回退": "按同版恢复模块、调用者、专项测试和索引，重跑复验",
+    "源码": "03 共用资源/通用模块/文件证据/evidence_files.py",
+    "测试": "03 共用资源/通用模块/体系自检/test_post_assets.py",
+    "源码摘要": "7f0699447d7f687315f3985d781d3b8b59a36595d65b1507ae942a81b8f0695e",
+    "测试摘要": "d6be2136d2d05cd280d65809bd32fcf5f892f0d8c4aae8cac610f68e417fe6e9"
+  },
+  "M004": {
+    "名称": "文本逐字对照",
+    "类型": "模块",
+    "版本": "1.0.0",
+    "状态": "已验证",
+    "来源": "公开 main e7888006，Laper S16 的 assistant.py:fidelity，原函数随 ff42d45 的独立实现发布，同源逻辑语法树一致",
+    "适用": "文本交接或改稿核对，检查解码后字符、换行和常见不可见字符",
+    "例外": "中文差异摘要，可节选；整份差异分段核对，二进制或语义核查另验",
+    "接口": "fidelity(original, candidate) → str；候选缺失传 None",
+    "许可": "Qianyun17 本仓库自有实现，仅按授权使用",
+    "依赖": "Python 3.11+ 标准库 difflib 与 re",
+    "复验": "python3 -B \"00 工作台/系统配置/selftest.py\" -v -p test_text_fidelity.py",
+    "升级回退": "按同版恢复模块、测试及索引，重跑专项",
+    "源码": "03 共用资源/通用模块/文本逐字对照/text_fidelity.py",
+    "测试": "03 共用资源/通用模块/体系自检/test_text_fidelity.py",
+    "源码摘要": "f36d1b7a34ccb0d3e7ba3a314399f4b4494775d78aaa3945bab13f473212b575",
+    "测试摘要": "106185b2750f238c383b26124de679bd9affa2478c1b9512c51149847f35ec8c"
   }
 }

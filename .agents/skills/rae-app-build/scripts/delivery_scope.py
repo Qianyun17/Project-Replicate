@@ -12,7 +12,7 @@ import sys
 
 
 PROJECTS = "04 复刻项目总站"
-ISSUES = "05 问题与改进/复刻问题"
+ISSUE_FOLDER = "问题与修复"
 PRIVATE_NAMES = re.compile(
     r"(^|/)(?:\.env(?:\..*)?|__pycache__|\.git|\.local|node_modules|"
     r".*(?:\.pem|\.key|\.p12|\.pfx|\.sqlite3?|\.db|\.pyc|\.log)|"
@@ -34,10 +34,12 @@ SNAPSHOT = re.compile(r"I-[0-9a-f]{12}/[1-9][0-9]*[.]md")
 
 
 def check_path(path, root, issue_root):
-    if not path.startswith((root, issue_root)):
+    if not path.startswith(root):
         raise ValueError("交付范围外文件: " + path)
     if PRIVATE_NAMES.search(path):
         raise ValueError("私件或缓存路径: " + path)
+    if path == issue_root.rstrip("/"):
+        raise ValueError("公开问题路径须为目录: " + path)
     if path.startswith(issue_root):
         name = path[len(issue_root):]
         if name not in ("README.md", "index.json") and not SNAPSHOT.fullmatch(name):
@@ -78,7 +80,7 @@ def check_history(repo, root, issue_root, base_id, head_id, inspect_blob=None):
             touched.update(path for path in paths if path.startswith(issue_root))
             if inspect_blob:
                 changed = set(paths)
-                for item in git(repo, "ls-tree", "-rz", commit, "--", root, issue_root).split(b"\0"):
+                for item in git(repo, "ls-tree", "-rz", commit, "--", root).split(b"\0"):
                     if item:
                         meta, name = item.split(b"\t", 1)
                         if name.decode() in changed:
@@ -148,14 +150,14 @@ def inspect(repo, project, head="HEAD", base="refs/remotes/origin/main", *, expe
     if git(repo, "merge-base", base_id, head_id).decode().strip() != base_id:
         raise ValueError("待交付提交未基于本地 origin/main")
     root = f"{PROJECTS}/{project}/"
-    issue_root = f"{ISSUES}/{project}/"
+    issue_root = f"{root}{ISSUE_FOLDER}/"
     changed = changes(repo, root, issue_root, base_id, head_id)
-    if not changed or not any(path.startswith(root) for path in changed):
+    if not changed or not any(not path.startswith(issue_root) for path in changed):
         raise ValueError("缺少本次项目交付文件")
     touched = check_history(repo, root, issue_root, base_id, head_id, inspect_blob)
     baseline = public_snapshots(repo, base_id, issue_root)
     current = {}
-    tree = git(repo, "ls-tree", "-rz", head_id, "--", root, issue_root)
+    tree = git(repo, "ls-tree", "-rz", head_id, "--", root)
     project_files = 0
     snapshots = {}
     index = None
@@ -165,7 +167,7 @@ def inspect(repo, project, head="HEAD", base="refs/remotes/origin/main", *, expe
         check_path(path, root, issue_root)
         if meta.split()[0] not in (b"100644", b"100755"):
             raise ValueError("交付目录存在链接或私件: " + path)
-        project_files += path.startswith(root)
+        project_files += not path.startswith(issue_root)
         if path.startswith(issue_root):
             name = path[len(issue_root):]
             oid = meta.split()[2].decode("ascii")

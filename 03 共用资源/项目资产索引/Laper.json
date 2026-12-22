@@ -1,0 +1,1378 @@
+{
+  "schema_version": 1,
+  "project": "Laper",
+  "feature_index": {
+    "path": "原版与复刻版功能对比表.md",
+    "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+  },
+  "features": {
+    "F001": {
+      "decision": "project_only",
+      "reason": "`create`：项目壳、待采纳开场和实际文稿的分离依赖 Laper 作品结构。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F002": {
+      "decision": "project_only",
+      "reason": "`create`：建稿参考图与参考资料进入本方当次写作上下文。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F003": {
+      "decision": "project_only",
+      "reason": "`import_fdx`：FDX 导入保留剧本段落和样式；PDF 文本另走提取和本方分段。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F004": {
+      "decision": "project_only",
+      "reason": "`episodeNew`：分集建立后选中同一项目下的独立正文和设置。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F005": {
+      "decision": "project_only",
+      "reason": "`rename`：分集标识对应当前集，标题变化保留文稿数据。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F006": {
+      "decision": "project_only",
+      "reason": "`dropEp`：移除集依赖作品内剩余集与重选后的编辑状态。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F007": {
+      "decision": "project_only",
+      "reason": "`selectEpisode`：集选择与当前编辑、同步和分镜状态绑定。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F008": {
+      "decision": "project_only",
+      "reason": "`snapshot`：读取本机作品与版本，重开仍依赖对应 ID 和库。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F009": {
+      "decision": "project_only",
+      "reason": "`coverEdit`：封面关联作品信息和本机媒体，纯文本无该字段。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F013": {
+      "decision": "project_only",
+      "reason": "`parsePreview`：纯稿进入段落识别预览，需要系统的场头和角色规则。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F014": {
+      "decision": "unverified",
+      "reason": "`polishFormat`：模型整理走候选预览；公开对比仍要求手核增写，不能提取成无损格式化器。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F019": {
+      "decision": "project_only",
+      "reason": "`headingDialog`：场头变更须保留地点关联与剧本文字。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F020": {
+      "decision": "project_only",
+      "reason": "`editor`：场界从剧本段落类型和场头推导。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F022": {
+      "decision": "project_only",
+      "reason": "`layout`：按剧本排版估读时，不是媒体或表演计时。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F023": {
+      "decision": "project_only",
+      "reason": "`editor`：缩放仅影响当前场景编辑视图。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F024": {
+      "decision": "project_only",
+      "reason": "`renderOutline`：大纲属作品中独立复读的状态；对话未采纳时不改。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F025": {
+      "decision": "project_only",
+      "reason": "`bindOutline`：工具栏与当前集大纲的格式和输入区绑定。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F026": {
+      "decision": "project_only",
+      "reason": "`record`：转折依赖项目节拍和场次关联。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F027": {
+      "decision": "project_only",
+      "reason": "`moveVisible`：顺序更新保留本方当前列表标识和显示规则。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F028": {
+      "decision": "project_only",
+      "reason": "`draw`：分场卡片从已识别场次与人物派生。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F029": {
+      "decision": "project_only",
+      "reason": "`draw`：场景列表依赖剧本分场和地点数据对象。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F030": {
+      "decision": "project_only",
+      "reason": "`knowledge`：长期参考留在本方作品资料与保存流程。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F031": {
+      "decision": "project_only",
+      "reason": "`checkedReferences`：临时勾选用于当前请求，不随意写入长期资料。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F032": {
+      "decision": "project_only",
+      "reason": "`world`：世界规则是本方资料表的一类，由项目持久化。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F033": {
+      "decision": "project_only",
+      "reason": "`ask`：对世界设定的建议走本方资料与人工采纳流程。",
+      "source": {
+        "path": "04 程序源码/assistant.py",
+        "sha256": "af001886af82038740af0473e6f916bdde51f79402bbb876e5834f9a94a69e51"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F034": {
+      "decision": "project_only",
+      "reason": "`castIndex`：角色行识别和别名处理要求本方段落与人物结构。",
+      "source": {
+        "path": "04 程序源码/core.js",
+        "sha256": "c75245d77289cd4f29414d8b1738c5789c6581ee46f1c6eeaa3024cf0b14026c"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F035": {
+      "decision": "project_only",
+      "reason": "`castReferences`：档案、别名、出场和当前作品引用联动。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F037": {
+      "decision": "project_only",
+      "reason": "`record`：人物档案字段和关系绑定在项目数据结构内。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F038": {
+      "decision": "project_only",
+      "reason": "`content`：选角和表演备注映射到本方人物清单与导出。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F039": {
+      "decision": "project_only",
+      "reason": "`network`：关系图节点及边来自本方人物或地点对象。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F040": {
+      "decision": "project_only",
+      "reason": "`endpoint`：关系两端由本方实体标识与历史标签定位。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F041": {
+      "decision": "project_only",
+      "reason": "`board`：地点卡片摆放依赖本方记录与画布状态。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F042": {
+      "decision": "project_only",
+      "reason": "`network`：空间连线用本方世界资料关系字段。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F043": {
+      "decision": "project_only",
+      "reason": "`placeGroups`：地点分组根据本方记录和人工命名。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F044": {
+      "decision": "project_only",
+      "reason": "`content`：勘景输出投影本方地点资料，记录维护仍在作品内。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F045": {
+      "decision": "project_only",
+      "reason": "`propControls`：道具范围和编辑控件依赖本方场次、人物和记录。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F046": {
+      "decision": "project_only",
+      "reason": "`bindProps`：清单与道具约束由本方记录和保存链维护。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F055": {
+      "decision": "project_only",
+      "reason": "`create`：开场提案走本方模型适配和人工采纳。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F056": {
+      "decision": "unverified",
+      "reason": "`ask`：整稿读取受上下文限定，超长稿覆盖不能从提示推出。",
+      "source": {
+        "path": "04 程序源码/assistant.py",
+        "sha256": "af001886af82038740af0473e6f916bdde51f79402bbb876e5834f9a94a69e51"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F057": {
+      "decision": "project_only",
+      "reason": "`writing_intent`：诊断路由和只读约定依赖本方写作意图。",
+      "source": {
+        "path": "04 程序源码/assistant.py",
+        "sha256": "af001886af82038740af0473e6f916bdde51f79402bbb876e5834f9a94a69e51"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F058": {
+      "decision": "project_only",
+      "reason": "`submitQuestion`：选区与候选改写须保留稿件和版本上下文。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F059": {
+      "decision": "project_only",
+      "reason": "`prepareScene`：光标所在场的定位依赖本方分场。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F060": {
+      "decision": "project_only",
+      "reason": "`previewPatch`：精准替换与原句、版本和采纳流程相连。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F061": {
+      "decision": "project_only",
+      "reason": "`submitQuestion`：跨集目标依本方集与场标识定位。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F062": {
+      "decision": "project_only",
+      "reason": "`ask`：三幕候选通过本方写作方法与版本采纳链。",
+      "source": {
+        "path": "04 程序源码/assistant.py",
+        "sha256": "af001886af82038740af0473e6f916bdde51f79402bbb876e5834f9a94a69e51"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F063": {
+      "decision": "project_only",
+      "reason": "`writing_intent`：本方写作顾问是方法路由替代，既不抽取服务市场也不计复用。",
+      "source": {
+        "path": "04 程序源码/assistant.py",
+        "sha256": "af001886af82038740af0473e6f916bdde51f79402bbb876e5834f9a94a69e51"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F064": {
+      "decision": "project_only",
+      "reason": "`catalog`：S00 至 S19 为随包项目方法，文本服务于剧本文档形态。",
+      "source": {
+        "path": "04 程序源码/assistant.py",
+        "sha256": "af001886af82038740af0473e6f916bdde51f79402bbb876e5834f9a94a69e51"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F065": {
+      "decision": "project_only",
+      "reason": "`explicit_shots`：分镜文字候选依赖场、镜头和本方输出约定。",
+      "source": {
+        "path": "04 程序源码/assistant.py",
+        "sha256": "af001886af82038740af0473e6f916bdde51f79402bbb876e5834f9a94a69e51"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F066": {
+      "decision": "project_only",
+      "reason": "`record`：镜头与当前场绑定在作品数据内。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F067": {
+      "decision": "project_only",
+      "reason": "`record`：镜号、焦距及景别字段属于本方镜头表。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F068": {
+      "decision": "project_only",
+      "reason": "`board`：画布编排复用本方实体和位置约定。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F074": {
+      "decision": "project_only",
+      "reason": "`assets`：从本机作品的任务及资产历史读取。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F075": {
+      "decision": "project_only",
+      "reason": "`canRetryMedia`：重试依据本方任务依赖、版本和额度提示。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F076": {
+      "decision": "project_only",
+      "reason": "`route`：导航与当前作品、分集、场次绑定。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F077": {
+      "decision": "project_only",
+      "reason": "`create`：影像作品使用本地作品库及本方卷结构。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F078": {
+      "decision": "project_only",
+      "reason": "`defaultReel`：增卷依赖当前影片及其镜头字段。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F079": {
+      "decision": "project_only",
+      "reason": "`editTextShots`：场景及镜头描述保存在本方卷文档中。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F080": {
+      "decision": "unverified",
+      "reason": "`panel_plan`：本方分镜计划和本地生成有据，云端质感及等价性缺证。",
+      "source": {
+        "path": "04 程序源码/studio.py",
+        "sha256": "2e0164e648a2f550a5becd618b8d32bb4d5bc70e32dee76345376443c2a80814"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F081": {
+      "decision": "project_only",
+      "reason": "`textShots`：行动字段与本方镜头、卷结构绑定。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F082": {
+      "decision": "project_only",
+      "reason": "`editTextShots`：手写清单与本方卷编辑和保存流程绑定。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F083": {
+      "decision": "project_only",
+      "reason": "`explicit_shots`：拆镜候选依赖本场剧本、镜头规则及人工确认。",
+      "source": {
+        "path": "04 程序源码/assistant.py",
+        "sha256": "af001886af82038740af0473e6f916bdde51f79402bbb876e5834f9a94a69e51"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F084": {
+      "decision": "unverified",
+      "reason": "`panel_input`：分镜生成以本方图板和渲染路径为限，跨镜角色一致性待核。",
+      "source": {
+        "path": "04 程序源码/studio.py",
+        "sha256": "2e0164e648a2f550a5becd618b8d32bb4d5bc70e32dee76345376443c2a80814"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F085": {
+      "decision": "unverified",
+      "reason": "`tail_image`：带入本方末帧与图层；跨卷连续效果和构图待核。",
+      "source": {
+        "path": "04 程序源码/studio.py",
+        "sha256": "2e0164e648a2f550a5becd618b8d32bb4d5bc70e32dee76345376443c2a80814"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F086": {
+      "decision": "unverified",
+      "reason": "`continue_motion`：本方图层与轨迹可对照；自然衔接未经完整验证。",
+      "source": {
+        "path": "04 程序源码/studio.py",
+        "sha256": "2e0164e648a2f550a5becd618b8d32bb4d5bc70e32dee76345376443c2a80814"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F087": {
+      "decision": "project_only",
+      "reason": "`choose`：成片版本归属于本方任务和本地作品。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F088": {
+      "decision": "project_only",
+      "reason": "`export`：剧本单选与可用 FDX 的本方组合规则绑定。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F089": {
+      "decision": "project_only",
+      "reason": "`content`：大纲导出读取已保存的作品数据。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F090": {
+      "decision": "project_only",
+      "reason": "`content`：节拍导出映射本方节拍字段。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F091": {
+      "decision": "project_only",
+      "reason": "`content`：选取分场范围映射本方场次与地点。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F092": {
+      "decision": "project_only",
+      "reason": "`content`：表格分镜投影本方镜头结构，和成片输出分离。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F093": {
+      "decision": "project_only",
+      "reason": "`content`：选角资料来自本方人物表和项目范围。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F094": {
+      "decision": "project_only",
+      "reason": "`content`：勘景资料映射本方地点记录。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F095": {
+      "decision": "project_only",
+      "reason": "`content`：道具资料映射本方物件记录。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F096": {
+      "decision": "project_only",
+      "reason": "`exportDialog`：导出面板和格式约束绑定本方素材组合。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F097": {
+      "decision": "project_only",
+      "reason": "`export`：多资料渲染及打包走本方字段和组合限制。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F098": {
+      "decision": "project_only",
+      "reason": "`fdx`：FDX 取本方场头、角色和段落样式，实际第三方打开未证。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F099": {
+      "decision": "project_only",
+      "reason": "`pdf`：PDF 分页依赖剧本段落和字体环境。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F100": {
+      "decision": "project_only",
+      "reason": "`docx`：DOCX 依赖本方段落角色及排版选项。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F101": {
+      "decision": "project_only",
+      "reason": "`export`：TXT 渲染使用本方导出字段和选择范围。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F102": {
+      "decision": "project_only",
+      "reason": "`pdf`：阅读稿样式、纸张、字体与本方剧本布局合用。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F103": {
+      "decision": "project_only",
+      "reason": "`docx`：文稿保存以本方格式映射和分页约定为前提。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F104": {
+      "decision": "project_only",
+      "reason": "`export`：纯文本保留文字，依赖本方资料选择和组合。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F105": {
+      "decision": "candidate",
+      "reason": "`fdx`：可定位交换格式序列化；需先核跨应用样本、段落模式和独立许可，第三方软件重开未证。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F106": {
+      "decision": "project_only",
+      "reason": "`storeLarge`：本方草稿与版本冲突恢复保留在本机，未证云端同步。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F107": {
+      "decision": "project_only",
+      "reason": "`history`：历史附着本方本机作品与版本记录。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F108": {
+      "decision": "project_only",
+      "reason": "`label`：里程碑对应本方作品快照元数据。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F109": {
+      "decision": "project_only",
+      "reason": "`restore`：恢复要求本方作品版本、受影响集和编辑状态。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F110": {
+      "decision": "project_only",
+      "reason": "`label`：重命名改本方历史标签，保留正文。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F111": {
+      "decision": "unverified",
+      "reason": "`restore`：公开源码可定位整版预览和恢复；只重建单个缺失场次的独立证据待核。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F112": {
+      "decision": "project_only",
+      "reason": "`snapshot`：项目信息读取依赖本方作品快照。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F113": {
+      "decision": "project_only",
+      "reason": "`quota`：读取当前订阅工具的有限用量提示，按本方适配显示。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F114": {
+      "decision": "project_only",
+      "reason": "`layout`：好莱坞布局规则绑定剧本行类别和实际字体。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F115": {
+      "decision": "project_only",
+      "reason": "`layout`：亚洲格式同用本方脚本段落结构，分页另核。",
+      "source": {
+        "path": "04 程序源码/formats.py",
+        "sha256": "8a7a0e03af063fc64ee36cf42329b265b21ebc2e266df4aed7b9b29df60a0611"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F116": {
+      "decision": "project_only",
+      "reason": "`setProfile`：作者资料保存在本机场景，缺跨设备账号同步。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F117": {
+      "decision": "project_only",
+      "reason": "`language`：语言切换使用本方界面文案映射。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F118": {
+      "decision": "project_only",
+      "reason": "`theme`：主题只变本方视图样式。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F119": {
+      "decision": "project_only",
+      "reason": "`profileDialog`：账户入口展示本方访问身份，外部账户由服务商管理。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F120": {
+      "decision": "project_only",
+      "reason": "`poll`：协作状态取本地版本和角色，同机范围。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F121": {
+      "decision": "project_only",
+      "reason": "`projectLink`：分享标识与本方作品的只读角色绑定。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F122": {
+      "decision": "project_only",
+      "reason": "`sharing`：编辑权只在本方服务和项目链接内生效。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F123": {
+      "decision": "project_only",
+      "reason": "`restrict`：访问限制与本方成员记录绑定，无外部送达链。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F124": {
+      "decision": "project_only",
+      "reason": "`invite`：添加成员走本方目录和链接授权。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F125": {
+      "decision": "project_only",
+      "reason": "`role`：角色变动写本方成员记录，在线范围有限。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F126": {
+      "decision": "project_only",
+      "reason": "`role`：赋编辑权限依赖当前作品服务及身份。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F127": {
+      "decision": "project_only",
+      "reason": "`revoke`：移除访问依赖本方会员与链接状态。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F128": {
+      "decision": "project_only",
+      "reason": "`setProfile`：显示署名与本方权限状态分别处理。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F129": {
+      "decision": "project_only",
+      "reason": "`captureNote`：批注锚点要求本方文档选区和项目版本。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F130": {
+      "decision": "project_only",
+      "reason": "`captureNote`：大纲批注依附本方作品大纲对象。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F131": {
+      "decision": "project_only",
+      "reason": "`captureNote`：画布批注依附本方画布对象标识。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F132": {
+      "decision": "project_only",
+      "reason": "`replyRevision`：回复重用本方线程标识及本地讨论状态。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F133": {
+      "decision": "project_only",
+      "reason": "`resolve`：结帖写本方线程状态，不依赖外部通知。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F134": {
+      "decision": "project_only",
+      "reason": "`usage_report`：读取本机用量回执，口径随本方适配与服务商资料。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F135": {
+      "decision": "project_only",
+      "reason": "`planComparison`：订阅资料为本方比较入口，账单与续费服务不在本机。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "aa68841003792416a205af3b5a8eda4d65813b52f6205eab4f0156200076ffa0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    },
+    "F136": {
+      "decision": "project_only",
+      "reason": "`mediaQuote`：请求前的估价绑定本方媒体模型、任务和用量口径。",
+      "source": {
+        "path": "04 程序源码/server.py",
+        "sha256": "32cbab931eb587f97b86f3bcbaa384fd63095313baf3d638c6af572f2cf42dc0"
+      },
+      "evidence": {
+        "path": "原版与复刻版功能对比表.md",
+        "sha256": "5df642b1a43f0c8b489d5cb3d710d5be571a9b1491933fac2486a9bc50191d08"
+      }
+    }
+  }
+}

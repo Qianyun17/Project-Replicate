@@ -22,7 +22,7 @@ class OptionalTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)
             (p/'proof').write_text('fixture')
-            key=w.record(p,'A','problem','details',[])['id']
+            key=w.record(p,'A','problem','details',[],'复刻问题')['id']
             def update(n,state,proof=True,flag=True):
                 return w.transition(p,key,n,state,'workaround',['proof'] if proof else [],candidate_confirmation=flag)
             with self.assertRaises(ValueError): update(1,'open',False)
@@ -36,7 +36,7 @@ class OptionalTest(unittest.TestCase):
             with self.assertRaises(ValueError): update(4,'closed')
             update(4,'closed',flag=False)
             self.assertTrue(update(5,'open',flag=False)['candidate_confirmation'])
-            index=p/'05 问题与改进/.local/issue-index.json'
+            index=p/'.local/issue-workflow/issue-index.json'
             self.assertIn('"candidate_confirmation": true',index.read_text(encoding='utf-8'))
             w.share(p,key,'复刻问题','public','Example')
             self.assertNotIn('candidate_confirmation',json.dumps(w.public_list(p,'Example')))

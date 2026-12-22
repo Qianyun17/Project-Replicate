@@ -18,6 +18,11 @@ LINK = '[本次上传与验收情况](本次上传.md)'
 FIELDS = ('本版内容与使用方法', '功能对比', '项目验收标准', '实际验收结果', '问题与修复', '后续计划', '案例与材料')
 PRIVATE = re.compile(r'(^|/)(private|credentials[^/]*|id_rsa[^/]*|id_ed25519[^/]*|\.npmrc|\.ssh)(/|$)', re.I)
 
+PRIVATE_HOME = re.compile(
+    r"""(?<![\w/.:%-])(?:file:/+)?(?:/+(?:Users|home)/|[a-z]:[/\\]+Users[/\\]+)[^/\\\s<>"']+""",
+    re.I,
+)
+
 
 def entries(path, rev):
     raw = git('ls-tree', '-rz', rev, '--', path.as_posix() + '/')
@@ -57,8 +62,10 @@ def inspect_blob(name, data):
 
 
 def check_secret(data):
-    require(not SECRET.search(data.decode('utf-8', 'replace').replace('\0', '')),
-            '疑似凭据，请核实并移除敏感内容')
+    text = data.decode('utf-8', 'replace').replace('\0', '')
+    require(not SECRET.search(text), '疑似凭据，请核实并移除敏感内容')
+    if PRIVATE_HOME.search(text):
+        print('提示：疑似本机用户目录路径，公开前请核对并脱敏。', file=sys.stderr)
 
 
 def render(path, tree, notes):

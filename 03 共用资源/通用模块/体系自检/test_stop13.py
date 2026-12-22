@@ -12,6 +12,20 @@ import start
 
 
 class StopDisplay(unittest.TestCase):
+    def test_pause_registry_reference(self):
+        reference = '- **管理暂停**　`00 工作台/暂停项目.json` 未命中 OpenRefine；项目内无 `暂停.md`。'
+        cases = (
+            (reference, []),
+            ('请核对 暂停项目.json。', []),
+            (reference + ' 用户要求暂停本项目。', ['停撤提示']),
+            (reference + ' 用户撤回此任务，停止执行。', ['停撤提示']),
+            (reference + '\n> 疑似引用「暂停项目。」', ['疑似或引用']),
+            ('此前暂停本次复刻，现已重新授权。详见 暂停项目.json。', ['历史停撤', '另述新授权待核']),
+        )
+        for text, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(intake.withdrawal({intake.NOTE: text}), expected)
+
     def test_current_workflow(self):
         run = test_verified.RealRun()
         self.addCleanup(run.doCleanups)
