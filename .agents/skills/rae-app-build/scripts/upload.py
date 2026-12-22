@@ -36,6 +36,30 @@ def read(tree, name):
     return git('cat-file', 'blob', tree[name].split()[2].decode())
 
 
+def layout_material(tree):
+    empty_blob = subprocess.check_output(['git', 'hash-object', '--stdin'], input=b'').strip()
+    files = set()
+    notes = set()
+    readme = ''
+    for name in project_layout.public_names(tree):
+        mode, _, oid = tree[name].split()
+        if mode not in (b'100644', b'100755') or oid == empty_blob:
+            continue
+        if Path(name).suffix.lower() in ('.md', '.markdown', '.txt', '.rst'):
+            try:
+                body = read(tree, name).decode('utf-8-sig')
+            except UnicodeDecodeError:
+                continue
+            if not body.strip():
+                continue
+            if name == 'README.md':
+                readme = body
+            if project_layout.delivery_note_path(name) and project_layout.readable_note(body):
+                notes.add(name)
+        files.add(name)
+    return files, readme, notes
+
+
 def header(path, tree):
     # Git modes and object IDs bind the reviewed bytes, including binary files.
     digest = stage.digest({name: meta.decode() for name, meta in tree.items() if name != NOTE})
@@ -104,9 +128,13 @@ def check(path, base, head, paused):
     for key in FIELDS:
         if f'\n## {key}\n' not in text:
             print('请核实材料', key)
-    missing = project_layout.missing_sections(tree)
+    missing, unlinked, no_notes = project_layout.layout_gaps(*layout_material(tree))
     if missing:
         print('目录资料待补：' + '、'.join(missing), file=sys.stderr)
+    if unlinked:
+        print('项目 README 缺少有效分节链接：' + '、'.join(unlinked), file=sys.stderr)
+    if no_notes:
+        print('07 缺少可读交付说明或等价的版本记录。', file=sys.stderr)
     print(path, '仅核上传范围与本版材料，项目验收另计')
     return True
 
@@ -122,14 +150,12 @@ def main():
     tree = entries(path, git('write-tree').decode().strip())
     if args.prepare_layout:
         require(tree, '请先暂存本次已审项目材料')
-        empty_blob = subprocess.check_output(['git', 'hash-object', '--stdin'], input=b'').strip()
-        approved = {name for name, meta in tree.items()
-                    if meta.split()[0] in (b'100644', b'100755') and meta.split()[2] != empty_blob}
+        approved, _, delivery_notes = layout_material(tree)
         check_project_flags(entries(path, 'HEAD'), tree)
         holds = stage.paused_projects(git('show', 'HEAD:' + stage.BOARD_HOLDS))
         holds.update(stage.paused_projects(Path(stage.BOARD_HOLDS).read_bytes()))
         require(not stage.paused(path.name, holds), '暂停或撤回待核')
-        changed, warnings = project_layout.prepare(path, approved, upload=True)
+        changed, warnings = project_layout.prepare(path, approved, upload=True, delivery_notes=delivery_notes)
         for warning in warnings:
             print(warning, file=sys.stderr)
         print('目录整理结果，审阅后仅暂存本项目：' + ('、'.join(changed) or '无变更'))

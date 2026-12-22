@@ -1,5 +1,6 @@
 """Regression checks for public section files and stage-seven entry identity."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -61,6 +62,35 @@ class Layout(unittest.TestCase):
         self.assertEqual(files["05 测试与验收/outcome.md"], "未通过")
         self.assertFalse(v.new_layout(files))
 
+    def test_staged_layout_requires_nonempty_material_and_valid_links(self):
+        import upload
+        prefix = "04 复刻项目总站/Layout/"
+        section = "07 成品与交付/交付手册.md"
+        files = {
+            "00 项目管理/empty.md": "",
+            "01 产品需求/blank.md": "\n   \n",
+            "02 技术设计/方案.md": "有效资料",
+            section: "# 自定义名称\n\n成品启动与限制。\n",
+            "README.md": f"[失效](02%20技术设计/缺失.md)\n[说明](./{quote(section)})",
+        }
+        for name, body in files.items():
+            self.write(prefix + name, body)
+        self.commit()
+        old = Path.cwd()
+        try:
+            os.chdir(self.work)
+            files, readme, notes = upload.layout_material(upload.entries(Path(prefix), "HEAD"))
+            missing, unlinked, no_notes = project_layout.layout_gaps(files, readme, notes)
+            self.assertIn("00 项目管理", missing)
+            self.assertIn("01 产品需求", missing)
+            self.assertEqual(unlinked, ["02 技术设计"])
+            self.assertFalse(no_notes)
+            self.assertTrue(project_layout.layout_gaps(files, readme, set())[2])
+            project_layout.prepare(Path(prefix), files, upload=True, delivery_notes=notes)
+            self.assertFalse((Path(prefix) / project_layout.OVERVIEW).exists())
+        finally:
+            os.chdir(old)
+
 
 class DeliveryModes(unittest.TestCase):
     source = s.CODE + "app.py"
@@ -69,7 +99,8 @@ class DeliveryModes(unittest.TestCase):
 
     def files(self, mode, entry="", manual=""):
         return {v.card(5): json.dumps({"入口文件": self.source}),
-                v.card(7): json.dumps({"交付布局": 1, "交付模式": mode, "交付入口": entry}),
+                v.card(7): json.dumps({"交付布局": 1, "交付模式": mode, "交付入口": entry,
+                                       "案例文件": [self.case]}),
                 v.MANUAL: manual, self.source: "source", self.case: "example"}
 
     def test_modes_and_missing_assets(self):
@@ -92,6 +123,35 @@ class DeliveryModes(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "布局和源码或成品模式"):
             v.delivery({**source, v.card(7): "{}", project_layout.OVERVIEW: project_layout.LAYOUT_MARK})
 
+    def test_cases_need_exact_classification_and_cannot_be_dependencies(self):
+        package = self.files("成品", self.artifact, "交付入口 " + self.artifact)
+        package[self.artifact] = "artifact"
+        declared = v.read(package, v.card(7))
+        for edit, reason in (
+            ({"案例文件": []}, "未归类"),
+            ({"交付入口": self.case}, "案例与启动入口"),
+            ({"交付依赖": [self.case]}, "运行依赖冲突"),
+        ):
+            with self.subTest(edit=edit), self.assertRaisesRegex(ValueError, reason):
+                v.delivery({**package, v.card(7): json.dumps({**declared, **edit})})
+
+    def test_old_source_prepare_keeps_runtime_and_original_receipt(self):
+        project = fixtures.RealRun()
+        project.setUp()
+        self.addCleanup(project.doCleanups)
+        project.finish()
+        before = s.snapshot(project.p)
+        run_bytes = (project.p / v.history(7)).read_bytes()
+        self.assertEqual(v.verdict(before)["有效阶段"], 7)
+        project_layout.prepare(project.p, before, upload=True)
+        after = s.snapshot(project.p)
+        self.assertEqual(v.delivery(after), ("", {}))
+        self.assertEqual((project.p / v.history(7)).read_bytes(), run_bytes)
+        self.assertEqual(v.verdict({**after, "README.md": before["README.md"]})["有效阶段"], 7)
+        self.assertIn("版本变化", v.verdict(after)["下一步"])
+        with self.assertRaisesRegex(ValueError, "现有07交付入口"):
+            v.delivery({**after, project_layout.OVERVIEW: "手写文件可能属于运行载荷"})
+
     def test_stage_seven_uses_package_and_binding(self):
         project = fixtures.RealRun()
         project.setUp()
@@ -105,7 +165,7 @@ class DeliveryModes(unittest.TestCase):
         case.write_text("Example", encoding="utf8")
         with (project.p / v.MANUAL).open("a", encoding="utf8") as manual:
             manual.write("\n交付入口 " + self.artifact + "\n")
-        project.put(7, 交付布局=1, 交付模式="成品", 交付入口=self.artifact,
+        project.put(7, 交付布局=1, 交付模式="成品", 交付入口=self.artifact, 案例文件=[self.case],
                     重开预期="90", 重开依据="原工具重启记录", 依据等级="实测")
         driver = ("import json, subprocess, sys\n"
                   f"run = subprocess.run([sys.executable, {self.artifact!r}], capture_output=True, check=True)\n"

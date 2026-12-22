@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 import stat
 from unicodedata import normalize
-from urllib.parse import quote
+from urllib.parse import quote, unquote, urlsplit
 
 from delivery_scope import PRIVATE_NAMES
 
@@ -23,6 +23,41 @@ LAYOUT_MARK = "<!-- RAE delivery layout 1 -->"
 INDEX_START = "<!-- RAE project sections -->"
 INDEX_END = "<!-- /RAE project sections -->"
 UPLOAD_LINK = "[本次上传与验收情况](本次上传.md)"
+
+
+def public_names(names):
+    return {name for name in names if not PRIVATE_NAMES.search(name)
+            and not name.startswith("00 项目管理/执行/")
+            and not any(part.startswith(".") for part in name.split("/"))}
+
+
+def section_note(folder, has_files):
+    topic, next_step = SECTIONS[folder]
+    text = f"# {folder}\n\n{topic}。\n"
+    if not has_files:
+        text += f"\n生成本说明时尚无本节可公开的实质资料。下一步是{next_step}。\n"
+    if folder + "/" == RELEASE:
+        text += ("\n- 说明见本页，有版本记录时另核该版记录。\n- 案例归入 `案例/`。\n"
+                 "- 可启动载荷归入 `成品/`，入口以本版实际使用说明为准。\n")
+    return text
+
+
+def generated_overview(body):
+    # Match only the complete generated text. Old manually authored payloads stay intact.
+    return isinstance(body, str) and any(
+        body.replace("\r\n", "\n") == section_note(RELEASE.rstrip("/"), exists) for exists in (True, False)
+    )
+
+
+def delivery_note_path(name):
+    return (name.startswith(RELEASE) and "/" not in name[len(RELEASE):]
+            and Path(name).suffix.lower() in (".md", ".markdown", ".txt", ".rst"))
+
+
+def readable_note(body):
+    body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
+    return any(line.strip() and not re.fullmatch(r"[\s#*_=-]+", line)
+               and not line.lstrip().startswith("#") for line in body.splitlines())
 
 
 def path_key(path):
@@ -71,12 +106,10 @@ def replace_index(body, index):
     return head + index + tail
 
 
-def prepare(root, approved, *, initial_readme="", initial=False, upload=False):
+def prepare(root, approved, *, initial_readme="", initial=False, upload=False, delivery_notes=()):
     """Use only approved file names. Existing section notes are kept byte for byte."""
-    approved = set(approved)
-    paths = {name for name in approved if not PRIVATE_NAMES.search(name)
-             and not name.startswith("00 项目管理/执行/")
-             and not any(part.startswith(".") for part in name.split("/"))}
+    paths = public_names(approved)
+    delivery_notes = sorted(paths.intersection(delivery_notes))
     changes = {}
     warnings = []
     try:
@@ -84,23 +117,21 @@ def prepare(root, approved, *, initial_readme="", initial=False, upload=False):
     except ValueError as error:
         warnings.append(str(error))
     rows = [INDEX_START, "## 项目目录", ""]
-    for folder, (topic, next_step) in SECTIONS.items():
+    for folder, (_, next_step) in SECTIONS.items():
         section = f"{folder}/README.md"
         files = sorted(name for name in paths if name.startswith(folder + "/") and name != section)
         try:
             peers = {name for name in paths if path_key(name.split("/")[0]) == path_key(folder)}
             portable_paths(peers | {section})
-            if folder + "/" == RELEASE or not files:
+            if section == OVERVIEW and delivery_notes:
+                files = list(dict.fromkeys([*delivery_notes, *files]))
+            elif section == OVERVIEW or not files:
                 note = root / section
                 safe_regular(root, note)
                 if not note.exists():
-                    text = f"# {folder}\n\n{topic}。\n"
-                    if not files:
-                        text += f"\n生成本说明时尚无本节可公开的实质资料。下一步是{next_step}。\n"
-                    if section == OVERVIEW:
-                        text += "\n- 说明见本页，有版本记录时另核该版记录。\n- 案例归入 `案例/`。\n- 可启动载荷归入 `成品/`，入口以本版实际使用说明为准。\n"
-                        if initial:
-                            text += "\n" + LAYOUT_MARK + "\n"
+                    text = section_note(folder, bool(files))
+                    if section == OVERVIEW and initial:
+                        text += "\n" + LAYOUT_MARK + "\n"
                     changes[section] = text
                 if section in paths or section in changes:
                     files.insert(0, section)
@@ -141,3 +172,24 @@ def prepare(root, approved, *, initial_readme="", initial=False, upload=False):
 
 def missing_sections(names):
     return [folder for folder in SECTIONS if not any(name.startswith(folder + "/") for name in names)]
+
+
+def layout_gaps(files, readme, delivery_notes):
+    """Check public, nonempty Git files and project-relative README navigation."""
+    files = public_names(files)
+    body = re.sub(r"<!--.*?-->|^([~`]{3,}).*?^\1[ \t]*$", "", readme, flags=re.S | re.M)
+    links = set()
+    for link in re.findall(r"(?<!!)\[[^\]\n]+\]\(<?([^)>\n]+)>?\)", body):
+        try:
+            url = urlsplit(link.strip())
+        except ValueError:
+            continue
+        target = unquote(url.path).removeprefix("./").rstrip("/")
+        if not url.scheme and not url.netloc and target and not target.startswith("/") and (
+            target in files or any(name.startswith(target + "/") for name in files)
+        ):
+            links.add(target)
+    missing = missing_sections(files)
+    unlinked = [folder for folder in SECTIONS if folder not in missing
+                and not any(link == folder or link.startswith(folder + "/") for link in links)]
+    return missing, unlinked, not files.intersection(delivery_notes)
