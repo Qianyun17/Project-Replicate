@@ -1,0 +1,642 @@
+{
+  "1": {
+    "name": "REA 6.4.0",
+    "kind": "命令",
+    "files": [
+      "rea",
+      "rea.exe",
+      "rea.cmd",
+      "rea.bat"
+    ],
+    "doc": "02 拆解工具/01 REA 6.4.0.md"
+  },
+  "2": {
+    "name": "Craft Anything 0.6.1",
+    "kind": "命令",
+    "files": [
+      "craft-anything-cli",
+      "craft-anything-cli.exe",
+      "craft-anything-cli.cmd",
+      "craft-anything-cli.bat"
+    ],
+    "doc": "02 拆解工具/02 Craft Anything 0.6.1.md"
+  },
+  "3": {
+    "name": "Ghidra MCP 2.0",
+    "kind": "脚本",
+    "files": [
+      "bridge_mcp_ghidra.py"
+    ],
+    "doc": "02 拆解工具/03 Ghidra MCP 2.0.md"
+  },
+  "4": {
+    "name": "LLDB",
+    "kind": "命令",
+    "files": [
+      "lldb",
+      "lldb.exe",
+      "lldb.cmd",
+      "lldb.bat"
+    ],
+    "doc": "02 拆解工具/04 LLDB.md"
+  },
+  "5": {
+    "name": "webcrack",
+    "kind": "命令",
+    "files": [
+      "webcrack",
+      "webcrack.exe",
+      "webcrack.cmd",
+      "webcrack.bat"
+    ],
+    "doc": "02 拆解工具/05 webcrack.md"
+  },
+  "6": {
+    "name": "ILSpy",
+    "kind": "命令",
+    "files": [
+      "ilspycmd",
+      "ilspycmd.exe",
+      "ilspycmd.cmd",
+      "ilspycmd.bat"
+    ],
+    "doc": "02 拆解工具/06 ILSpy.md"
+  },
+  "7": {
+    "name": "EVMole",
+    "kind": "Python 包",
+    "files": [
+      "__init__.py"
+    ],
+    "doc": "02 拆解工具/07 EVMole.md"
+  },
+  "8": {
+    "name": "Binwalk",
+    "kind": "命令",
+    "files": [
+      "binwalk",
+      "binwalk.exe",
+      "binwalk.cmd",
+      "binwalk.bat"
+    ],
+    "doc": "02 拆解工具/08 Binwalk.md"
+  },
+  "9": {
+    "name": "Unblob",
+    "kind": "命令",
+    "files": [
+      "unblob",
+      "unblob.exe",
+      "unblob.cmd",
+      "unblob.bat"
+    ],
+    "doc": "02 拆解工具/09 Unblob.md"
+  },
+  "10": {
+    "name": "JADX",
+    "kind": "命令",
+    "files": [
+      "jadx",
+      "jadx.exe",
+      "jadx.cmd",
+      "jadx.bat"
+    ],
+    "doc": "02 拆解工具/10 JADX.md"
+  },
+  "11": {
+    "name": "JADX 无界面接口",
+    "kind": "Java 包",
+    "files": [
+      "jadx-headless-mcp-0.7.1-all.jar"
+    ],
+    "doc": "02 拆解工具/11 JADX 无界面接口.md"
+  },
+  "12": {
+    "name": "JADX 图形界面插件",
+    "kind": "Java 包",
+    "files": [
+      "jadx-ai-mcp.jar"
+    ],
+    "doc": "02 拆解工具/12 JADX 图形界面插件.md"
+  },
+  "13": {
+    "name": "Apktool",
+    "kind": "命令",
+    "files": [
+      "apktool",
+      "apktool.exe",
+      "apktool.cmd",
+      "apktool.bat"
+    ],
+    "doc": "02 拆解工具/13 Apktool.md"
+  },
+  "14": {
+    "name": "ADB",
+    "kind": "命令",
+    "files": [
+      "adb",
+      "adb.exe",
+      "adb.cmd",
+      "adb.bat"
+    ],
+    "doc": "02 拆解工具/14 ADB.md"
+  },
+  "15": {
+    "name": "安卓模拟器",
+    "kind": "命令",
+    "files": [
+      "emulator",
+      "emulator.exe",
+      "emulator.cmd",
+      "emulator.bat"
+    ],
+    "doc": "02 拆解工具/15 安卓模拟器.md"
+  },
+  "16": {
+    "name": "Mango",
+    "kind": "脚本",
+    "files": [
+      "mango.py"
+    ],
+    "doc": "02 拆解工具/16 Mango.md"
+  },
+  "18": {
+    "name": "Medusa",
+    "kind": "脚本",
+    "files": [
+      "medusa_android_mcp.py"
+    ],
+    "doc": "02 拆解工具/18 Medusa.md"
+  },
+  "20": {
+    "name": "mitmproxy",
+    "kind": "命令",
+    "files": [
+      "mitmproxy",
+      "mitmproxy.exe",
+      "mitmproxy.cmd",
+      "mitmproxy.bat"
+    ],
+    "doc": "02 拆解工具/20 mitmproxy.md"
+  },
+  "21": {
+    "name": "AALpy",
+    "kind": "Python 包",
+    "files": [
+      "__init__.py"
+    ],
+    "doc": "02 拆解工具/21 AALpy.md"
+  },
+  "22": {
+    "name": "LearnLib",
+    "kind": "Java 包",
+    "files": [
+      "learnlib-distribution-19.0.0-bundle.jar"
+    ],
+    "doc": "02 拆解工具/22 LearnLib.md"
+  },
+  "26": {
+    "name": "Grok Build",
+    "kind": "命令",
+    "files": [
+      "grok",
+      "grok.exe",
+      "grok.cmd",
+      "grok.bat"
+    ],
+    "doc": "03 复刻开发工具/26 Grok Build.md"
+  },
+  "27": {
+    "name": "Ollama",
+    "kind": "命令",
+    "files": [
+      "ollama",
+      "ollama.exe",
+      "ollama.cmd",
+      "ollama.bat"
+    ],
+    "doc": "03 复刻开发工具/27 Ollama.md"
+  },
+  "28": {
+    "name": "Open Lovable",
+    "kind": "工程清单",
+    "files": [
+      "package.json"
+    ],
+    "doc": "03 复刻开发工具/28 Open Lovable.md"
+  },
+  "29": {
+    "name": "bolt.diy",
+    "kind": "工程清单",
+    "files": [
+      "package.json"
+    ],
+    "doc": "03 复刻开发工具/29 bolt.diy.md"
+  },
+  "30": {
+    "name": "screenshot-to-code",
+    "kind": "脚本",
+    "files": [
+      "main.py"
+    ],
+    "doc": "03 复刻开发工具/30 screenshot-to-code.md"
+  },
+  "32": {
+    "name": "Onlook",
+    "kind": "工程清单",
+    "files": [
+      "package.json"
+    ],
+    "doc": "03 复刻开发工具/32 Onlook.md"
+  },
+  "33": {
+    "name": "Python",
+    "kind": "命令",
+    "files": [
+      "python3",
+      "python",
+      "python3.exe",
+      "python3.cmd",
+      "python3.bat",
+      "python.exe",
+      "python.cmd",
+      "python.bat"
+    ],
+    "doc": "03 复刻开发工具/33 Python.md"
+  },
+  "34": {
+    "name": "Node.js",
+    "kind": "命令",
+    "files": [
+      "node",
+      "node.exe",
+      "node.cmd",
+      "node.bat"
+    ],
+    "doc": "03 复刻开发工具/34 Node.js.md"
+  },
+  "35": {
+    "name": "TypeScript",
+    "kind": "命令",
+    "files": [
+      "tsc",
+      "tsc.exe",
+      "tsc.cmd",
+      "tsc.bat"
+    ],
+    "doc": "03 复刻开发工具/35 TypeScript.md"
+  },
+  "36": {
+    "name": "Vite",
+    "kind": "命令",
+    "files": [
+      "vite",
+      "vite.exe",
+      "vite.cmd",
+      "vite.bat"
+    ],
+    "doc": "03 复刻开发工具/36 Vite.md"
+  },
+  "37": {
+    "name": "React",
+    "kind": "Node 包",
+    "files": [
+      "index.js"
+    ],
+    "doc": "03 复刻开发工具/37 React.md"
+  },
+  "38": {
+    "name": "Vue",
+    "kind": "Node 包",
+    "files": [
+      "index.js"
+    ],
+    "doc": "03 复刻开发工具/38 Vue.md"
+  },
+  "39": {
+    "name": "Electron",
+    "kind": "命令",
+    "files": [
+      "electron",
+      "electron.exe",
+      "electron.cmd",
+      "electron.bat"
+    ],
+    "doc": "03 复刻开发工具/39 Electron.md"
+  },
+  "40": {
+    "name": "Tauri",
+    "kind": "命令",
+    "files": [
+      "tauri",
+      "tauri.exe",
+      "tauri.cmd",
+      "tauri.bat"
+    ],
+    "doc": "03 复刻开发工具/40 Tauri.md"
+  },
+  "41": {
+    "name": "Flutter",
+    "kind": "命令",
+    "files": [
+      "flutter",
+      "flutter.exe",
+      "flutter.cmd",
+      "flutter.bat"
+    ],
+    "doc": "03 复刻开发工具/41 Flutter.md"
+  },
+  "42": {
+    "name": "Dart",
+    "kind": "命令",
+    "files": [
+      "dart",
+      "dart.exe",
+      "dart.cmd",
+      "dart.bat"
+    ],
+    "doc": "03 复刻开发工具/42 Dart.md"
+  },
+  "43": {
+    "name": "Rust",
+    "kind": "命令",
+    "files": [
+      "rustc",
+      "rustc.exe",
+      "rustc.cmd",
+      "rustc.bat"
+    ],
+    "doc": "03 复刻开发工具/43 Rust.md"
+  },
+  "44": {
+    "name": "Swift",
+    "kind": "命令",
+    "files": [
+      "swift",
+      "swift.exe",
+      "swift.cmd",
+      "swift.bat"
+    ],
+    "doc": "03 复刻开发工具/44 Swift.md"
+  },
+  "45": {
+    "name": "Kotlin",
+    "kind": "命令",
+    "files": [
+      "kotlinc",
+      "kotlinc.exe",
+      "kotlinc.cmd",
+      "kotlinc.bat"
+    ],
+    "doc": "03 复刻开发工具/45 Kotlin.md"
+  },
+  "46": {
+    "name": "C# 与 .NET",
+    "kind": "命令",
+    "files": [
+      "dotnet",
+      "dotnet.exe",
+      "dotnet.cmd",
+      "dotnet.bat"
+    ],
+    "doc": "03 复刻开发工具/46 C# 与 .NET.md"
+  },
+  "47": {
+    "name": "Xcode",
+    "kind": "命令",
+    "files": [
+      "xcodebuild",
+      "xcodebuild.exe",
+      "xcodebuild.cmd",
+      "xcodebuild.bat"
+    ],
+    "doc": "03 复刻开发工具/47 Xcode.md"
+  },
+  "48": {
+    "name": "Android 构建工具",
+    "kind": "命令",
+    "files": [
+      "aapt2",
+      "aapt2.exe",
+      "aapt2.cmd",
+      "aapt2.bat"
+    ],
+    "doc": "03 复刻开发工具/48 Android 构建工具.md"
+  },
+  "49": {
+    "name": "Git",
+    "kind": "命令",
+    "files": [
+      "git",
+      "git.exe",
+      "git.cmd",
+      "git.bat"
+    ],
+    "doc": "03 复刻开发工具/49 Git.md"
+  },
+  "50": {
+    "name": "SQLite",
+    "kind": "命令",
+    "files": [
+      "sqlite3",
+      "sqlite3.exe",
+      "sqlite3.cmd",
+      "sqlite3.bat"
+    ],
+    "doc": "03 复刻开发工具/50 SQLite.md"
+  },
+  "51": {
+    "name": "PostgreSQL",
+    "kind": "命令",
+    "files": [
+      "postgres",
+      "postgres.exe",
+      "postgres.cmd",
+      "postgres.bat"
+    ],
+    "doc": "03 复刻开发工具/51 PostgreSQL.md"
+  },
+  "52": {
+    "name": "PocketBase",
+    "kind": "命令",
+    "files": [
+      "pocketbase",
+      "pocketbase.exe",
+      "pocketbase.cmd",
+      "pocketbase.bat"
+    ],
+    "doc": "03 复刻开发工具/52 PocketBase.md"
+  },
+  "53": {
+    "name": "Playwright",
+    "kind": "Node 包",
+    "files": [
+      "index.js"
+    ],
+    "doc": "02 拆解工具/53 Playwright.md"
+  },
+  "54": {
+    "name": "Chrome DevTools MCP",
+    "kind": "命令",
+    "files": [
+      "chrome-devtools-mcp",
+      "chrome-devtools-mcp.exe",
+      "chrome-devtools-mcp.cmd",
+      "chrome-devtools-mcp.bat"
+    ],
+    "doc": "02 拆解工具/54 Chrome DevTools MCP.md"
+  },
+  "55": {
+    "name": "cua-driver",
+    "kind": "桌面程序",
+    "files": [
+      "cua-driver"
+    ],
+    "doc": "02 拆解工具/55 cua-driver.md"
+  },
+  "56": {
+    "name": "pytest",
+    "kind": "命令",
+    "files": [
+      "pytest",
+      "pytest.exe",
+      "pytest.cmd",
+      "pytest.bat"
+    ],
+    "doc": "04 对比验收工具/56 pytest.md"
+  },
+  "57": {
+    "name": "Vitest",
+    "kind": "命令",
+    "files": [
+      "vitest",
+      "vitest.exe",
+      "vitest.cmd",
+      "vitest.bat"
+    ],
+    "doc": "04 对比验收工具/57 Vitest.md"
+  },
+  "58": {
+    "name": "FFmpeg",
+    "kind": "命令",
+    "files": [
+      "ffmpeg",
+      "ffmpeg.exe",
+      "ffmpeg.cmd",
+      "ffmpeg.bat"
+    ],
+    "doc": "04 对比验收工具/58 FFmpeg.md"
+  },
+  "59": {
+    "name": "ffprobe",
+    "kind": "命令",
+    "files": [
+      "ffprobe",
+      "ffprobe.exe",
+      "ffprobe.cmd",
+      "ffprobe.bat"
+    ],
+    "doc": "02 拆解工具/59 ffprobe.md"
+  },
+  "60": {
+    "name": "VLC",
+    "kind": "命令",
+    "files": [
+      "vlc",
+      "vlc.exe",
+      "vlc.cmd",
+      "vlc.bat"
+    ],
+    "doc": "04 对比验收工具/60 VLC.md"
+  },
+  "61": {
+    "name": "OpenCV",
+    "kind": "Python 包",
+    "files": [
+      "__init__.py"
+    ],
+    "doc": "04 对比验收工具/61 OpenCV.md"
+  },
+  "62": {
+    "name": "Pillow",
+    "kind": "Python 包",
+    "files": [
+      "__init__.py"
+    ],
+    "doc": "04 对比验收工具/62 Pillow.md"
+  },
+  "63": {
+    "name": "Sharp",
+    "kind": "Node 包",
+    "files": [
+      "index.cjs"
+    ],
+    "doc": "04 对比验收工具/63 Sharp.md"
+  },
+  "64": {
+    "name": "Poppler",
+    "kind": "命令",
+    "files": [
+      "pdftotext",
+      "pdftotext.exe",
+      "pdftotext.cmd",
+      "pdftotext.bat"
+    ],
+    "doc": "02 拆解工具/64 Poppler.md"
+  },
+  "65": {
+    "name": "PyMuPDF",
+    "kind": "Python 包",
+    "files": [
+      "__init__.py"
+    ],
+    "doc": "04 对比验收工具/65 PyMuPDF.md"
+  },
+  "66": {
+    "name": "openpyxl",
+    "kind": "Python 包",
+    "files": [
+      "__init__.py"
+    ],
+    "doc": "04 对比验收工具/66 openpyxl.md"
+  },
+  "67": {
+    "name": "python-pptx",
+    "kind": "Python 包",
+    "files": [
+      "__init__.py"
+    ],
+    "doc": "04 对比验收工具/67 python-pptx.md"
+  },
+  "68": {
+    "name": "Excel",
+    "kind": "桌面程序",
+    "files": [
+      "Microsoft Excel"
+    ],
+    "doc": "04 对比验收工具/68 Excel.md"
+  },
+  "69": {
+    "name": "PowerPoint",
+    "kind": "桌面程序",
+    "files": [
+      "Microsoft PowerPoint"
+    ],
+    "doc": "04 对比验收工具/69 PowerPoint.md"
+  },
+  "70": {
+    "name": "7-Zip",
+    "kind": "命令",
+    "files": [
+      "7zz",
+      "7z",
+      "7zz.exe",
+      "7zz.cmd",
+      "7zz.bat",
+      "7z.exe",
+      "7z.cmd",
+      "7z.bat"
+    ],
+    "doc": "02 拆解工具/70 7-Zip.md"
+  }
+}
