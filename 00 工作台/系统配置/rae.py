@@ -1109,8 +1109,8 @@ def advance(p, action, fix="", *, custody=None, status_files=None, record_failur
             records, reason = v.judge(f)
     if action == "run":
         s.require(n in v.SCRIPTS, "当前无需执行，先用 next")
-        s.require(n not in (5, 6) or not v.read(f, v.card(n)).get("工具验收") or tool_findings,
-                  "当前验收卡要求按功能查回工具实得，须使用获准的自动收件入口")
+        s.require(not v.tool_expectations(f, n) or tool_findings,
+                  "有工具验收声明，缺受信 read_tools，当前未核；查原回件后再执行正式 run")
         ok = checks(p, f, n, records[-1]["摘要"], fix, record_failure=record_failure,
                     download=download, tool_findings=tool_findings)
         f = s.snapshot(p)
@@ -1634,6 +1634,16 @@ def development_from_card(p):
         records, _ = v.judge(files)
         s.require(len(records) in (4, 5), "当前项目的同版技术验证尚未通过")
         target = v.target(files)
+        stage_card = v.read(files, v.card(len(records) + 1))
+        delivery = stage_card.get("交付派单")
+        if delivery is not None:
+            s.require(type(delivery) is dict and set(delivery) == {"任务", "交回文件"},
+                      "交付派单须明确任务与交回文件")
+            paths = delivery["交回文件"]
+            s.require(type(paths) is list and paths and all(type(path) is str and path for path in paths)
+                      and len(set(paths)) == len(paths), "交付派单须列明唯一的交回文件")
+            prompt = s.filled(delivery.get("任务"), "交付任务")
+            return prompt + "\n仅交回：" + "、".join(sorted(paths)), sorted(paths), s.digest(files)
         features = v.read(files, v.card(2))["功能"]
         design = v.read(files, v.card(3))["方案"]
         v.check_design_paths(files, v.read(files, v.card(3)))
@@ -1658,6 +1668,7 @@ def collect_stage_observations(p, reader):
                   "工具收件须绑定未停撤的同版开发或验收阶段")
         card = v.read(files, v.card(len(records) + 1))
         declarations = v.objects(card.get("工具验收"), "逐项工具验收")
+        v.tool_expectations(files, len(records) + 1)
         samples = (card["新样本"] if phase == "acceptance" else
                    {key: feature["样本"]["正常"] for key, feature in v.read(files, v.card(2))["功能"].items()})
         s.require(declarations.keys() <= samples.keys(), "工具验收须关联当前功能")

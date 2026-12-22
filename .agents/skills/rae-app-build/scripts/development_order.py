@@ -58,6 +58,9 @@ def run(rae, name, prompt, *, trusted_read, host):
                            workspace=workspace, task="code", level=grant["level"], prompt=prompt,
                            outputs=tuple(grant["artifacts"]))
     bound = write_host.binding(card)
+    custody = Path(grant["custody"])
+    stage.require(not (custody / ("order-" + card.order)).exists(), "该原订单已有占位，查原件，不重派")
+    stage.require(not any(workspace.iterdir()), "正式派发须使用新空独占写根")
 
     def confirm():
         return current() == context and stage.digest(read()) == pin
@@ -69,7 +72,7 @@ def run(rae, name, prompt, *, trusted_read, host):
         return (current_card == card and assignment["owner"] == owner and confirm()
                 and [item["path"] for item in delivery] == list(card.outputs))
 
-    result = write_host.run(card, custody=Path(grant["custody"]), host=host, owner=owner,
+    result = write_host.run(card, custody=custody, host=host, owner=owner,
                             authorize=authorize, accept=accept)
     if result["status"] == "returned":
         stage.require(confirm() and write_host.verify_delivery(card, result), "点收前项目或交付文件已变")

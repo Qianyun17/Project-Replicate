@@ -1073,6 +1073,43 @@ def consecutive_failures(files, n, prior, runs):
     return count
 
 
+def tool_expectations(files, n):
+    if n not in (5, 6):
+        return {}
+    card_data = read(files, card(n))
+    declarations = card_data.get("工具验收")
+    if declarations is None:
+        return {}
+    declarations = objects(declarations, "逐项工具验收")
+    samples = (card_data["新样本"] if n == 6 else
+               {key: feature["样本"]["正常"] for key, feature in read(files, card(2))["功能"].items()})
+    s.require(declarations.keys() <= samples.keys(), "工具验收须关联当前功能")
+    result = {}
+    for key, rows in declarations.items():
+        s.require(type(rows) is list and len(rows) == 1 and type(rows[0]) is dict,
+                  key + " 当前只支持一个对应同版锁定预期的工具事实")
+        row = rows[0]
+        result[key] = {"事实": s.filled(row.get("待核事实"), "待核事实"), "预期": samples[key]["预期"]}
+    return result
+
+
+def check_tool_findings(files, n, findings):
+    expected = tool_expectations(files, n)
+    if not expected:
+        return
+    s.require(type(findings) is list and len(findings) == len(expected),
+              "有工具验收声明，缺逐项工具实得回执，当前未核")
+    observed = {row["功能"]: row for row in findings}
+    s.require(observed.keys() == expected.keys(), "工具回件与当前功能映射不齐")
+    for key, item in expected.items():
+        row = observed[key]
+        s.require(row.get("事实") == item["事实"] and row.get("预期") == item["预期"]
+                  and row.get("实得") == item["预期"] and row.get("符合预期") is True
+                  and all(isinstance(row.get(k), str) and re.fullmatch("[0-9a-f]{64}", row[k])
+                          for k in ("计划", "原回执", "工具阶段")),
+                  key + " 工具实得待核或与同版锁定预期不符")
+
+
 def proof(files, n, prior, *, _old_seven=False):
     stamp = material(files, n, prior, _legacy=_old_seven)
     if n < 4:
@@ -1084,6 +1121,7 @@ def proof(files, n, prior, *, _old_seven=False):
     runs = read(files, history(n))
     stamp = checked_run_stamp(files, n, prior, stamp, runs)
     last = runs[-1]
+    check_tool_findings(files, n, last.get("逐项工具实测"))
     if n == 4 and not last["通过"] and last.get("过早源码"):
         raise ValueError("首次验证前出现正式源码，保存为技术原型后独立 run --fix 复测")
     package = n == 7 and not _old_seven and delivery(files)[0]

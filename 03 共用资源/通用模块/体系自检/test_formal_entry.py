@@ -160,3 +160,19 @@ class FormalEntry(unittest.TestCase):
         call.return_value = subprocess.CompletedProcess([], 2, stdout=rae.dump(response))
         _, findings = rae.collect_stage_observations(self.project, lambda ctx: {"context": ctx, "allowed": True})
         self.assertTrue(findings[0]["符合预期"])
+
+    def test_declared_tools_require_one_matching_observation_per_feature(self):
+        card = {"工具验收": {"F001": [{"待核事实": "读下载"}]}, "新样本": {"F001": {"预期": "文字\n"}}}
+        self.enterContext(patch.object(rae.v, "read", return_value=card))
+        with self.assertRaisesRegex(ValueError, "缺逐项工具实得回执"):
+            rae.v.check_tool_findings({}, 6, None)
+        matched = {"功能": "F001", "事实": "读下载", "预期": "文字\n", "实得": "文字\n", "符合预期": True,
+                   "计划": "a"*64, "原回执": "b"*64, "工具阶段": "c"*64}
+        rae.v.check_tool_findings({}, 6, [matched])
+        with self.assertRaisesRegex(ValueError, "锁定预期不符"):
+            rae.v.check_tool_findings({}, 6, [matched | {"实得": "其他"}])
+        card["工具验收"]["F001"].append({"待核事实": "读状态"})
+        with self.assertRaisesRegex(ValueError, "只支持一个"):
+            rae.v.tool_expectations({}, 6)
+        card.pop("工具验收")
+        rae.v.check_tool_findings({}, 6, None)
