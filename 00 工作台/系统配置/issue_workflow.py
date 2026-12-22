@@ -19,6 +19,12 @@ except ImportError:
 ROOT = Path(__file__).resolve().parents[2]
 RULE = '02 应用复刻与开发/问题记录与续作.md'
 MARK = '<!-- RAE issue workflow v1 -->'
+LOCAL_FOLDER = Path('.local/issue-workflow')
+LOCAL_INDEX = LOCAL_FOLDER / 'issue-index.json'
+ISSUE_FOLDER = '问题与修复'
+ISSUE_ID = re.compile(r'I-[0-9a-f]{12}')
+REVISION_FILE = re.compile(r'[1-9][0-9]*[.]md')
+STATE_LABELS = {'open': '未解决', 'fixed': '已修复待复验', 'verified': '复验通过待结案', 'closed': '已解决'}
 
 
 class _Connection(sqlite3.Connection):
@@ -31,7 +37,7 @@ class _Connection(sqlite3.Connection):
 
 
 def connect(root):
-    folder = root / '.local' / 'issue-workflow'
+    folder = root / LOCAL_FOLDER
     base = root.resolve(strict=True)
     # Windows may retain a device prefix when a missing component appears mid-resolve.
     for part in (folder.parent, folder):
@@ -47,7 +53,7 @@ def connect(root):
 
 
 def read_db(root):
-    path = root / '.local/issue-workflow/issues.db'
+    path = root / LOCAL_FOLDER / 'issues.db'
     if (root / '.local').is_symlink() or path.parent.is_symlink() or path.is_symlink():
         raise ValueError('记录路径为符号链接')
     if not path.is_file():
@@ -95,9 +101,6 @@ def _write_json(path, value):
 
 def local_index(root, db=None):
     """Rebuild the ignored, local-only index from committed events."""
-    folder = root / '05 问题与改进' / '.local'
-    if (root / '05 问题与改进').is_symlink() or folder.is_symlink():
-        raise ValueError('本机索引目录为符号链接')
     if db is None:
         with connect(root) as owned:
             owned.execute('BEGIN IMMEDIATE')
@@ -110,11 +113,12 @@ def local_index(root, db=None):
         entry = groups.setdefault(key, {}).setdefault(row['id'], {'id': row['id'], 'revisions': []})
         entry['revisions'].append({'revision': row['revision'], 'state': row['state'], 'note': row['note']})
         entry['state'] = row['state']
+        entry['status_label'] = STATE_LABELS[row['state']]
         entry['revision'] = row['revision']
         entry['category'] = row.get('category', '未分类')
         entry['candidate_confirmation'] = row.get('candidate_confirmation', False)
     result = {'local_only': True, 'projects': {k: list(v.values()) for k, v in groups.items()}}
-    _write_json(folder / 'issue-index.json', result)
+    _write_json(root / LOCAL_INDEX, result)
     return result
 
 
@@ -191,7 +195,7 @@ def classify(root, issue, revision, category, note, files):
         proof = evidence(root, files)
         if not proof:
             raise ValueError('缺少分类证据')
-        outputs = (root / '05 问题与改进/.local/issue-index.json', root / '.local/issue-workflow/issues.db')
+        outputs = (root / LOCAL_INDEX, root / LOCAL_FOLDER / 'issues.db')
         for name in proof.keys() | old['evidence'].keys():
             if any(path.is_file() and (root / name).samefile(path) for path in outputs):
                 raise ValueError('分类不能以即将写入的问题库或索引为依据')
@@ -210,7 +214,7 @@ def freeze_evidence(root, db, row):
     for name, digest in row['evidence'].items():
         path = root / name
         if (path.resolve() != path or path.stat().st_nlink != 1
-                or path.is_relative_to(root / '.local/issue-workflow')
+                or path.is_relative_to(root / LOCAL_FOLDER)
                 or path.is_relative_to(root / '05 问题与改进/.local')):
             raise ValueError('请另存脱敏原件，不留存链接、问题库或索引')
         body = path.read_bytes()
@@ -316,6 +320,9 @@ def status(root, project=None):
         except (OSError, ValueError):
             row['evidence_current'] = False
         row['attention'] = row['state'] != 'closed' or not row['evidence_current']
+        row['status_label'] = STATE_LABELS[row['state']]
+        if row['state'] == 'closed' and not row['evidence_current']:
+            row['status_label'] = '已结案，复验证据待核'
         if 'category_evidence' in row:
             proof = row['category_evidence']
             try:
@@ -375,109 +382,163 @@ def setup(root):
     return {'configured': targets, 'actual_client_loading': '未验证，须各客户端新会话实测', 'storage': '.local/issue-workflow/issues.db', 'background': False}
 
 
+def public_project_folder(root, name):
+    if (not isinstance(name, str) or not name or name != name.strip() or name.endswith('.')
+            or any(c in name for c in '/\\<>:"|?*') or any(ord(c) < 32 for c in name)
+            or name.split('.')[0].casefold() in
+            {'con', 'prn', 'aux', 'nul', *(f'com{i}' for i in range(1, 10)), *(f'lpt{i}' for i in range(1, 10))}
+            or name.casefold() in {'.git', '.local', 'private', 'node_modules', '__pycache__'}):
+        raise ValueError('复刻问题需要明确的单层公开项目名')
+    return root / '04 复刻项目总站' / name / ISSUE_FOLDER
+
+
+def check_public_path(root, path):
+    current = root
+    for component in path.relative_to(root).parts:
+        current /= component
+        try:
+            info = current.lstat()
+        except FileNotFoundError:
+            return
+        if (stat.S_ISLNK(info.st_mode)
+                or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+            raise ValueError('公开路径不可重定向')
+        if current != path and not stat.S_ISDIR(info.st_mode):
+            raise ValueError('公开目录路径无效')
+
+
+def scan_public_snapshots(root, folder):
+    snapshots = {}
+    for directory in sorted(folder.iterdir()) if folder.exists() else ():
+        check_public_path(root, directory)
+        if directory.name in ('README.md', 'index.json') and directory.is_file():
+            continue
+        if not ISSUE_ID.fullmatch(directory.name) or not directory.is_dir():
+            raise ValueError('公开问题目录含非规范文件')
+        for path in sorted(directory.iterdir()):
+            check_public_path(root, path)
+            if not REVISION_FILE.fullmatch(path.name) or not path.is_file():
+                raise ValueError('公开问题目录含非规范快照')
+            snapshots[path.relative_to(folder).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return snapshots
+
+
+def public_entries(snapshots):
+    grouped = {}
+    for path, digest in snapshots.items():
+        issue, file = path.split('/')
+        grouped.setdefault(issue, []).append({'revision': int(Path(file).stem), 'sha256': digest})
+    entries = []
+    for issue, revisions in sorted(grouped.items()):
+        revisions.sort(key=lambda row: row['revision'])
+        current = revisions[-1]
+        entries.append({'id': issue, **current, 'path': f"{issue}/{current['revision']}.md",
+                        'published_revisions': revisions})
+    return entries
+
+
+def write_snapshot(root, path, text, public_project):
+    lock = root / LOCAL_FOLDER / 'public-index.lock'
+    check_public_path(root, lock)
+    with lock.open('a+b') as held:
+        if fcntl is not None:
+            fcntl.flock(held, fcntl.LOCK_EX)
+        else:
+            held.seek(0)
+            held.write(b'0')
+            held.flush()
+            held.seek(0)
+            msvcrt.locking(held.fileno(), msvcrt.LK_LOCK, 1)
+        check_public_path(root, path)
+        body = text.encode('utf8')
+        if path.exists() and (not path.is_file() or path.read_bytes() != body):
+            raise ValueError('公开快照已有不同内容，保留旧件并追加新版本')
+        if public_project is not None:
+            index = path.parent.parent / 'index.json'
+            check_public_path(root, index)
+            snapshots = scan_public_snapshots(root, index.parent)
+            rel = path.relative_to(index.parent).as_posix()
+            if index.exists():
+                data = read_public_json(index)
+                # If indexing failed after writing the requested snapshot, only
+                # retry that same snapshot and verify all other hashes first.
+                try:
+                    check_public_index(data, public_project, snapshots)
+                except ValueError:
+                    if rel not in snapshots:
+                        raise
+                    prior = {name: digest for name, digest in snapshots.items() if name != rel}
+                    check_public_index(data, public_project, prior)
+            elif snapshots and snapshots.keys() != {rel}:
+                raise ValueError('公开索引缺失，先核对已有快照')
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open('xb') as handle:
+                handle.write(body)
+        if public_project is not None:
+            snapshots[rel] = hashlib.sha256(body).hexdigest()
+            _write_json(index, {'public_project': public_project, 'issues': public_entries(snapshots)})
+
+
 def share(root, issue, kind, summary, public_project=None):
-    """Export an intentionally selected public summary, never raw local notes."""
+    """Export only an intentionally selected public summary and state history."""
     if kind not in ('体系问题', '复刻问题') or not summary.strip():
         raise ValueError('需要问题类别及已核对可公开的摘要')
+    if not ISSUE_ID.fullmatch(issue):
+        raise ValueError('问题编号格式错误')
     if kind == '复刻问题':
-        if not public_project or public_project != public_project.strip() or public_project in ('.', '..') or any(c in public_project for c in '/\\') or any(ord(c) < 32 for c in public_project):
-            raise ValueError('复刻问题需要明确的单层公开项目名；不从本机项目名自动推断')
-    elif public_project is not None:
-        raise ValueError('体系问题不使用公开项目名')
+        folder = public_project_folder(root, public_project)
+    else:
+        if public_project is not None:
+            raise ValueError('体系问题不使用公开项目名')
+        folder = root / '05 问题与改进' / '体系问题'
     with read_db(root) as db:
         rows = [json.loads(x[0]) for x in db.execute('SELECT data FROM events WHERE issue=? ORDER BY revision', (issue,))]
     if not rows:
         raise ValueError('问题不存在')
-    if not re.fullmatch(r'I-[0-9a-f]{12}', issue):
-        raise ValueError('问题编号格式错误')
     row = rows[-1]
-    category = root / '05 问题与改进' / kind
-    project_folder = category / public_project if kind == '复刻问题' else category
-    folder = project_folder / issue
-    folder.resolve().relative_to(root.resolve())
-    if any(p.is_symlink() for p in (root / '05 问题与改进', category, project_folder, folder)):
-        raise ValueError('公开目录为符号链接')
-    folder.mkdir(parents=True, exist_ok=True)
+    if row.get('category', '未分类') != kind:
+        raise ValueError('公开类别与本机登记不符，先核实原号及分类')
     text = '# ' + issue + '\n\n状态：' + row['state'] + ' · 版本：' + str(row['revision']) + '\n\n' + summary.strip() + '\n\n## 状态历史\n\n'
     text += '\n'.join('- revision ' + str(r['revision']) + '：' + r['state'] for r in rows) + '\n'
-    path = folder / (str(row['revision']) + '.md')
-    if path.exists():
-        if path.is_symlink() or path.read_text(encoding='utf8') != text:
-            raise ValueError('公开快照已有不同内容，保留旧件；追加本机处理记录后发布新版本')
-    else:
-        with path.open('x', encoding='utf8', newline='\n') as handle:
-            handle.write(text)
-    if kind == '复刻问题':
-        public_index = project_folder / 'index.json'
-        if public_index.is_symlink():
-            raise ValueError('公开索引为符号链接')
-        lock = root / '.local/issue-workflow/public-index.lock'
-        if lock.is_symlink():
-            raise ValueError('公开索引锁为符号链接')
-        with lock.open('a+b') as held:
-            if fcntl is not None:
-                fcntl.flock(held, fcntl.LOCK_EX)
-            else:
-                held.seek(0)
-                held.write(b'0')
-                held.flush()
-                held.seek(0)
-                msvcrt.locking(held.fileno(), msvcrt.LK_LOCK, 1)
-            entries = []
-            for issue_folder in project_folder.iterdir():
-                if issue_folder.is_symlink():
-                    raise ValueError('公开问题目录为符号链接')
-                if not issue_folder.is_dir() or not re.fullmatch(r'I-[0-9a-f]{12}', issue_folder.name):
-                    continue
-                snapshots = []
-                for item in issue_folder.glob('*.md'):
-                    if item.is_symlink():
-                        raise ValueError('公开快照为符号链接')
-                    if item.stem.isdecimal():
-                        snapshots.append(int(item.stem))
-                if snapshots:
-                    n = max(snapshots)
-                    current = issue_folder / (str(n) + '.md')
-                    entries.append({'id': issue_folder.name, 'revision': n, 'path': issue_folder.name + '/' + str(n) + '.md',
-                                    'sha256': hashlib.sha256(current.read_bytes()).hexdigest(),
-                                    'published_revisions': [{'revision': k, 'sha256': hashlib.sha256((issue_folder / (str(k) + '.md')).read_bytes()).hexdigest()} for k in sorted(snapshots)]})
-            _write_json(public_index, {'public_project': public_project, 'issues': sorted(entries, key=lambda x: x['id'])})
+    path = folder / issue / (str(row['revision']) + '.md')
+    write_snapshot(root, path, text, public_project)
     return {'path': path.relative_to(root).as_posix(), 'github': '尚未推送；AI审阅具体差异并按已有授权提交到使用者自己的仓库'}
 
 
+def read_public_json(path):
+    def unique(pairs):
+        data = dict(pairs)
+        if len(data) != len(pairs):
+            raise ValueError('公开索引含重复字段')
+        return data
+
+    return json.loads(path.read_text(encoding='utf8'), object_pairs_hook=unique)
+
+
 def public_list(root, public_project):
-    if not public_project or public_project != public_project.strip() or public_project in ('.', '..') or any(c in public_project for c in '/\\') or any(ord(c) < 32 for c in public_project):
-        raise ValueError('需要单层公开项目名')
-    base = root / '05 问题与改进' / '复刻问题'
-    folder = base / public_project
+    folder = public_project_folder(root, public_project)
     path = folder / 'index.json'
-    if any(p.is_symlink() for p in (root / '05 问题与改进', base, folder, path)):
-        raise ValueError('公开索引路径为符号链接')
-    legacy = base / (public_project + '.md')
-    if legacy.is_symlink():
-        raise ValueError('旧记录为符号链接')
-    history = {'legacy': legacy.name} if legacy.is_file() else {}
-    if not path.is_file():
-        if history or folder.is_dir() and any(folder.glob('I-*/*.md')):
-            return {'public_project': public_project, 'state': 'unknown_missing_index', 'issues': [], **history}
-        return {'public_project': public_project, 'state': 'empty', 'issues': []}
-    data = json.loads(path.read_text(encoding='utf8'))
-    snapshots = {}
-    for directory in folder.glob('I-*'):
-        if directory.is_symlink():
-            raise ValueError('公开问题目录为符号链接')
-        for item in directory.glob('*.md'):
-            if item.is_symlink():
-                raise ValueError('公开快照为符号链接')
-            if item.stem.isdecimal():
-                snapshots[item.relative_to(folder).as_posix()] = hashlib.sha256(item.read_bytes()).hexdigest()
-    check_public_index(data, public_project, snapshots)
-    return {**data, **history, 'state': 'indexed'}
+    check_public_path(root, path)
+    legacy_base = root / '05 问题与改进' / '复刻问题'
+    legacy_paths = []
+    for legacy in (legacy_base / (public_project + '.md'), legacy_base / public_project):
+        check_public_path(root, legacy)
+        if legacy.exists():
+            legacy_paths.append(legacy.relative_to(root).as_posix())
+    snapshots = scan_public_snapshots(root, folder)
+    result = {'public_project': public_project, 'legacy_paths': legacy_paths}
+    if legacy_paths and legacy_paths[0].endswith('.md'):
+        result['legacy'] = Path(legacy_paths[0]).name
+    if not path.exists():
+        state = 'unknown_missing_index' if legacy_paths or snapshots else 'empty'
+        return {**result, 'state': state, 'issues': []}
+    check_public_index(read_public_json(path), public_project, snapshots)
+    return {**result, 'state': 'indexed', 'issues': public_entries(snapshots)}
 
 
 def check_public_index(data, public_project, snapshots):
     """Compare the index with the actual public snapshots, never the private issue DB."""
-    import re
     if not isinstance(data, dict) or data.get('public_project') != public_project or not isinstance(data.get('issues'), list):
         raise ValueError('公开索引与项目不符')
     seen = set()

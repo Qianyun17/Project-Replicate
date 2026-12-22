@@ -77,7 +77,7 @@ class Classify(unittest.TestCase):
         with self.assertRaises(ValueError):
             w.share(self.r, k, '复刻问题', 'public')
         w.share(self.r, k, '复刻问题', 'public', 'Demo')
-        text = (self.r/'05 问题与改进/复刻问题/Demo'/k/'5.md').read_text(encoding='utf8')
+        text = (self.r/'04 复刻项目总站/Demo/问题与修复'/k/'5.md').read_text(encoding='utf8')
         self.assertNotIn('private', text)
         self.assertNotIn(self.name, text)
 
@@ -105,7 +105,7 @@ class Classify(unittest.TestCase):
 
     def test_no_self_reference(self):
         k = self.add(category='未分类')['id']
-        index = self.r / '05 问题与改进/.local/issue-index.json'
+        index = self.r / '.local/issue-workflow/issue-index.json'
         db = self.r / '.local/issue-workflow/issues.db'
         before = self.rows(), index.read_bytes()
         for f in (index, db):
