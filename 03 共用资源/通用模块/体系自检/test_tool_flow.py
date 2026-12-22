@@ -3,11 +3,13 @@ from collections import Counter
 from dataclasses import replace
 import importlib.util
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[3]
 PACKAGE = ROOT / ".agents/skills/rae-app-teardown/scripts/dispatch/__init__.py"
@@ -80,6 +82,45 @@ class ToolFlow(unittest.TestCase):
         self.authorize.return_value = 1
         self.assertEqual(self.run_task(adapters={70: hosted})["status"], "denied")
         hosted.invoke.assert_not_called()
+
+    def test_windows_read_matches_identity_and_pins_both_metadata_sources(self):
+        sample = self.inputs / "sample.txt"
+        original = sample.stat()
+        fields = {name: getattr(original, name) for name in
+                  ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")}
+        handle = {**fields, "st_ctime_ns": original.st_ctime_ns + 100}
+        cases = (
+            ("nt", handle, handle, False),
+            ("posix", handle, handle, True),
+            ("nt", {**handle, "st_ino": original.st_ino + 1}, handle, True),
+            ("nt", {**handle, "st_nlink": 2}, handle, True),
+            ("nt", handle, {**handle, "st_ctime_ns": original.st_ctime_ns + 200}, True),
+        )
+        for platform, opened, finished, denied in cases:
+            with self.subTest(platform=platform, opened=opened, finished=finished):
+                stat_handle = Mock(side_effect=[SimpleNamespace(**opened), SimpleNamespace(**finished)])
+                host = SimpleNamespace(**{**vars(os), "name": platform, "fstat": stat_handle})
+                with patch.object(flow, "os", host):
+                    if denied:
+                        with self.assertRaisesRegex(flow.Denied, "changing_input"):
+                            flow.read_file(self.inputs, sample.name)
+                    else:
+                        self.assertEqual(flow.read_file(self.inputs, sample.name), self.content)
+                        self.assertEqual(stat_handle.call_count, 2)
+
+        read_stat = type(sample).stat
+
+        def path_stat(path, *args, **kwargs):
+            info = read_stat(path, *args, **kwargs)
+            if path == sample and stat_handle.call_count == 2 and kwargs.get("follow_symlinks", True):
+                return SimpleNamespace(**{**fields, "st_ctime_ns": original.st_ctime_ns + 300})
+            return info
+
+        stat_handle = Mock(return_value=SimpleNamespace(**handle))
+        host = SimpleNamespace(**{**vars(os), "name": "nt", "fstat": stat_handle})
+        with patch.object(flow, "os", host), patch.object(type(sample), "stat", path_stat):
+            with self.assertRaisesRegex(flow.Denied, "changing_input"):
+                flow.read_file(self.inputs, sample.name)
 
     def test_host_missing_timeout_and_safe_fallback(self):
         request = {**self.request, "question": "工作簿电子表格核对与归档检查 zip"}

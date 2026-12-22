@@ -40,7 +40,8 @@ def safe(path):
 
 
 def _identity(info):
-    return (info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+    return (info.st_dev, info.st_ino, info.st_mode, info.st_nlink, info.st_size,
+            info.st_mtime_ns, info.st_ctime_ns)
 
 
 def _open_scoped(root, name, flags):
@@ -71,18 +72,22 @@ def read_file(root, name, limit=LIMIT, *, empty=False):
     before = path.stat()
     if not stat.S_ISREG(before.st_mode) or not (0 if empty else 1) <= before.st_size <= limit:
         raise Denied("file_type_or_size")
+    path_identity = _identity(before)
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     if hasattr(os, "O_BINARY"):
         flags |= os.O_BINARY
     with os.fdopen(_open_scoped(root, name, flags), "rb") as handle:
         actual = os.fstat(handle.fileno())
-        if not stat.S_ISREG(actual.st_mode) or actual.st_nlink != 1 or _identity(actual) != _identity(before):
+        handle_identity = _identity(actual)
+        # Windows path and handle ctime can describe different events.
+        common = slice(None, -1 if os.name == "nt" else None)
+        if actual.st_nlink != 1 or handle_identity[common] != path_identity[common]:
             raise Denied("changing_input")
         data = handle.read(limit + 1)
-        if _identity(os.fstat(handle.fileno())) != _identity(before):
+        if _identity(os.fstat(handle.fileno())) != handle_identity:
             raise Denied("changing_input")
     safe(path)
-    if len(data) != before.st_size or _identity(path.stat()) != _identity(before):
+    if len(data) != before.st_size or _identity(path.stat()) != path_identity:
         raise Denied("changing_input")
     return data
 
