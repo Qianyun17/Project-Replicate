@@ -60,10 +60,13 @@ class SetupRecovery(unittest.TestCase):
 class SetupSelftests(unittest.TestCase):
     def test_child_python_inherits_utf8_only_during_installation_tests(self):
         def child():
-            output = subprocess.check_output(
-                [sys.executable, "-B", "-c", "import sys; print(sys.flags.utf8_mode); print(chr(0x2011))"]
-            )
-            self.assertEqual(output.decode("utf-8").splitlines(), ["1", "‑"])
+            for flags in ((), ("-I", "-X", "utf8"), ("-E", "-X", "utf8")):
+                with self.subTest(flags=flags):
+                    output = subprocess.check_output(
+                        [sys.executable, "-B", *flags, "-c",
+                         "import sys; print(sys.flags.utf8_mode); print(chr(0x2011))"]
+                    )
+                    self.assertEqual(output.decode("utf-8").splitlines(), ["1", chr(0x2011)])
 
         suite = unittest.TestSuite([unittest.FunctionTestCase(child)])
         with (patch.dict(os.environ, PYTHONUTF8="0", PYTHONIOENCODING="ascii"),
@@ -78,12 +81,44 @@ class SetupSelftests(unittest.TestCase):
         asset = "test_post_assets.PostAssets.test_link_to_other_project_does_not_supply_source"
         tool = "test_tool_flow.ToolFlow.test_rejects_scope_and_does_not_read_symlink_or_invoke_unauthorized_host"
         launcher = "test_launch14.LauncherTest.test_windows_cmd_native_args_stdin_streams_and_restart"
+        reason = "Windows symlink creation denied (winerror 1314)"
         with patch.object(rae, "os", SimpleNamespace(name="nt")):
-            self.assertTrue(rae.optional_skip(asset, "当前运行环境不能创建符号链接"))
-            self.assertTrue(rae.optional_skip(tool, "symlink creation unavailable"))
-            self.assertFalse(rae.optional_skip(asset, "symlink creation unavailable"))
-            self.assertFalse(rae.optional_skip(launcher, "symlink creation unavailable"))
+            for test in (asset, tool):
+                self.assertTrue(rae.optional_skip(test, reason))
+                self.assertFalse(rae.optional_skip(test, "native symlinks unavailable"))
+            self.assertFalse(rae.optional_skip(asset, "当前运行环境不能创建符号链接"))
+            self.assertFalse(rae.optional_skip(tool, "symlink creation unavailable"))
+            self.assertFalse(rae.optional_skip(launcher, reason))
             self.assertFalse(rae.optional_skip(launcher, "原生 Windows cmd 在当前系统不可用"))
+        with patch.object(rae, "os", SimpleNamespace(name="posix")):
+            self.assertFalse(rae.optional_skip(asset, reason))
+
+    def test_symlink_fixtures_skip_only_windows_symlink_privilege_error(self):
+        import test_post_assets
+        import test_tool_flow
+
+        asset = "test_link_to_other_project_does_not_supply_source"
+        tool = "test_rejects_scope_and_does_not_read_symlink_or_invoke_unauthorized_host"
+        fixtures = ((test_post_assets, test_post_assets.PostAssets, asset),
+                    (test_tool_flow, test_tool_flow.ToolFlow, tool))
+        cases = (("nt", 1314, unittest.SkipTest), ("nt", 5, OSError), ("posix", 1314, OSError))
+        for module, test_case, method in fixtures:
+            case = test_case(method)
+            case.setUp()
+            self.addCleanup(case.doCleanups)
+            test = getattr(case, method)
+            for system, code, expected in cases:
+                with self.subTest(fixture=case.id(), system=system, code=code):
+                    failure = OSError("fixture")
+                    failure.winerror = code
+                    with (patch.object(module, "os", SimpleNamespace(name=system)),
+                          patch.object(Path, "symlink_to", side_effect=failure)):
+                        with self.assertRaises(expected) as caught:
+                            test()
+                        if expected is unittest.SkipTest:
+                            self.assertEqual(str(caught.exception), "Windows symlink creation denied (winerror 1314)")
+                        else:
+                            self.assertIs(caught.exception, failure)
 
 
 class InstallationGeneration(unittest.TestCase):

@@ -339,13 +339,11 @@ def optional_skip(test, reason):
         return os.name != "nt" and reason == "原生 Windows cmd 在当前系统不可用"
     if test.startswith("test_launch14.LauncherTest.test_python_cli_args"):
         return os.name == "nt" and reason == "POSIX sh 启动器仅在 POSIX 实跑"
-    if (test, reason) in (
-        ("test_post_assets.PostAssets.test_link_to_other_project_does_not_supply_source",
-         "当前运行环境不能创建符号链接"),
-        ("test_tool_flow.ToolFlow.test_rejects_scope_and_does_not_read_symlink_or_invoke_unauthorized_host",
-         "symlink creation unavailable"),
+    if test in (
+        "test_post_assets.PostAssets.test_link_to_other_project_does_not_supply_source",
+        "test_tool_flow.ToolFlow.test_rejects_scope_and_does_not_read_symlink_or_invoke_unauthorized_host",
     ):
-        return True
+        return os.name == "nt" and reason == "Windows symlink creation denied (winerror 1314)"
     return (reason == "native symlinks unavailable" or reason.startswith("本机不允许创建测试符号链接:")
             or reason == "本机 Git 将符号链接存为普通文件，无法验证链接对象拒绝")
 

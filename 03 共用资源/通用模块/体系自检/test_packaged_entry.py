@@ -9,7 +9,7 @@ ENTRY = '07 成品与交付/Units/start.py'
 DRIVER = """import sys,json,subprocess
 from pathlib import Path
 assert not Path('04 程序源码').exists()
-p=subprocess.run([sys.executable,'-IB','start.py'],cwd='07 成品与交付/Units',capture_output=True,check=True)
+p=subprocess.run([sys.executable,'-IB','-X','utf8','start.py'],cwd='07 成品与交付/Units',capture_output=True,check=True)
 print(json.dumps({'重开':p.stdout.decode().strip()}))
 """
 

@@ -4,6 +4,7 @@ from dataclasses import replace
 import importlib.util
 import json
 import os
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -62,25 +63,32 @@ class ToolFlow(unittest.TestCase):
             with self.subTest(tool=number):
                 self.assertEqual(int(number) in proposal["candidates"], int(number) not in (18, 26))
 
-    def test_rejects_scope_and_does_not_read_symlink_or_invoke_unauthorized_host(self):
-        outside = self.inputs.parent / "not-in-scope.txt"
-        outside.write_bytes(self.content)
+    def test_rejects_parent_path_and_unauthorized_host(self):
         request = {**self.request, "inputs": [dict(path="../not-in-scope.txt", sha256=flow.sha(self.content))]}
         with self.assertRaises(flow.Denied):
             flow.plan(self.scope, request)
-        alias = self.inputs / "outside.txt"
-        try:
-            alias.symlink_to(outside)
-        except (OSError, NotImplementedError):
-            self.skipTest("symlink creation unavailable")
         hosted = flow.HostOperation(Mock(return_value="1.0"), Mock(), Mock())
-        request["inputs"][0]["path"] = alias.name
-        result = self.run_task(request, {70: hosted})
+        self.authorize.return_value = 1
+        result = self.run_task(adapters={70: hosted})
         self.assertEqual((result["status"], result["attempted"]), ("denied", False))
         hosted.check.assert_not_called()
         hosted.invoke.assert_not_called()
-        self.authorize.return_value = 1
-        self.assertEqual(self.run_task(adapters={70: hosted})["status"], "denied")
+
+    def test_rejects_scope_and_does_not_read_symlink_or_invoke_unauthorized_host(self):
+        outside = self.inputs.parent / "not-in-scope.txt"
+        outside.write_bytes(self.content)
+        alias = self.inputs / "outside.txt"
+        try:
+            alias.symlink_to(outside)
+        except OSError as error:
+            if os.name == "nt" and getattr(error, "winerror", None) == 1314:
+                self.skipTest("Windows symlink creation denied (winerror 1314)")
+            raise
+        hosted = flow.HostOperation(Mock(return_value="1.0"), Mock(), Mock())
+        request = {**self.request, "inputs": [dict(path=alias.name, sha256=flow.sha(self.content))]}
+        result = self.run_task(request, {70: hosted})
+        self.assertEqual((result["status"], result["attempted"]), ("denied", False))
+        hosted.check.assert_not_called()
         hosted.invoke.assert_not_called()
 
     def test_windows_read_matches_identity_and_pins_both_metadata_sources(self):
