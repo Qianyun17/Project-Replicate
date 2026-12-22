@@ -75,10 +75,7 @@ def stopped(root, directory, name):
     if holds is not None and stage.paused(name, stage.paused_projects(holds)):
         return True
     note = optional_bytes(directory, intake.NOTE)
-    local = {}
-    if note is not None:
-        # A reference to the board's filename is not an instruction to pause.
-        local[intake.NOTE] = note.decode('utf8').replace('`' + stage.BOARD_HOLDS + '`', '[工作台暂停清单]')
+    local = {intake.NOTE: note.decode('utf8')} if note is not None else {}
     if scoped_path(directory, stage.HOLD).exists():
         local[stage.HOLD] = ''
     return stage.held(local) or bool(intake.withdrawal(local))

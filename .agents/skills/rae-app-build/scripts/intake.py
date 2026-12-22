@@ -43,11 +43,15 @@ STOP = re.compile(
 )
 
 
+HOLD_LIST_REFERENCE = re.compile(re.escape(Path(stage.BOARD_HOLDS).name) + r'(?![A-Za-z0-9_.-])', re.I)
+
+
 def withdrawal(files):
     note = files.get(NOTE, '')
     flags = []
     for line in note.splitlines():
-        if STOP.search(line) or PAUSE_TASK.search(line):
+        # The pause registry is checked separately. Its filename alone does not instruct a pause.
+        if STOP.search(line) or PAUSE_TASK.search(HOLD_LIST_REFERENCE.sub(' ', line)):
             if re.search(r'历史|此前|原先|上次|过去|曾经|曾撤回', line):
                 label = '历史停撤'
             elif re.search(r'可能|疑似|未撤回|没有撤回|示例|引用|假设|如果|[？?「“]|^\s*>', line):
