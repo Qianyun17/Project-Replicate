@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 import unittest
+from urllib.parse import quote
 
 import test_delivery_scope as fixtures
 
@@ -188,6 +189,11 @@ raise SystemExit(post_upload.main())
         self.assertEqual(len(result["uploads"]), 1)
         report = result["uploads"][0]
         self.assertEqual(report["key"], after + "/Demo")
+        todo = report["notion"]
+        self.assertEqual(todo["status"], "待核")
+        self.assertEqual(todo["project"], "tree/main/" + quote(self.root.rstrip("/")))
+        self.assertEqual(todo["acceptance"], f"blob/{after}/" + quote(self.root + "本次上传.md"))
+        self.assertIsNone(todo["comparison"])
         self.assertEqual(report["checks"]["03"]["result"]["candidates"], ["M001"])
         self.assertEqual(report["checks"]["05"]["result"]["issues"], [{"id": "I-000000000001"}])
         self.assertEqual(report["checks"]["03"]["result"]["status"], "待复核")
@@ -198,6 +204,7 @@ raise SystemExit(post_upload.main())
         self.assertEqual(code, 1)
         report = result["uploads"][0]
         self.assertEqual(report["checks"]["03"]["status"], "error")
+        self.assertEqual(report["notion"], todo)
         self.assertEqual(report["checks"]["05"]["status"], "read")
         self.write("README.md", "method-only update")
         self.commit()
@@ -214,3 +221,14 @@ raise SystemExit(post_upload.main())
         self.assertEqual(code, 1)
         self.assertEqual(result["uploads"][0]["error"], "上传说明与 main 项目文件不符")
         self.assertEqual(result["uploads"][0]["checks"], {})
+        self.assertNotIn("notion", result["uploads"][0])
+
+    def test_notion_links_only_to_published_comparison(self):
+        self.begin()
+        name = "原版与复刻版功能对比表.md"
+        self.write(self.root + name, "仅部分实现")
+        self.prepare()
+        code, result = self.post_upload(self.base)
+        self.assertEqual(code, 0)
+        expected = "blob/" + result["main"] + "/" + quote(self.root + name)
+        self.assertEqual(result["uploads"][0]["notion"]["comparison"], expected)
