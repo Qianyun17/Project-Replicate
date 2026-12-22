@@ -59,7 +59,7 @@ def doctor():
     except webbrowser.Error:
         browser = '未识别，请使用系统浏览器打开启动时显示的地址'
     method=digest.hexdigest()
-    if (ROOT/'rae-release.sha256').is_file():
+    if (ROOT/'00 工作台/rae-release.sha256').is_file():
         import rae
         method=rae.installation()
     return {'版本':'6.3.0', '系统':platform.system(),'Python':platform.python_version(),

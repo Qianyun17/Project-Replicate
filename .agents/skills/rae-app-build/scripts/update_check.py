@@ -120,7 +120,7 @@ def check(rae, phase, number):
         assets = inventory() | records
         raw = read(rae.INSTALL)
         receipt = json.loads(raw)
-        digest = read(Path("rae-release.sha256")).decode().strip()
+        digest = read(Path("00 工作台/rae-release.sha256")).decode().strip()
         problems = []
         if not head or env["来源"] == "待核":
             problems.append("来源或提交不明")
