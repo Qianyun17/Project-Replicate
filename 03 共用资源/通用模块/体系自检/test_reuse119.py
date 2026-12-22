@@ -13,7 +13,7 @@ import reuse
 import verified as v
 
 
-def snapshot(request='文本排序'):
+def snapshot(request='记录排序'):
     return {
         v.TARGET: json.dumps(dict(名称='Demo', 链接='local:demo', 请求=request, 版本=6)),
         v.card(1): json.dumps(dict(任务='排序')),
@@ -29,6 +29,9 @@ class Reuse(unittest.TestCase):
     def test_stage_and_task(self):
         files = snapshot()
         self.assertEqual(set(reuse.advice(ROOT, files, 0)['资产候选']), {'T001'})
+        compare = reuse.advice(ROOT, snapshot('逐字核对文本交接'), 0)['资产候选']
+        self.assertEqual(set(compare), {'T001', 'M004'})
+        self.assertNotIn('声明', compare['M004'])
         for task in ('库存登记', '按订单排序', 'sku changes'):
             module = reuse.advice(ROOT, snapshot(task), 0)['资产候选']['M002']
             self.assertIn('专用新库', module['例外'])
