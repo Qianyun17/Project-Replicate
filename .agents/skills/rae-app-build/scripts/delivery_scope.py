@@ -46,6 +46,24 @@ def check_path(path, root, issue_root):
             raise ValueError("公开问题目录含非规范文件: " + path)
 
 
+# One already-public document. Require the same move in both the net and per-commit diff.
+_OPENREFINE_DIR = f"{PROJECTS}/OpenRefine/06 部署与运行/"
+_OLD_GUIDE = _OPENREFINE_DIR + "GoogleSheets凭据说明.md"
+_NEW_GUIDE = _OPENREFINE_DIR + "GoogleSheets接入说明.md"
+_GUIDE_BLOB = "eab8c9e22d95323dc7967d9ed2aff1e5ba33177e"
+
+
+def guide_move(root, rows):
+    if root != f"{PROJECTS}/OpenRefine/":
+        return False
+    zero = "0" * 40
+    pair = [(path, meta) for path, meta in rows if path in (_OLD_GUIDE, _NEW_GUIDE)]
+    return len(pair) == 2 and dict(pair) == {
+        _OLD_GUIDE: [":100644", "000000", _GUIDE_BLOB, zero, "D"],
+        _NEW_GUIDE: [":000000", "100644", zero, _GUIDE_BLOB, "A"],
+    }
+
+
 def changes(repo, root, issue_root, *revisions):
     raw = git(repo, "diff-tree", "-r", "--root", "--no-commit-id", "--raw", "-z",
               "--no-ext-diff", "--no-textconv", "--no-renames", "--ignore-submodules=none",
@@ -53,17 +71,20 @@ def changes(repo, root, issue_root, *revisions):
     entries = raw.split(b"\0")
     if entries.pop() or len(entries) % 2:
         raise ValueError("变更列表不完整")
-    paths = []
+    rows = []
     for i in range(0, len(entries), 2):
         meta = entries[i].decode("ascii").split()
         if len(meta) != 5 or not meta[0].startswith(":") or meta[4] not in ("A", "D", "M", "T"):
             raise ValueError("变更类型未知")
         path = entries[i + 1].decode("utf-8")
-        check_path(path, root, issue_root)
+        rows.append((path, meta))
+    moved = guide_move(root, rows)
+    for path, meta in rows:
+        if not (moved and path == _OLD_GUIDE):
+            check_path(path, root, issue_root)
         if any(mode not in ("000000", "100644", "100755") for mode in (meta[0][1:], meta[1])):
             raise ValueError("链接或非普通文件: " + path)
-        paths.append(path)
-    return paths
+    return [path for path, _ in rows]
 
 
 def check_history(repo, root, issue_root, base_id, head_id, inspect_blob=None):

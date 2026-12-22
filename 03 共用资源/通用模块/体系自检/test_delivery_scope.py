@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 SOURCE = Path(__file__).resolve().parents[3] / ".agents/skills/rae-app-build/scripts/delivery_scope.py"
@@ -47,6 +48,45 @@ class DeliveryScopeTest(unittest.TestCase):
     def commit(self):
         self.git_run("git", "add", "-A")
         self.git_run("git", "commit", "-m", "delivery")
+
+    def test_only_exact_guide_move(self):
+        old = "04 复刻项目总站/OpenRefine/06 部署与运行/GoogleSheets凭据说明.md"
+        new = old.replace("凭据", "接入")
+        self.write(old, "public")
+        self.commit()
+        base = self.git_run("git", "rev-parse", "HEAD").decode().strip()
+        blob = self.git_run("git", "rev-parse", "HEAD:" + old).decode().strip()
+        (self.work / old).rename(self.work / new)
+        self.commit()
+
+        def inspect():
+            return scope.inspect(self.work, "OpenRefine", base=base)
+
+        with self.assertRaisesRegex(ValueError, "私件"):
+            inspect()
+        with patch.object(scope, "_GUIDE_BLOB", blob):
+            self.assertCountEqual(inspect()["changed"], [old, new])
+            with self.assertRaisesRegex(ValueError, "范围外"):
+                scope.inspect(self.work, "Example", base=base)
+            self.write(new, "modified")
+            self.commit()
+            with self.assertRaisesRegex(ValueError, "私件"):
+                inspect()
+            self.write(new, "public")
+            self.write("04 复刻项目总站/OpenRefine/密钥.md", "private")
+            self.commit()
+            with self.assertRaisesRegex(ValueError, "密钥"):
+                inspect()
+
+            self.git_run("git", "switch", "-c", "split", base)
+            (self.work / old).unlink()
+            self.commit()
+            with self.assertRaisesRegex(ValueError, "私件"):
+                inspect()
+            self.write(new, "public")
+            self.commit()
+            with self.assertRaisesRegex(ValueError, "新增提交.*私件"):
+                inspect()
 
     def test_private_review_ignored_and_forced_add_rejected(self):
         private = "04 复刻项目总站/Example/00 项目管理/本机独验/review/example.json"
