@@ -36,7 +36,7 @@ def sync(action, name, files):
     if branch != "main" and not branch.startswith("projects/"+name.split()[0]+"/"):
         raise ValueError("仅允许项目开发分支")
     if action != "start" and git("remote","get-url","origin") in GITHUB:
-        raise ValueError("旧逐阶段推送已停用。完成验收后按《正式交付》向 main 提交")
+        raise ValueError("旧逐阶段推送已停用。本人要求上传项目时按《正式交付》向 main 提交")
     for flag in [[],["--push"]]:
         if git("remote","get-url",*flag,"--all","origin") not in ORIGINS:
             raise ValueError("核对远端地址")

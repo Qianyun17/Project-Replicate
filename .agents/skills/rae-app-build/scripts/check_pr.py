@@ -31,14 +31,18 @@ def check(base,head):
     for project in sorted(projects):
         modes=git("ls-tree","-r","-z",head,"--",str(project)).split(b"\0")
         require(all(m.startswith((b"100644 ",b"100755 ")) for m in modes if m),"禁止项目内的链接或子模块")
+        # A progress upload is never a business verdict. Inspect raw Git blobs first.
+        import upload, stage
+        paused = stage.paused(project.name, holds)
+        if upload.check(project, base, head, paused):
+            continue
         old=snapshot(project,base)
         new=snapshot(project,head)
         require(new,"整项删除须另行处理")
-        import verified, stage
+        import verified
         if not verified.is_current(new) and old.get(stage.STATE)!=new.get(stage.STATE):
             require(len(stage.progress(new))<len(stage.progress(old)),'新验收必须采用 6.0 证据')
         import local_web, usable, comparison
-        paused = stage.paused(project.name, holds)
         if usable.RECORD in old or usable.RECORD in new:
             require(local_web.RECORD not in new and local_web.RECORD not in old, '不得混用验收记录')
             import delivery_scope
