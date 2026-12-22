@@ -335,7 +335,10 @@ def optional_skip(test, reason):
     if test == "test_workflow.Contracts.test_node":
         return not shutil.which("node") and reason == "无需 Node 的主机"
     if test.startswith("test_launch14.LauncherTest.test_windows_cmd_native"):
-        return os.name != "nt" and reason == "原生 Windows cmd 在当前系统不可用"
+        if os.name != "nt":
+            return reason == "原生 Windows cmd 在当前系统不可用"
+        return (reason == "PATH 无可用的 Windows Python 3.11+ 启动命令"
+                and bool(shutil.which("cmd")) and preflight.windows_launcher_python() is None)
     if test.startswith("test_launch14.LauncherTest.test_python_cli_args"):
         return os.name == "nt" and reason == "POSIX sh 启动器仅在 POSIX 实跑"
     return (reason == "native symlinks unavailable" or reason.startswith("本机不允许创建测试符号链接:")

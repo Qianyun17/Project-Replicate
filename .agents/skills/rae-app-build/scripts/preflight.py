@@ -63,6 +63,24 @@ def git_available():
         return False
 
 
+def windows_launcher_python():
+    for name, args in (("py", ["-3"]), ("python", [])):
+        executable = shutil.which(name)
+        if not executable:
+            continue
+        try:
+            result = subprocess.run(
+                [executable, *args, "-ISB", "-c", "import sys; sys.exit(sys.version_info < (3, 11))"],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                timeout=5, check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if result.returncode == 0:
+            return name
+    return None
+
+
 def chrome_available(system):
     candidates = []
     if system == "Darwin":
@@ -140,7 +158,7 @@ def inspect(root, task="build", needs=()):
                     for package in packages)
     python_driver = installed("playwright")
     if system == "Windows":
-        setup = "使用 Python 3.11 或更高版本的官方 Windows 安装程序和 Git for Windows；使用前先检查 py -3 实际选择的版本。"
+        setup = "先核已有 py -3 或 python 是否可运行 Python 3.11+，均不可用时再补装。Git 可用 Git for Windows。"
     elif system == "Darwin":
         setup = "安装 Python 3.11 或更高版本；Git 可使用 Xcode Command Line Tools。使用已核实版本的命令。"
     else:
@@ -156,8 +174,12 @@ def inspect(root, task="build", needs=()):
     optional = {"web": {"Google Chrome": available_chrome,
                         "Playwright（Python 或项目 JS）": python_driver or js_driver},
                 "visual": {"Python Playwright": python_driver, "Pillow": pillow, "Google Chrome": available_chrome},
-                "node": {"Node.js": node}, "npm": {"npm": npm},
-                "windows-launcher": {"Windows Python 启动器 py": bool(shutil.which("py"))}}
+                "node": {"Node.js": node}, "npm": {"npm": npm}}
+    if "windows-launcher" in needs:
+        optional["windows-launcher"] = {
+            "Windows cmd 与 Python 3.11+ 启动能力":
+                system == "Windows" and bool(shutil.which("cmd")) and windows_launcher_python() is not None,
+        }
     if js_driver and not python_driver:
         optional["web"]["Node.js"] = node
     for item in needs:
@@ -197,7 +219,7 @@ def inspect(root, task="build", needs=()):
                         else "按项目版本配置 Node.js 与 npm" if k in ("Node.js","npm")
                         else "请仅开放本项目需要的目录权限" if "目录" in k or "临时" in k
                         else "请核实当前 Git 安装和 PATH，使用 Git for Windows 或系统提供的 Git" if k == "Git可启动"
-                        else "先核 Windows Python 启动器 py 是否已安装和可从 PATH 调用" if k == "Windows Python 启动器 py"
+                        else "先核原生 cmd 及 PATH 上的 py -3 或 python；其中一个能运行 Python 3.11+ 即可" if k == "Windows cmd 与 Python 3.11+ 启动能力"
                         else setup) for k in needed},
         "操作指引": [setup, "将项目放在当前账号可读、开发时可写的位置。",
                  "需要网页实测时安装 Google Chrome，并为对应语言环境配置 Playwright。浏览器联通与页面行为另验。"],
