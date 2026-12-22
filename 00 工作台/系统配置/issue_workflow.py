@@ -22,6 +22,9 @@ MARK = '<!-- RAE issue workflow v1 -->'
 LOCAL_FOLDER = Path('.local/issue-workflow')
 LOCAL_INDEX = LOCAL_FOLDER / 'issue-index.json'
 ISSUE_FOLDER = '问题与修复'
+SYSTEM_FOLDER = Path('05 问题与改进/体系问题')
+PROJECT_MARK = '关联公开项目：'
+HISTORY_MARK = '\n\n## 状态历史\n\n'
 ISSUE_ID = re.compile(r'I-[0-9a-f]{12}')
 REVISION_FILE = re.compile(r'[1-9][0-9]*[.]md')
 STATE_LABELS = {'open': '未解决', 'fixed': '已修复待复验', 'verified': '复验通过待结案', 'closed': '已解决'}
@@ -437,7 +440,58 @@ def public_entries(snapshots):
     return entries
 
 
-def write_snapshot(root, path, text, public_project):
+def public_system_history(root, issue):
+    """Read the published state and revision history for a 05 issue by original ID."""
+    if not ISSUE_ID.fullmatch(issue):
+        raise ValueError('问题编号格式错误')
+    folder = root / SYSTEM_FOLDER / issue
+    check_public_path(root, folder)
+    revisions = []
+    projects = set()
+    history = []
+    current = 'unknown_missing_archive'
+    for path in sorted(folder.iterdir(), key=lambda p: (len(p.stem), p.stem)) if folder.exists() else ():
+        check_public_path(root, path)
+        if not REVISION_FILE.fullmatch(path.name) or not path.is_file():
+            raise ValueError('体系问题快照无效')
+        raw = path.read_bytes()
+        body = raw.decode('utf8').replace('\r\n', '\n')
+        header, separator, recorded = body.rpartition(HISTORY_MARK)
+        head = header.split('\n', 5)
+        revision = int(path.stem)
+        if not separator or len(head) < 4 or head[:2] != ['# ' + issue, '']:
+            raise ValueError('体系问题快照缺少标题或状态历史')
+        new_history = []
+        for number, line in enumerate(recorded.rstrip('\n').split('\n'), 1):
+            prefix = f'- revision {number}：'
+            state = line.removeprefix(prefix)
+            if not line.startswith(prefix) or state not in STATE_LABELS:
+                raise ValueError('体系问题状态历史无效')
+            new_history.append(dict(revision=number, state=state))
+        current = new_history[-1]['state']
+        if (len(new_history) != revision or new_history[:len(history)] != history
+                or head[2] != f'状态：{current} · 版本：{revision}'):
+            raise ValueError('体系问题标题、修订或状态历史不符')
+        if head[3].startswith(PROJECT_MARK):
+            project = head[3].removeprefix(PROJECT_MARK)
+            public_project_folder(root, project)
+            projects.add(project)
+        elif head[3]:
+            raise ValueError('体系问题公开项目字段无效')
+        history = new_history
+        revisions.append(dict(revision=revision, state=current, path=path.relative_to(root).as_posix(),
+                              sha256=hashlib.sha256(raw).hexdigest()))
+    if len(projects) > 1:
+        raise ValueError('体系问题公开项目关联冲突')
+    project = next(iter(projects), None)
+    revision = history[-1]['revision'] if history else None
+    return dict(id=issue, project=project, category='体系问题', state=current,
+                status_label=STATE_LABELS.get(current, '待核'),
+                revision=revision, public_revision=revision, public_revisions=revisions, history=history,
+                association='public' if project else 'unverified')
+
+
+def write_snapshot(root, path, text, public_project, related_project=None):
     lock = root / LOCAL_FOLDER / 'public-index.lock'
     check_public_path(root, lock)
     with lock.open('a+b') as held:
@@ -453,6 +507,10 @@ def write_snapshot(root, path, text, public_project):
         body = text.encode('utf8')
         if path.exists() and (not path.is_file() or path.read_bytes() != body):
             raise ValueError('公开快照已有不同内容，保留旧件并追加新版本')
+        if related_project is not None:
+            previous = public_system_history(root, path.parent.name)['project']
+            if previous is not None and previous != related_project:
+                raise ValueError('体系问题已关联其他公开项目，保留原件并核对')
         if public_project is not None:
             index = path.parent.parent / 'index.json'
             check_public_path(root, index)
@@ -480,18 +538,22 @@ def write_snapshot(root, path, text, public_project):
             _write_json(index, {'public_project': public_project, 'issues': public_entries(snapshots)})
 
 
-def share(root, issue, kind, summary, public_project=None):
+def share(root, issue, kind, summary, public_project=None, *, related_project=None):
     """Export only an intentionally selected public summary and state history."""
     if kind not in ('体系问题', '复刻问题') or not summary.strip():
         raise ValueError('需要问题类别及已核对可公开的摘要')
     if not ISSUE_ID.fullmatch(issue):
         raise ValueError('问题编号格式错误')
     if kind == '复刻问题':
+        if related_project is not None:
+            raise ValueError('复刻问题使用 --public-project 指定公开项目')
         folder = public_project_folder(root, public_project)
     else:
         if public_project is not None:
             raise ValueError('体系问题不使用公开项目名')
-        folder = root / '05 问题与改进' / '体系问题'
+        if related_project is not None:
+            public_project_folder(root, related_project)
+        folder = root / SYSTEM_FOLDER
     with read_db(root) as db:
         rows = [json.loads(x[0]) for x in db.execute('SELECT data FROM events WHERE issue=? ORDER BY revision', (issue,))]
     if not rows:
@@ -499,10 +561,13 @@ def share(root, issue, kind, summary, public_project=None):
     row = rows[-1]
     if row.get('category', '未分类') != kind:
         raise ValueError('公开类别与本机登记不符，先核实原号及分类')
-    text = '# ' + issue + '\n\n状态：' + row['state'] + ' · 版本：' + str(row['revision']) + '\n\n' + summary.strip() + '\n\n## 状态历史\n\n'
+    header = f"# {issue}\n\n状态：{row['state']} · 版本：{row['revision']}"
+    if related_project is not None:
+        header += '\n' + PROJECT_MARK + related_project
+    text = header + '\n\n' + summary.strip() + HISTORY_MARK
     text += '\n'.join('- revision ' + str(r['revision']) + '：' + r['state'] for r in rows) + '\n'
     path = folder / issue / (str(row['revision']) + '.md')
-    write_snapshot(root, path, text, public_project)
+    write_snapshot(root, path, text, public_project, related_project)
     return {'path': path.relative_to(root).as_posix(), 'github': '尚未推送；AI审阅具体差异并按已有授权提交到使用者自己的仓库'}
 
 
@@ -588,6 +653,8 @@ def main():
     s.add_argument('--note', required=True)
     s.add_argument('--evidence', action='append', required=True)
     s = sub.add_parser('share'); s.add_argument('id'); s.add_argument('--kind', choices=['体系问题', '复刻问题'], required=True); s.add_argument('--summary', required=True); s.add_argument('--public-project')
+    s.add_argument('--related-project', help='体系问题已审阅可公开的项目名，不从本机账推断')
+    s = sub.add_parser('public-system-history'); s.add_argument('id')
     s = sub.add_parser('history'); s.add_argument('id')
     s.add_argument('--check', action='store_true', help='逐修订核对当前文件与留存附件')
     s = sub.add_parser('public-list'); s.add_argument('--public-project', required=True)
@@ -596,7 +663,9 @@ def main():
     try:
         if a.command == 'setup': result = setup(ROOT)
         elif a.command == 'list': result = status(ROOT, a.project)
-        elif a.command == 'share': result = share(ROOT, a.id, a.kind, a.summary, a.public_project)
+        elif a.command == 'share':
+            result = share(ROOT, a.id, a.kind, a.summary, a.public_project, related_project=a.related_project)
+        elif a.command == 'public-system-history': result = public_system_history(ROOT, a.id)
         elif a.command == 'public-list': result = public_list(ROOT, a.public_project)
         elif a.command == 'reindex': result = local_index(ROOT)
         elif a.command == 'add': result = record(ROOT, a.project, a.title, a.detail, a.evidence, a.category, a.candidate_confirmation, freeze=a.freeze)

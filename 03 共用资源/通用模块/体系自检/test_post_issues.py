@@ -1,4 +1,8 @@
 import json
+import os
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -99,6 +103,80 @@ class PostIssues(unittest.TestCase):
         row = view['local_issues'][0]
         self.assertEqual((row['state'], row['revision'], row['attention']), ('closed', 4, True))
         self.assertEqual(row['status_label'], '已结案，复验证据待核')
+
+    def test_clean_clone_reads_public_system_association_and_original_history(self):
+        method = workflow.record(self.root, 'private tenant', 'private title', 'private detail',
+                                 [self.proof.name], '体系问题')
+        key = method['id']
+        first = workflow.share(self.root, key, '体系问题', 'Public open', related_project=self.name)
+        self.assertIn('关联公开项目：' + self.name, (self.root / first['path']).read_text(encoding='utf8'))
+        for revision, state in enumerate(('fixed', 'verified', 'closed'), 1):
+            workflow.transition(self.root, key, revision, state, 'private step',
+                                [] if state == 'closed' else [self.proof.name])
+        workflow.share(self.root, key, '体系问题', 'Public verified resolution')
+        workflow.transition(self.root, key, 4, 'open', 'private recurrence', [self.proof.name])
+        workflow.share(self.root, key, '体系问题', 'Public recurrence')
+        workflow.share(self.root, self.method['id'], '体系问题', '关联公开项目：' + self.name)
+
+        # Stage a synthetic Git tree from explicit public files, without copying the private store.
+        origin = self.root / 'public-origin'
+        origin.mkdir()
+        shutil.copytree(self.root / workflow.SYSTEM_FOLDER, origin / workflow.SYSTEM_FOLDER)
+        for source, relative in (
+            (Path(workflow.__file__), Path('00 工作台/系统配置/issue_workflow.py')),
+            (Path(post_issues.__file__), Path('.agents/skills/rae-app-build/scripts/post_issues.py')),
+        ):
+            target = origin / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+
+        def git(*args):
+            subprocess.run(['git', '-C', str(origin), *args], check=True, capture_output=True)
+
+        git('init', '--template=')
+        git('add', '--', '.')
+        git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid', 'commit', '-m', 'public only')
+        checkout = self.root / 'clean-clone'
+        git('clone', '--local', '--template=', str(origin), str(checkout))
+        self.assertFalse((checkout / '.local').exists())
+
+        read = subprocess.check_output(
+            [sys.executable, '-B', str(checkout / '00 工作台/系统配置/issue_workflow.py'),
+             'public-system-history', key],
+            cwd=checkout, text=True, encoding='utf8')
+        view = json.loads(subprocess.check_output(
+            [sys.executable, '-B', '-c',
+             "import json; from pathlib import Path; from post_issues import inspect_project; "
+             "print(json.dumps(inspect_project(Path.cwd(), 'Synthetic')))"],
+            cwd=checkout, text=True, encoding='utf8',
+            env={**os.environ, 'PYTHONPATH': str(checkout / '.agents/skills/rae-app-build/scripts')}))
+        (system,) = view['system_issues']
+        self.assertEqual(system, json.loads(read))
+        self.assertEqual((system['id'], system['state'], system['revision']), (key, 'open', 5))
+        self.assertEqual(system['association'], 'public')
+        self.assertEqual([item['state'] for item in system['history']],
+                         ['open', 'fixed', 'verified', 'closed', 'open'])
+        self.assertEqual([item['revision'] for item in system['public_revisions']], [1, 4, 5])
+        self.assertIn(dict(code='unattributed_system_history', count=1), view['gaps'])
+        self.assertEqual(view['local_issues'], [])
+        self.assertFalse((checkout / '.local').exists())
+        self.assertFalse((checkout / self.proof.name).exists())
+        for private in ('private tenant', 'private detail', 'private step', 'private recurrence'):
+            self.assertNotIn(private, read)
+            self.assertNotIn(private, json.dumps(view))
+
+    def test_public_system_conflicting_project_and_history(self):
+        key = self.method['id']
+        workflow.share(self.root, key, '体系问题', 'Public open', related_project=self.name)
+        workflow.transition(self.root, key, 1, 'fixed', 'private fix', [self.proof.name])
+        with self.assertRaisesRegex(ValueError, '已关联其他公开项目'):
+            workflow.share(self.root, key, '体系问题', 'Public fix', related_project='Other')
+        latest = self.root / workflow.share(self.root, key, '体系问题', 'Public fix')['path']
+        original = latest.read_text(encoding='utf8')
+        latest.write_text(original.replace('revision 1：open', 'revision 1：fixed'), encoding='utf8')
+        self.assertIn(dict(code='invalid_system_archive', id=key), self.inspect()['gaps'])
+        with self.assertRaisesRegex(ValueError, '状态历史不符'):
+            workflow.public_system_history(self.root, key)
 
     def test_missing_ledger_returns_gap_without_creating_files(self):
         with tempfile.TemporaryDirectory() as empty:

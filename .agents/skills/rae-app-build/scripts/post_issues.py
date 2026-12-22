@@ -1,9 +1,29 @@
 """Read-only issue handoff for one project. Return metadata, never private notes."""
 
-import hashlib
 import importlib.util
 from pathlib import Path
 import sqlite3
+
+
+def _read_system_archive(workflow, root, gaps):
+    folder = root / workflow.SYSTEM_FOLDER
+    try:
+        workflow.check_public_path(root, folder)
+        paths = sorted(folder.iterdir()) if folder.exists() else []
+    except (OSError, ValueError):
+        gaps.append(dict(code='invalid_system_archive'))
+        return {}
+    records = {}
+    for path in paths:
+        if workflow.ISSUE_ID.fullmatch(path.name):
+            try:
+                records[path.name] = workflow.public_system_history(root, path.name)
+            except (OSError, ValueError):
+                gaps.append(dict(code='invalid_system_archive', id=path.name))
+    unlinked = sum(record['association'] == 'unverified' for record in records.values())
+    if unlinked:
+        gaps.append(dict(code='unattributed_system_history', count=unlinked))
+    return records
 
 
 def inspect_project(root: Path, name: str) -> dict:
@@ -33,35 +53,33 @@ def inspect_project(root: Path, name: str) -> dict:
     except (OSError, ValueError, RecursionError):
         gaps.append(dict(code='invalid_product_archive'))
 
+    system = _read_system_archive(workflow, root, gaps)
+    result['system_issues'] = [record for record in system.values() if record['project'] == name]
+    published = {row['id']: row['revision'] for row in result['issues']}
+    published.update((row['id'], row['public_revision']) for row in result['system_issues'])
+
     try:
         local = workflow.status(root, name)
     except (OSError, ValueError, sqlite3.Error, KeyError, TypeError, RecursionError):
         gaps.append(dict(code='local_ledger_unavailable'))
         return result
 
-    published = {row['id']: row['revision'] for row in result['issues']}
     for row in local:
         issue = {key: row[key] for key in ('id', 'revision', 'state', 'status_label', 'attention')}
         issue['category'] = row.get('category', '未分类')
         if issue['category'] == '体系问题':
-            result['system_issues'].append(issue)
-            try:
-                if not workflow.ISSUE_ID.fullmatch(issue['id']):
-                    raise ValueError('问题编号无效')
-                folder = root / '05 问题与改进/体系问题' / issue['id']
-                workflow.check_public_path(root, folder)
-                snapshots = []
-                for path in sorted(folder.iterdir()) if folder.exists() else ():
-                    workflow.check_public_path(root, path)
-                    if not workflow.REVISION_FILE.fullmatch(path.name) or not path.is_file():
-                        raise ValueError('体系问题快照无效')
-                    snapshots.append(dict(revision=int(path.stem), path=path.relative_to(root).as_posix(),
-                                          sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
-                issue['public_revisions'] = sorted(snapshots, key=lambda item: item['revision'])
-                if snapshots:
-                    published[issue['id']] = max(item['revision'] for item in snapshots)
-            except (OSError, ValueError):
-                gaps.append(dict(code='invalid_system_archive', id=issue['id']))
+            archived = system.get(issue['id'])
+            if archived is None or archived['project'] is None:
+                entry = {**issue, 'association': 'local_only', 'public_revisions': [], 'public_revision': None}
+                if archived is not None:
+                    entry.update(public_revisions=archived['public_revisions'],
+                                 public_revision=archived['public_revision'])
+                    gaps.append(dict(code='system_project_unverified', id=issue['id']))
+                    if archived['public_revision'] is not None:
+                        published[issue['id']] = archived['public_revision']
+                result['system_issues'].append(entry)
+            elif archived['project'] != name:
+                gaps.append(dict(code='system_project_mismatch', id=issue['id']))
         if issue['category'] not in ('体系问题', '复刻问题'):
             gaps.append(dict(code='category_unverified', id=issue['id']))
         else:
