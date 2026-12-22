@@ -1,5 +1,6 @@
 """Regression coverage for trusted tool dispatch and downstream evidence."""
 from collections import Counter
+from dataclasses import replace
 import importlib.util
 import json
 from pathlib import Path
@@ -33,12 +34,13 @@ class ToolFlow(unittest.TestCase):
             action="host", inputs=[dict(path="sample.txt", sha256=flow.sha(self.content))])
         self.authorize = Mock(return_value=True)
 
-    def run_task(self, request=None, adapters=None):
+    def run_task(self, request=None, adapters=None, review_replacement=None):
         task = self.request if request is None else request
         plan = flow.plan(self.scope, task)
         self.assertFalse(plan["attempted"])
         return flow.run(self.scope, task, expected=plan["plan"], authorize=self.authorize,
-                        current=lambda: self.scope.binding, adapters=adapters)
+                        current=lambda: self.scope.binding, adapters=adapters,
+                        review_replacement=review_replacement)
 
     def test_inventory_preserves_ids_and_restrictions(self):
         catalog_path = ROOT / "02 应用复刻与开发/工具库与智能调度/tools.json"
@@ -90,9 +92,82 @@ class ToolFlow(unittest.TestCase):
         self.assertEqual((result["status"], result["attempted"]), ("outcome_unknown", True))
         self.assertEqual(result["previous"], missing["plan"])
         self.assertEqual(self.run_task(next_request, {tool: pending})["status"], "existing_attempt")
-        self.assertEqual(self.run_task({**request, "previous": result["plan"]})["status"], "denied")
+        review = Mock()
+        rejected = self.run_task({**request, "previous": result["plan"]}, review_replacement=review)
+        self.assertEqual((rejected["status"], rejected["reason"]),
+                         ("denied", "previous_outcome_needs_original_check"))
+        review.assert_not_called()
         pending.invoke.assert_called_once()
         pending.verify.assert_not_called()
+
+    def test_called_failure_needs_a_bound_safe_replacement_decision(self):
+        task = {**self.request, "question": "视频时长、验收产物和媒体流"}
+        invalid = flow.HostOperation(Mock(return_value="1.0"), Mock(return_value=b""), Mock())
+        fallback = flow.HostOperation(Mock(return_value="2.0"), Mock(return_value=b"fixture receipt"),
+                                     Mock(return_value={"checked": True}))
+
+        for prior_status in ("invalid_result", "failed"):
+            with self.subTest(status=prior_status):
+                task = {**task, "question": task["question"] + " 独立样本"}
+                old = self.run_task(task, {58: invalid})
+                self.assertTrue(old["attempted"])
+                path = flow.report_file(self.scope, old["plan"])
+                if prior_status == "failed":
+                    # Model a completed runner failure in this unit-only receipt store.
+                    path.write_bytes(flow.encode({**old, "status": prior_status}) + b"\n")
+                successor = {**task, "previous": old["plan"]}
+                rejected = self.run_task(successor, {59: fallback})
+                self.assertEqual(rejected["reason"], "replacement_review_required")
+                for review in (
+                    lambda binding: True,
+                    lambda binding: flow.ReplacementDecision(binding, "unknown", "a" * 64, True),
+                    lambda binding: flow.ReplacementDecision(replace(binding, next_tool=61),
+                                                               "no_effect", "a" * 64, True),
+                ):
+                    rejected = self.run_task(successor, {59: fallback}, review)
+                    self.assertEqual(rejected["reason"], "replacement_review_unconfirmed")
+                fallback.check.assert_not_called()
+                fallback.invoke.assert_not_called()
+                receipt = flow.sha(path.read_bytes())
+                expected = flow.Replacement(self.scope.binding, old["plan"], receipt,
+                                            flow.plan(self.scope, successor)["plan"], 59,
+                                            (flow.sha(self.content),))
+                review = Mock(return_value=flow.ReplacementDecision(expected, "no_effect", "e" * 64, True))
+                completed = self.run_task(successor, {59: fallback}, review)
+                self.assertEqual(completed["status"], "verified_result")
+                self.assertEqual(completed["previous_receipt_sha256"], receipt)
+                self.assertEqual(completed["replacement_review"], dict(effect="no_effect", evidence_sha256="e" * 64))
+                review.assert_called_once_with(expected)
+                fallback.invoke.assert_called_once()
+                fallback.check.reset_mock()
+                fallback.invoke.reset_mock()
+
+    def test_permission_denial_and_changed_receipt_cannot_be_replaced(self):
+        task = {**self.request, "question": "视频时长与媒体流"}
+        denied = flow.HostOperation(Mock(return_value="1.0"), Mock(side_effect=PermissionError), Mock())
+        old = self.run_task(task, {58: denied})
+        review = Mock()
+        fallback = flow.HostOperation(Mock(return_value="2.0"), Mock(), Mock())
+        next_task = {**task, "previous": old["plan"]}
+        result = self.run_task(next_task, {59: fallback}, review)
+        self.assertEqual(result["reason"], "previous_permission_denied")
+        review.assert_not_called()
+        fallback.invoke.assert_not_called()
+
+        task = {**task, "question": task["question"] + " 第二输入"}
+        invalid = flow.HostOperation(Mock(return_value="1.0"), Mock(return_value=b""), Mock())
+        old = self.run_task(task, {58: invalid})
+        retained = flow.report_file(self.scope, old["plan"])
+
+        def drift():
+            retained.write_bytes(retained.read_bytes() + b" ")
+            return "2.0"
+
+        fallback = flow.HostOperation(drift, Mock(), Mock())
+        review = lambda binding: flow.ReplacementDecision(binding, "settled", "e" * 64, True)
+        result = self.run_task({**task, "previous": old["plan"]}, {59: fallback}, review)
+        self.assertEqual((result["status"], result["attempted"]), ("stale_input", False))
+        fallback.invoke.assert_not_called()
 
     def test_content_or_reference_alone_does_not_establish_adoption(self):
         operation = flow.HostOperation(Mock(return_value="1.0"), Mock(return_value=b"receipt"),

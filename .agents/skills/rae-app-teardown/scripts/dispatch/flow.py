@@ -196,20 +196,79 @@ def report_file(scope, pin):
     return scope.evidence / pin / "result.json"
 
 
-def _predecessor(scope, previous, attempt):
-    """Fallbacks use a completed, reviewed attempt; pending effects require re-read."""
+@dataclass(frozen=True)
+class Replacement:
+    binding: str
+    previous: str
+    previous_receipt_sha256: str
+    next_plan: str
+    next_tool: int
+    inputs: tuple
+
+
+@dataclass(frozen=True)
+class ReplacementDecision:
+    """A trusted controller's current decision, backed by an effect-check record."""
+    replacement: Replacement
+    effect: str
+    evidence_sha256: str
+    safe_to_replace: bool
+
+
+def _previous_receipt(scope, previous):
     try:
-        row = json.loads(read_file(scope.evidence, f"{previous}/result.json"))
+        return read_file(scope.evidence, f"{previous}/result.json")
     except (OSError, ValueError) as exc:
         raise Denied("previous_attempt_unavailable") from exc
-    if (previous != row.get("plan") or row.get("binding") != scope.binding
-            or (row.get("tool") == attempt["tool"] and row.get("attempted") is not False)
-            or any(row.get(key) != attempt[key] for key in ("phase", "feature", "question"))
-            or row.get("status") not in ("failed", "missing_dependency", "host_required", "invalid_result")):
+
+
+def _predecessor(scope, previous, attempt, review_replacement):
+    raw = _previous_receipt(scope, previous)
+    try:
+        row = json.loads(raw)
+    except (ValueError, RecursionError) as exc:
+        raise Denied("previous_attempt_unavailable") from exc
+    if (type(row) is not dict or previous != row.get("plan") or row.get("binding") != scope.binding
+            or type(row.get("attempted")) is not bool
+            or (row.get("tool") == attempt["tool"] and row["attempted"])
+            or any(row.get(key) != attempt[key] for key in ("phase", "feature", "question"))):
         raise Denied("previous_attempt_not_eligible")
+    status = row.get("status")
+    if status == "denied" or row.get("error") == "PermissionError":
+        raise Denied("previous_permission_denied")
+    if status == "outcome_unknown":
+        raise Denied("previous_outcome_needs_original_check")
+
+    digest = sha(raw)
+    record = dict(previous=previous, previous_receipt_sha256=digest)
+    if not row["attempted"]:
+        if status not in ("missing_dependency", "host_required", "failed", "invalid_result"):
+            raise Denied("previous_attempt_not_eligible")
+        return record
+    if status not in ("failed", "invalid_result"):
+        raise Denied("previous_attempt_not_eligible")
+    if review_replacement is None:
+        raise Denied("replacement_review_required")
+
+    expected = Replacement(scope.binding, previous, digest, attempt["plan"], attempt["tool"],
+                           tuple(attempt["inputs"]))
+    try:
+        decision = review_replacement(expected)
+    except PermissionError as exc:
+        raise Denied("replacement_review_denied") from exc
+    except Exception as exc:
+        raise Denied("replacement_review_unavailable") from exc
+    if (type(decision) is not ReplacementDecision or decision.replacement != expected
+            or decision.safe_to_replace is not True or decision.effect not in ("no_effect", "settled")
+            or type(decision.evidence_sha256) is not str
+            or not re.fullmatch("[a-f0-9]{64}", decision.evidence_sha256)):
+        raise Denied("replacement_review_unconfirmed")
+    return dict(record, replacement_review=dict(effect=decision.effect,
+                                                evidence_sha256=decision.evidence_sha256))
 
 
-def run(scope, request, *, expected, authorize, current, adapters=None, node=None, chrome=None):
+def run(scope, request, *, expected, authorize, current, adapters=None, node=None, chrome=None,
+        review_replacement=None):
     """Run once. Explicit caller authorization precedes dependency or input access."""
     try:
         proposal = plan(scope, request)
@@ -241,8 +300,14 @@ def run(scope, request, *, expected, authorize, current, adapters=None, node=Non
     pins = tuple(item["sha256"] for item in request["inputs"])
     report["inputs"] = list(pins)
 
+    def previous_current():
+        if "previous" not in report:
+            return True
+        return sha(_previous_receipt(scope, report["previous"])) == report["previous_receipt_sha256"]
+
     def authorized_now():
-        return current() == scope.binding and authorize(scope.binding, action, tool, pins) is True
+        return (current() == scope.binding and authorize(scope.binding, action, tool, pins) is True
+                and previous_current())
 
     try:
         if current() != scope.binding:
@@ -250,7 +315,7 @@ def run(scope, request, *, expected, authorize, current, adapters=None, node=Non
         if authorize(scope.binding, action, tool, pins) is not True:
             return result("denied")
         if request.get("previous"):
-            _predecessor(scope, request["previous"], report)
+            report.update(_predecessor(scope, request["previous"], report, review_replacement))
         blobs = [read_file(scope.root, item["path"]) for item in request["inputs"]]
         if tuple(map(sha, blobs)) != pins:
             return result("stale_input")
@@ -264,8 +329,6 @@ def run(scope, request, *, expected, authorize, current, adapters=None, node=Non
         return result("denied", reason=str(exc))
     except (OSError, ValueError):
         return result("stale_input")
-    if request.get("previous"):
-        report["previous"] = request["previous"]
 
     try:
         from . import local_tools
@@ -305,7 +368,7 @@ def run(scope, request, *, expected, authorize, current, adapters=None, node=Non
                     ) else result("receipt_unverified", detail=detail)
         else:
             final = result("host_required")
-        if (current() != scope.binding
+        if (current() != scope.binding or not previous_current()
                 or tuple(sha(read_file(scope.root, item["path"])) for item in request["inputs"]) != pins):
             final = result("stale_input", next_step="check_original_result")
     except Denied as exc:
