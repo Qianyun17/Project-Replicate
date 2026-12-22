@@ -15,10 +15,12 @@ jobs:
           BEFORE_SHA: ${{ github.event.before }}
           AFTER_SHA: ${{ github.sha }}
           GIT_TERMINAL_PROMPT: "0"
+          GIT_CONFIG_NOSYSTEM: "1"
+          GIT_CONFIG_GLOBAL: /dev/null
         shell: bash
         run: |
           set -euo pipefail
           git init -q
           git fetch --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$BEFORE_SHA" "$AFTER_SHA"
-          git -c advice.detachedHead=false checkout --detach "$AFTER_SHA"
-          python3 -B -X utf8 .agents/skills/rae-app-build/scripts/post_upload.py "$BEFORE_SHA" "$AFTER_SHA"
+          git -c core.hooksPath=/dev/null -c advice.detachedHead=false checkout --no-recurse-submodules --detach "$AFTER_SHA"
+          python3 -E -s -B -X utf8 .agents/skills/rae-app-build/scripts/post_upload.py "$BEFORE_SHA" "$AFTER_SHA"

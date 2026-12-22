@@ -11,7 +11,7 @@ import upload
 from stage import git
 
 
-CHECKS = {"03": "post_assets", "05": "post_issues"}
+CHECKS = (("03", "post_assets", {"public_only": True}), ("05", "post_issues", {}))
 
 
 def inspect_published(before, after):
@@ -42,9 +42,9 @@ def inspect_published(before, after):
             report["error"] = str(error)
             continue
 
-        for section, module in CHECKS.items():
+        for section, module, options in CHECKS:
             try:
-                result = importlib.import_module(module).inspect_project(root, name)
+                result = importlib.import_module(module).inspect_project(root, name, **options)
                 if not isinstance(result, dict):
                     raise TypeError("联查接口需返回字典")
                 json.dumps(result, allow_nan=False)

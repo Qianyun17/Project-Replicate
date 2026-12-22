@@ -110,7 +110,8 @@ sys.path.insert(0, sys.argv.pop(1))
 broken_assets = sys.argv.pop(1) == "True"
 import post_upload
 
-def assets(root, name):
+def assets(root, name, *, public_only):
+    assert public_only is True
     assert root == Path.cwd() and name == "Demo"
     assert "未通过" in (root / "04 复刻项目总站" / name / "本次上传.md").read_text(encoding="utf8")
     if broken_assets:
@@ -118,7 +119,8 @@ def assets(root, name):
     return {"project": name, "status": "待复核", "candidates": ["M001"]}
 
 def issues(root, name):
-    return {"project": name, "state": "待处理", "issues": [{"id": "I-000000000001"}]}
+    return {"project": name, "state": "待处理", "issues": [{"id": "I-000000000001"}],
+            "system_issues": [{"id": "I-000000000002"}], "gaps": [{"code": "local_ledger_unavailable"}]}
 
 sys.modules["post_assets"] = SimpleNamespace(inspect_project=assets)
 sys.modules["post_issues"] = SimpleNamespace(inspect_project=issues)
@@ -149,6 +151,9 @@ raise SystemExit(post_upload.main())
         self.assertEqual(report["key"], after + "/Demo")
         self.assertEqual(report["checks"]["03"]["result"]["candidates"], ["M001"])
         self.assertEqual(report["checks"]["05"]["result"]["issues"], [{"id": "I-000000000001"}])
+        self.assertEqual(report["checks"]["03"]["result"]["status"], "待复核")
+        self.assertEqual(report["checks"]["05"]["result"]["system_issues"][0]["id"], "I-000000000002")
+        self.assertEqual(report["checks"]["05"]["result"]["gaps"][0]["code"], "local_ledger_unavailable")
         self.assertEqual(self.post_upload(self.base), (code, result))
         code, result = self.post_upload(first_upload, broken_assets=True)
         self.assertEqual(code, 1)
