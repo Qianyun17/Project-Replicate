@@ -85,7 +85,7 @@ def installation():
 
 
 def release(snapshot=None):
-    expected = (ROOT / "rae-release.sha256").read_text(encoding="ascii").strip()
+    expected = (ROOT / "00 工作台/rae-release.sha256").read_text(encoding="ascii").strip()
     actual = snapshot or installation()
     s.require(
         expected == actual,
