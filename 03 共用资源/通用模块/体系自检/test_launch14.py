@@ -48,8 +48,8 @@ class LauncherTest(unittest.TestCase):
     @unittest.skipUnless(os.name == "nt", "原生 Windows cmd 在当前系统不可用")
     def test_windows_cmd_native_args_stdin_streams_and_restart(self):
         self.assertIsNotNone(shutil.which("cmd"), "原生 Windows cmd 不可用")
-        if preflight.windows_launcher_python() is None:
-            self.skipTest("PATH 无可用的 Windows Python 3.11+ 启动命令")
+        self.assertIsNotNone(preflight.windows_launcher_python(),
+                             "PATH 无可用的 Windows Python 3.11+ 启动命令，请核实 py -3 或 python")
         entry = "04 程序源码/tool.py"
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
