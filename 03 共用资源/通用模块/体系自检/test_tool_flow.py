@@ -218,6 +218,81 @@ class ToolFlow(unittest.TestCase):
         self.assertEqual((result["status"], result["attempted"]), ("stale_input", False))
         fallback.invoke.assert_not_called()
 
+    def test_automatic_route_uses_question_and_input_shape(self):
+        task = {key: value for key, value in self.request.items() if key != "action"}
+        scope = replace(self.scope, allowed=frozenset({"sample.mjs", "reference.xlsx",
+                                                       "candidate.xlsx", "sample.html"}))
+
+        def propose(question, *names, phase="development"):
+            return flow.plan(scope, dict(task, question=question, phase=phase,
+                                         inputs=[dict(path=name, sha256="0" * 64) for name in names]))
+
+        syntax = propose("检查脚本语法", "sample.mjs")
+        self.assertEqual((syntax["action"], syntax["candidates"]), ("node_syntax", [34]))
+        self.assertFalse(propose("检查脚本语法", "sample.mjs", phase="research")["candidates"])
+        archive = propose("核对压缩包归档完整性", "sample.mjs")
+        self.assertEqual(archive["action"], "host")
+        self.assertIn(70, archive["candidates"])
+        self.assertNotIn(34, archive["candidates"])
+        self.assertEqual(propose("没有明确任务", "sample.mjs")["status"], "no_match")
+
+        comparison = propose("比较工作簿中的值", "reference.xlsx", "candidate.xlsx")
+        self.assertEqual((comparison["action"], comparison["candidates"]), ("compare", [66]))
+        self.assertNotEqual(comparison["plan"], syntax["plan"])
+        missing = propose("点击并下载", "sample.html")
+        self.assertEqual((missing["status"], missing["missing"]),
+                         ("input_required", ["button", "field", "value"]))
+
+    def test_loopback_url_is_bound_to_the_plan_and_limited_to_http_loopback(self):
+        scope = replace(self.scope, allowed=frozenset({"page.html"}))
+        task = dict(phase="acceptance", feature="F001", question="读取下载结果",
+                    inputs=[dict(path="page.html", sha256="f" * 64)],
+                    args=dict(field="原文", button="下载", value="样本"))
+        url = "http://127.0.0.1:5012/index.html"
+        plan = flow.plan(scope, task, loopback_url=url)
+        self.assertEqual(plan["candidates"], [53])
+        self.assertNotEqual(plan["plan"], flow.plan(scope, task)["plan"])
+        replaced = flow.run(scope, task, expected=plan["plan"], authorize=self.authorize,
+                            current=lambda: scope.binding, loopback_url=url.replace("5012", "5013"))
+        self.assertEqual(replaced["status"], "stale_input")
+        self.assertFalse(replaced["attempted"])
+        self.authorize.assert_not_called()
+        for target in ("http://example.com:5012/index.html", "http://127.0.0.1/index.html",
+                       "http://127.0.0.1:5012/index.html?key=1", "http://127.0.0.1:99999/",
+                       "http://127.0.0.1:5012@example.com/index.html"):
+            with self.subTest(target=target), self.assertRaisesRegex(flow.Denied, "invalid_loopback_url"):
+                flow.plan(scope, task, loopback_url=target)
+
+    def test_read_observation_checks_routing_inputs_and_original_receipt(self):
+        operation = flow.HostOperation(Mock(return_value="1.0"), Mock(return_value=b"original receipt"),
+                                       Mock(return_value={"files": 3}))
+        self.scope = replace(self.scope, stage_pin="originating-stage")
+        task = {key: value for key, value in self.request.items() if key != "action"}
+        row = self.run_task(task, adapters={70: operation})
+        options = dict(phase=task["phase"], feature=task["feature"],
+                       receipt_sha256=row["receipt_sha256"], authorize=self.authorize)
+
+        def read(scope=None, **changes):
+            return flow.read_observation(scope or self.scope, row["plan"], **{**options, **changes})
+
+        report = read()
+        self.assertEqual((report["status"], report["values"]), ("observation_ready", {"files": 3}))
+        self.assertFalse(report["adoption_verified"])
+        self.assertEqual(read(feature="F013")["reason"], "scope_mismatch")
+        self.assertEqual(read(phase="development")["reason"], "scope_mismatch")
+        self.assertEqual(read(replace(self.scope, stage_pin="different-stage"))["reason"], "scope_mismatch")
+        self.assertEqual(read(receipt_sha256="0" * 64)["reason"], "receipt_changed")
+        with self.assertRaisesRegex(flow.Denied, "observation_input_not_authorized"):
+            read(replace(self.scope, allowed=frozenset()))
+        with self.assertRaisesRegex(flow.Denied, "observation_not_authorized"):
+            read(authorize=lambda *_: 1)
+        sample = self.inputs / "sample.txt"
+        sample.write_bytes(b"changed bytes")
+        self.assertEqual(read()["reason"], "input_changed")
+        sample.write_bytes(self.content)
+        (self.scope.evidence / row["plan"] / "host-receipt.bin").write_bytes(b"changed")
+        self.assertEqual(read()["reason"], "artifact_changed")
+
     def test_content_or_reference_alone_does_not_establish_adoption(self):
         operation = flow.HostOperation(Mock(return_value="1.0"), Mock(return_value=b"receipt"),
                                        Mock(return_value={"sample": "checked"}))

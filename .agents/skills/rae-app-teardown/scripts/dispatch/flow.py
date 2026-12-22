@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import stat
 import subprocess
+from urllib.parse import urlsplit
 
 from .selection import select
 from .supervision import _export_tool, check_receipt
@@ -15,6 +16,8 @@ LIMIT = 12 * 1024 * 1024
 RESTRICTED = {18, 26}
 EXPORTS = {62: "pillow", 65: "pymupdf", 66: "openpyxl", 67: "python-pptx"}
 ACTIONS = {"compare", "node_syntax", "web_download", "host"}
+PHASES = ("research", "development", "acceptance")
+OBSERVED_RESULTS = ("verified_result", "verified_difference")
 RULES = Path(__file__).with_name("contracts.json")
 
 
@@ -127,28 +130,37 @@ class HostOperation:
     verify: object
 
 
-def plan(scope, request):
+def _infer_action(question, suffixes):
+    """Match a requested observation to a supported local operation."""
+    if (len(suffixes) == 2 and suffixes[0] == suffixes[1]
+            and re.search(r"对照|比对|比较|差异|\b(?:compare|difference)\b", question, re.I)):
+        try:
+            _export_tool(suffixes[0])
+        except KeyError:
+            pass
+        else:
+            return "compare"
+    if suffixes in ((".mjs",), (".cjs",)) and re.search(r"语法|\bsyntax\b", question, re.I):
+        return "node_syntax"
+    if suffixes == (".html",) and re.search(r"下载|\bdownload\b", question, re.I):
+        return "web_download"
+    return "host"
+
+
+def plan(scope, request, *, loopback_url=None):
     if (type(request) is not dict
             or set(request) - {"phase", "feature", "question", "action", "inputs", "args", "previous"}
-            or request.get("phase") not in ("research", "development", "acceptance")
+            or request.get("phase") not in PHASES
             or type(request.get("feature")) is not str
             or not re.fullmatch(r"F[0-9]{3,}|入口盘点", request["feature"])
             or type(request.get("question")) is not str
             or not 0 < len(request["question"]) <= 4000
-            or type(request.get("action")) is not str or request["action"] not in ACTIONS
+            or ("action" in request and
+                (type(request["action"]) is not str or request["action"] not in ACTIONS))
             or type(request.get("inputs")) is not list
             or len(request["inputs"]) > 16
             or type(request.get("args", {})) is not dict):
         raise Denied("invalid_task")
-    action = request["action"]
-    args = request.get("args", {})
-    if action != "web_download" and args:
-        raise Denied("unsupported_arguments")
-    if action == "web_download" and (
-        set(args) != {"field", "button", "value"}
-        or any(type(value) is not str or not 0 < len(value) <= 200 for value in args.values())
-    ):
-        raise Denied("invalid_browser_arguments")
     previous = request.get("previous")
     if previous is not None and (type(previous) is not str or not re.fullmatch("[a-f0-9]{64}", previous)):
         raise Denied("invalid_previous_attempt")
@@ -163,8 +175,36 @@ def plan(scope, request):
     if len(set(names)) != len(names):
         raise Denied("duplicate_inputs")
 
+    suffixes = tuple(Path(name).suffix.lower() for name in names)
+    automatic = "action" not in request
+    action = _infer_action(request["question"], suffixes) if automatic else request["action"]
+    if loopback_url is not None:
+        if action != "web_download" or type(loopback_url) is not str or len(loopback_url) > 1024:
+            raise Denied("invalid_loopback_url")
+        url = urlsplit(loopback_url)
+        if (url.scheme != "http" or not re.fullmatch(r"127\.0\.0\.1:[0-9]{1,5}", url.netloc)
+                or url.query or url.fragment or not url.path.startswith("/")
+                or not 1 <= int(url.netloc.rsplit(":", 1)[1]) <= 65535
+                or any(char.isspace() or ord(char) < 32 or char in "\\?#" for char in loopback_url)):
+            raise Denied("invalid_loopback_url")
+
+    args = request.get("args", {})
+    if action != "web_download" and args:
+        raise Denied("unsupported_arguments")
+    browser_fields = {"field", "button", "value"}
+    missing_browser_fields = browser_fields - set(args)
+    if action == "web_download" and (
+        set(args) - browser_fields - {"convert", "output"}
+        or any(type(value) is not str or not 0 < len(value) <= 200 for value in args.values())
+        or (not automatic and missing_browser_fields)
+    ):
+        raise Denied("invalid_browser_arguments")
+
     catalog = inventory()
-    candidates = {row["id"]: row["reason"] for row in select(request["question"], names=names)}
+    # Filename hints alone are suitable for advice. An automatic host call
+    # also needs a match to the caller's question.
+    selected = select(request["question"], names=() if automatic else names)
+    candidates = {row["id"]: row["reason"] for row in selected}
     if action == "compare" and len(names) == 2:
         suffix = Path(names[0]).suffix.lower()
         if suffix == Path(names[1]).suffix.lower():
@@ -190,11 +230,21 @@ def plan(scope, request):
         if row_id in candidates:
             row["reason"] = candidates[row_id]
     material = [scope.binding, request, list(candidates)]
+    if automatic:
+        material.append(action)
+    if loopback_url is not None:
+        material.append(loopback_url)
     if scope.stage_pin:
         material.append(scope.stage_pin)
     pin = sha(encode(material))
-    return dict(status="planned" if candidates else "no_match", attempted=False, plan=pin,
-                candidates=list(candidates), inventory=catalog)
+    status = "planned" if candidates else "no_match"
+    proposal = dict(status=status, attempted=False, plan=pin, action=action,
+                    candidates=list(candidates), inventory=catalog)
+    if action == "web_download" and missing_browser_fields:
+        proposal.update(status="input_required", missing=sorted(missing_browser_fields))
+    if loopback_url is not None:
+        proposal["loopback_url"] = loopback_url
+    return proposal
 
 
 def report_file(scope, pin):
@@ -273,10 +323,10 @@ def _predecessor(scope, previous, attempt, review_replacement):
 
 
 def run(scope, request, *, expected, authorize, current, adapters=None, node=None, chrome=None,
-        review_replacement=None):
+        review_replacement=None, loopback_url=None):
     """Run once. Explicit caller authorization precedes dependency or input access."""
     try:
-        proposal = plan(scope, request)
+        proposal = plan(scope, request, loopback_url=loopback_url)
     except Denied as exc:
         return dict(status="denied", attempted=False, reason=str(exc))
     pin = proposal["plan"]
@@ -289,10 +339,11 @@ def run(scope, request, *, expected, authorize, current, adapters=None, node=Non
 
     if expected != pin:
         return result("stale_input")
-    if not proposal["candidates"]:
-        return result("no_match")
+    if proposal["status"] != "planned":
+        fields = {"missing": proposal["missing"]} if "missing" in proposal else {}
+        return result(proposal["status"], **fields)
     hosts = adapters or {}
-    action = request["action"]
+    action = proposal["action"]
     candidates = proposal["candidates"]
     if action == "host":
         available = [key for key in candidates if key in hosts]
@@ -301,9 +352,9 @@ def run(scope, request, *, expected, authorize, current, adapters=None, node=Non
         tool = (available or candidates)[0]
     else:
         tool = candidates[0]
-    report["tool"] = tool
     pins = tuple(item["sha256"] for item in request["inputs"])
-    report["inputs"] = list(pins)
+    report.update(tool=tool, action=action, stage_pin=scope.stage_pin,
+                  inputs=list(pins), input_paths=[item["path"] for item in request["inputs"]])
 
     def previous_current():
         if "previous" not in report:
@@ -345,9 +396,11 @@ def run(scope, request, *, expected, authorize, current, adapters=None, node=Non
         elif action == "node_syntax":
             final = local_tools.check_node(node, request, blobs[0], run_dir, report, result,
                                            scope=scope.root, authorized_now=authorized_now)
-        elif action == "web_download" and 53 not in hosts:
+        elif action == "web_download" and (loopback_url is not None or 53 not in hosts):
             final = local_tools.browser_download(chrome, request["args"], blobs[0], run_dir, report,
-                                                 result, scope=scope.root, authorized_now=authorized_now)
+                                                 result, scope=scope.root, authorized_now=authorized_now,
+                                                 legacy=loopback_url is None and "action" in request
+                                                 and len(request["args"]) == 3, loopback_url=loopback_url)
         elif tool in hosts:
             operation = hosts[tool]
             version = operation.check()
@@ -387,9 +440,83 @@ def run(scope, request, *, expected, authorize, current, adapters=None, node=Non
         status = ("outcome_unknown" if action in ("host", "web_download") and report["attempted"]
                   else "failed")
         final = result(status, error=type(exc).__name__)
+    raw = encode(final) + b"\n"
     with report_file(scope, pin).open("xb") as out:
-        out.write(encode(final) + b"\n")
-    return final
+        out.write(raw)
+    return dict(final, receipt_sha256=sha(raw))
+
+
+def _artifacts_current(scope, pin, row):
+    for name, expected in row.get("artifacts", {}).items():
+        actual = read_file(scope.evidence, f"{pin}/{name}", 48 * 1024 * 1024, empty=True)
+        if sha(actual) != expected:
+            return False
+    return True
+
+
+def read_observation(scope, pin, *, feature, phase, receipt_sha256, authorize):
+    """Return measured values for this phase and feature after checking live inputs and evidence.
+
+    The caller supplies the digest retained from run and rechecks authority in
+    authorize(binding, "read_observation", None, (plan, receipt_sha256)).
+    """
+    digests = (pin, receipt_sha256)
+    if (not all(type(item) is str and re.fullmatch(r"[a-f0-9]{64}", item) for item in digests)
+            or phase not in PHASES
+            or type(feature) is not str or not re.fullmatch(r"F[0-9]{3,}|入口盘点", feature)):
+        raise Denied("invalid_observation_request")
+
+    def allowed():
+        return authorize(scope.binding, "read_observation", None, digests) is True
+
+    if not allowed():
+        raise Denied("observation_not_authorized")
+
+    try:
+        raw = read_file(scope.evidence, f"{pin}/result.json")
+        if sha(raw) != receipt_sha256:
+            return dict(status="observation_unverified", reason="receipt_changed")
+        row = json.loads(raw)
+        if (row["binding"] != scope.binding or row["plan"] != pin
+                or row["phase"] != phase or row["feature"] != feature
+                or (scope.stage_pin and row["stage_pin"] != scope.stage_pin)):
+            return dict(status="observation_unverified", reason="scope_mismatch")
+        if row["status"] not in OBSERVED_RESULTS or row["attempted"] is not True:
+            return dict(status="observation_unverified", reason=row["status"])
+        paths = row["input_paths"]
+        if (len(paths) != len(row["inputs"]) or not all(path in scope.allowed for path in paths)):
+            raise Denied("observation_input_not_authorized")
+        for path, expected in zip(paths, row["inputs"]):
+            if sha(read_file(scope.root, path)) != expected:
+                return dict(status="observation_unverified", reason="input_changed")
+        if not _artifacts_current(scope, pin, row):
+            return dict(status="observation_unverified", reason="artifact_changed")
+        if row["action"] == "node_syntax":
+            values = {key: row[key] for key in ("exit_code", "diagnostic", "scope")}
+        else:
+            values = row.get("observed", row.get("detail"))
+        if type(values) is not dict or not values:
+            return dict(status="observation_unverified", reason="no_measured_values")
+        if row.get("download_artifact"):
+            name = row["download_artifact"]
+            download = read_file(scope.evidence, f"{pin}/{name}", 512000, empty=True)
+            digest = sha(download)
+            if digest != row["artifacts"][name]:
+                return dict(status="observation_unverified", reason="artifact_changed")
+            values = dict(values, download=dict(sha256=digest, bytes=len(download),
+                                                text=download.decode("utf-8")))
+    except Denied:
+        raise
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError):
+        return dict(status="observation_unverified", reason="evidence_unavailable")
+
+    if not allowed():
+        raise Denied("observation_not_authorized")
+    return dict(status="observation_ready", result_status=row["status"], plan=pin,
+                receipt_sha256=receipt_sha256, phase=phase, feature=feature, tool=row["tool"],
+                action=row["action"], stage_pin=row["stage_pin"], inputs=row["inputs"],
+                dependency=row["dependency"], scope=row.get("scope", values.get("scope")),
+                artifacts=row.get("artifacts", {}), values=values, adoption_verified=False)
 
 
 def verify_use(scope, pin, downstream, pointer, *, authorize):
@@ -408,14 +535,12 @@ def verify_use(scope, pin, downstream, pointer, *, authorize):
         return dict(status="use_unverified", adoption_verified=False)
     reference = "tool-flow:" + sha(raw)
     if (row["binding"] != scope.binding or row["plan"] != pin or not row["attempted"]
-            or row["status"] not in ("verified_result", "verified_difference")
+            or row["status"] not in OBSERVED_RESULTS
             or type(field) is not str or reference not in field.split()):
         return dict(status="use_unverified", adoption_verified=False)
     try:
-        for name, expected in row.get("artifacts", {}).items():
-            actual = read_file(scope.evidence, f"{pin}/{name}", 48 * 1024 * 1024, empty=True)
-            if sha(actual) != expected:
-                return dict(status="use_unverified", adoption_verified=False)
+        if not _artifacts_current(scope, pin, row):
+            return dict(status="use_unverified", adoption_verified=False)
     except (OSError, ValueError):
         return dict(status="use_unverified", adoption_verified=False)
     if authorize(scope.binding, "verify_use", None, (pin,)) is not True:

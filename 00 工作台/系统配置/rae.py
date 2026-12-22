@@ -639,7 +639,7 @@ def execution_basis(files, n, dependencies, source):
                      v.environment(files, n).get("原生记录摘要")])
 
 
-def checks(p, f, n, prior, repair, *, record_failure=False):
+def checks(p, f, n, prior, repair, *, record_failure=False, download=None):
     stamp = v.material(f, n, prior)
     path = v.SCRIPTS[n]
     runs = v.read(f, v.history(n)) if v.history(n) in f else []
@@ -760,6 +760,7 @@ def checks(p, f, n, prior, repair, *, record_failure=False):
         code == 0 and got == wanted
         and (n == 4 or control == "不能通过")
         and (not (entry or entry7) or entry_control == "不能通过")
+        and (download is None or download["符合预期"])
     )
     record = dict(
         版本=stamp,
@@ -783,6 +784,8 @@ def checks(p, f, n, prior, repair, *, record_failure=False):
         record["撤除界面入口"] = entry_control
     if n == 4:
         record["过早源码"] = []
+    if download is not None:
+        record["下载工具实测"] = download
     write(p / v.history(n), runs + [record])
     if not ok:
         print(f"第 {n} 阶段未通过。以本次结果为准，外层成功不能替代。", file=sys.stderr)
@@ -1051,7 +1054,7 @@ def action_report(p, files, out, custody):
     return report
 
 
-def advance(p, action, fix="", *, custody=None, status_files=None, record_failure=False):
+def advance(p, action, fix="", *, custody=None, status_files=None, record_failure=False, download=None):
     s.require(status_files is None or action == "status", "仅查回可用已核实快照")
     f = s.snapshot(p) if status_files is None else status_files
     s.require(not s.held(f), "暂停，保留现场")
@@ -1100,7 +1103,7 @@ def advance(p, action, fix="", *, custody=None, status_files=None, record_failur
             records, reason = v.judge(f)
     if action == "run":
         s.require(n in v.SCRIPTS, "当前无需执行，先用 next")
-        ok = checks(p, f, n, records[-1]["摘要"], fix, record_failure=record_failure)
+        ok = checks(p, f, n, records[-1]["摘要"], fix, record_failure=record_failure, download=download)
         f = s.snapshot(p)
         records, reason = v.judge(f)
     if action != "status":
@@ -1510,8 +1513,112 @@ def handoff_snapshot(p, expected=None):
     return {"本单交接": info, **report}, ok
 
 
-def main(*, read_custody=None, read_release=None):
-    if read_custody is not None or read_release is not None:
+def begin_project(p, url, request, *, check_authority=None):
+    s.require(url, "缺链接")
+    state = intake.locate(url, p.name)
+    s.require(state["状态"].startswith("未命中"), "请核对目标 " + str(state))
+    if check_authority is not None:
+        check_authority()
+    start(p, url, request, layout=True)
+
+
+def begin_from_host(name, url, request, *, trusted_read):
+    """Begin through the trusted host's current native message or assignment."""
+    import receipt
+
+    s.require(Path.cwd() == ROOT, "受托建项的工作区不符")
+    s.require(url and request and request.strip(), "缺本轮已核的目标或需求")
+    p = project.folder(name)
+
+    def context():
+        method = release()
+        installed, generation = installation_state()
+        s.require(installed.get("方法") == method and installed.get("安装代号") == generation,
+                  "须先核同版正式安装")
+        holds = Path(s.BOARD_HOLDS)
+        project.safe(holds)
+        return dict(root=str(ROOT), installation=receipt.installation_id(), method=method,
+                    action="begin", name=name, url=url, request=request,
+                    pauses=s.digest(holds.read_bytes()))
+
+    def grant_for(expected):
+        grant = trusted_read(expected.copy())
+        s.require(
+            type(grant) is dict and grant.get("context") == expected
+            and grant.get("dedicated") is True and grant.get("sole_writer") is True
+            and grant.get("withdrawn") is False and grant.get("in_flight") is False
+            and all(isinstance(grant.get(k), str) and grant[k].strip()
+                    for k in ("owner", "writer", "turn", "order"))
+            and type(grant.get("expires")) is int and time.time() < grant["expires"],
+            "本次建项的原生委托、唯一写者或停撤未核",
+        )
+        source = grant.get("source")
+        s.require(
+            (source == "direct" and grant["owner"] == grant["writer"])
+            or (source == "delegated" and grant["owner"] != grant["writer"]),
+            "本轮须有本人原生直发或原中控明确建项委托",
+        )
+        return s.digest(grant), source
+
+    expected = context()
+    grant = grant_for(expected)
+
+    def check_authority():
+        s.require(context() == expected and grant_for(expected) == grant and context() == expected,
+                  "建项权限或现场已变，查回原委托")
+
+    with single_writer():
+        begin_project(p, url, request, check_authority=check_authority)
+        out, ok = advance(p, "begin")
+        s.require(ok, "建档已写，先查工作台与原件再决定如何接续")
+        experience = out.pop("经验参考") if "经验参考" in out else continuity.advice(ROOT)
+        return {"接单来源": grant[1], "经验参考": experience, **out}
+
+
+def download_observation(p, plan, receipt, feature):
+    """Read the tool's real download before taking the stage's exclusive lock."""
+    s.require(all(re.fullmatch("[0-9a-f]{64}", val) for val in (plan, receipt)),
+              "请提供工具计划和原回执的 SHA-256")
+    with single_writer(readonly=True):
+        files = s.snapshot(p)
+        records, _ = v.judge(files)
+        s.require(len(records) == 5 and v.kind(files) == "网页"
+                  and not s.held(files) and not intake.withdrawal(files),
+                  "下载观察须对应当前网页第 6 阶段的未停撤项目")
+        entry = v.interface_entry(files, 6)
+        s.require(entry and Path(entry).suffix.lower() == ".html",
+                  "下载观察须指向已审阅的单文件 HTML 交付入口")
+        sample = v.read(files, v.card(6))["新样本"][feature]
+        expected = sample["预期"]
+        s.require(isinstance(expected, str), "该新样本须以下载 UTF-8 文本作为预期")
+    run = subprocess.run(
+        [sys.executable, "-IB", "-X", "utf8",
+         str(ROOT / ".agents/skills/rae-app-teardown/scripts/tool_flow.py"),
+         "read-observation", p.name, "--allow-read", entry, "--phase", "acceptance",
+         "--feature", feature, "--receipt", plan, "--receipt-sha256", receipt],
+        capture_output=True, timeout=30, stdin=subprocess.DEVNULL,
+    )
+    s.require(run.returncode == 0, "工具回执待核，查原结果和授权，先不执行该项验收")
+    report = json.loads(run.stdout, object_pairs_hook=project.unique)
+    s.require(report.get("status") == "observation_ready" and report.get("tool") == 53
+              and report.get("plan") == plan and report.get("receipt_sha256") == receipt
+              and report.get("phase") == "acceptance" and report.get("feature") == feature,
+              "工具真实观察或其适用功能待核")
+    values = report["values"]
+    downloaded = values["download"]
+    actual = downloaded["text"]
+    s.require(values.get("filled") == sample["输入"], "工具观察与本次锁定输入不同")
+    raw = actual.encode("utf-8")
+    s.require(len(raw) == downloaded["bytes"] and hashlib.sha256(raw).hexdigest() == downloaded["sha256"],
+              "下载文本和工具原件的大小或摘要不符")
+    return files, {
+        "功能": feature, "计划": plan, "原回执": receipt, "输入摘要": s.digest(sample["输入"]),
+        "下载摘要": downloaded["sha256"], "实得": actual, "预期": expected, "符合预期": actual == expected,
+    }
+
+
+def main(argv=None, *, read_custody=None, read_release=None, read_intake=None):
+    if read_custody is not None or read_release is not None or read_intake is not None:
         s.require(Path.cwd() == ROOT, "受托查询的工作区不符")
     os.chdir(ROOT)
     parser = argparse.ArgumentParser(epilog=(
@@ -1531,13 +1638,23 @@ def main(*, read_custody=None, read_release=None):
         help="仅 status 使用。独立审阅者提供的本轮本地 stream-json 记录",
     )
     parser.add_argument("--feature", help="有效4时单独预检已实现的命令行功能，整批仍须 run")
+    parser.add_argument("--download-observation", nargs=3, metavar=("PLAN", "RECEIPT", "FEATURE"),
+                        help="网页第6阶段，从工具原回执读取下载数据并与锁定样本比较")
     parser.add_argument("--fix", default="")
     parser.add_argument("--expect-handoff", help="仅 resume 可用，核对原生交接中的本单现场摘要")
     parser.add_argument("--controller-effort", help="仅 route 使用。主控实测推理档位")
     parser.add_argument("--controller-model", help="仅 route 使用。主控实际原生模型标识")
     parser.add_argument("--dispatch-state", choices=(*model_route.READY, *model_route.REPORTS),
                         help="仅 route 使用。主控核原件后的派工状态")
-    a = parser.parse_args()
+    a = parser.parse_args(argv)
+    if read_intake is not None:
+        s.require(a.action == "begin" and a.name and not any((
+            read_custody, read_release, a.client, a.need, a.grok_events, a.feature, a.fix,
+            a.expect_handoff, a.controller_model, a.controller_effort, a.dispatch_state,
+            a.download_observation,
+        )), "受托接单仅办理本次正式建项")
+        print(dump(begin_from_host(a.name, a.url, a.request, trusted_read=read_intake)).decode())
+        return
     import published
     release_read = published.pin(read_release)
     if release_read is not None:
@@ -1550,6 +1667,8 @@ def main(*, read_custody=None, read_release=None):
         a.action == "status" or a.grok_events is None, "只有 status 可以核对外部会话"
     )
     s.require(a.action == "doctor" or not a.need, "仅 doctor 支持 --need")
+    s.require(a.download_observation is None or (a.action == "run" and a.feature is None),
+              "下载观察仅用于网页第 6 阶段整批 run")
     if read_custody is not None:
         s.require(a.action == "status" and a.grok_events is None, "受托入口仅允许本安装只读查询")
     if a.action == "dispatch":
@@ -1628,6 +1747,9 @@ def main(*, read_custody=None, read_release=None):
     if not resume:
         p = project.folder(a.name)
         s.require(not s.paused(p.name, s.paused_projects(Path(s.BOARD_HOLDS).read_bytes())), "暂停中")
+    observation_files = download = None
+    if a.download_observation is not None:
+        observation_files, download = download_observation(p, *a.download_observation)
     with single_writer(readonly=release_read is not None or a.action in ("status", "design")):
         install = INSTALL
         project.safe(install)
@@ -1636,6 +1758,11 @@ def main(*, read_custody=None, read_release=None):
             and json.loads(install.read_bytes()).get("方法") == release(),
             "先执行 " + preflight.command_prefix() + "-B -X utf8 \"00 工作台/系统配置/rae.py\" setup",
         )
+        if download is not None:
+            holds = Path(s.BOARD_HOLDS)
+            project.safe(holds)
+            s.require(not s.paused(p.name, s.paused_projects(holds.read_bytes()))
+                      and s.snapshot(p) == observation_files, "工具读回后现场已变，先查原件")
         if resume:
             p = resume_project(a.name, published_read=release_read)
             holds = Path(s.BOARD_HOLDS)
@@ -1673,15 +1800,12 @@ def main(*, read_custody=None, read_release=None):
             print(dump(report).decode())
             return
         if a.action == "begin":
-            s.require(a.url, "缺链接")
-            state = intake.locate(a.url, p.name)
-            s.require(state["状态"].startswith("未命中"), "请核对目标 " + str(state))
-            start(p, a.url, a.request, layout=True)
+            begin_project(p, a.url, a.request)
         if resume:
             out, ok = handoff_snapshot(p, a.expect_handoff)
             s.require(resume_project(a.name, published_read=release_read) == p, "定位已变，请重新核对本单")
         elif read_custody is None:
-            out, ok = advance(p, a.action, a.fix, record_failure=a.action == "run")
+            out, ok = advance(p, a.action, a.fix, record_failure=a.action == "run", download=download)
         else:
             method = release()
             out, ok = reviewed_status(p, method, read_custody)
