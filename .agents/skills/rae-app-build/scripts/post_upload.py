@@ -1,11 +1,13 @@
-"""Read 03 and 05 for uploads in one published main snapshot."""
+"""Inspect 03 and 05 and prepare a read-only Notion handoff for published uploads."""
 
 import argparse
 import importlib
 import json
 from pathlib import Path
 import re
+from urllib.parse import quote
 
+import comparison
 import project
 import upload
 from stage import git
@@ -50,6 +52,18 @@ def inspect_published(before, after):
         except (ValueError, KeyError) as error:
             report["error"] = str(error)
             continue
+
+        if before is not None:
+            # Paths are relative to the verified repository, never a local remote URL.
+            directory = quote(path.as_posix())
+            snapshot = f"blob/{after}/{directory}"
+            report["notion"] = {
+                "status": "待核",
+                "action": "主控按《正式交付》核对授权，更新原项目页和汇总并逐页读回",
+                "project": f"tree/main/{directory}",
+                "acceptance": f"{snapshot}/{quote(upload.NOTE)}",
+                "comparison": f"{snapshot}/{quote(comparison.NAME)}" if comparison.NAME in tree else None,
+            }
 
         for section, module, options in CHECKS:
             try:
