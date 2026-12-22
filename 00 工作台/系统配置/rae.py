@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 S = ROOT / ".agents/skills/rae-app-build/scripts"
 sys.path.insert(0, str(S))
 import project
+import project_layout
 import stage as s
 import verified as v
 import audit
@@ -403,7 +404,7 @@ def run_setup(client, generation):
     return data
 
 
-def start(p, url, request):
+def start(p, url, request, *, layout=False):
     project.check_new_name(p.name)
     u = urlsplit(url)
     if u.hostname in ("github.com", "www.github.com"):
@@ -448,8 +449,14 @@ def start(p, url, request):
             raise ValueError("已有项目，请核对 " + other.name)
     p.mkdir()
     write(p / v.TARGET, target)
-    for name in (s.CODE, "05 测试与验收", "02 技术设计", "01 产品需求"):
-        (p / name).mkdir(exist_ok=True)
+    if layout:
+        readme = "# " + p.name + "\n" + "".join(
+            "\n## " + heading + "\n\n待填写\n" for heading in s.DOCS["README.md"]
+        )
+        project_layout.prepare(p, (), initial_readme=readme, initial=True)
+    else:
+        for name in (s.CODE, "05 测试与验收", "02 技术设计", "01 产品需求"):
+            (p / name).mkdir(exist_ok=True)
 
 
 def full_run_env(skip=None):
@@ -858,6 +865,10 @@ def prepare(p, f, records):
         import comparison
         if comparison.NAME not in f and v.card(2) in f:
             project.write(p / comparison.NAME, comparison.template(v.read(f, v.card(2))['功能']))
+        if (v.new_layout(f) and (p / comparison.NAME).is_file() and "README.md" in f
+                and comparison.LINK not in f["README.md"]):
+            (p / "README.md").write_bytes(s.raw(f["README.md"]) + b"\n\n"
+                                          + comparison.LINK.encode() + b"\n")
         for name in v.DOCS:
             if name not in f:
                 fields = s.FIELDS if name == s.REPORT else s.DOCS[name]
@@ -1166,7 +1177,7 @@ def advance(p, action, fix="", *, custody=None, status_files=None, record_failur
             "逐个功能在两端使用同一正常样本，覆盖所有优先级。仅在原版支持时验证导出、撤销和对象隔离。按全流程执行页留存双端操作记录。新样本还要逐项从本方真实界面操作并填写新样本实操，模拟页面不计。按第2卡正常预期的口径记录操作前、操作后、重开结果。不能操作留空，严禁代填实测。继续其他独立验证。"
         )
     if n == 7:
-        ans["交付检查"] = ("有07成品时，第7卡交付入口填项目相对路径，使用说明独立一行写 交付入口 加空格和同一路径。"
+        ans["交付检查"] = ("采用新布局时在第7卡选择源码或成品。有07成品时，第7卡交付入口填项目相对路径，使用说明独立一行写 交付入口 加空格和同一路径。"
                            "先独立审阅 smoke.py，仅在临时目录运行该入口，禁止引用原工作区。两次重开和撤除对照另核。")
     if n == 7 and v.kind(f) == "命令行":
         ans["交付检查"] += ("随附即跑示例按 README 和 06 各自位置逐条核对。用 guide_examples.compare 对照已审命令、目录、"
@@ -1175,7 +1186,7 @@ def advance(p, action, fix="", *, custody=None, status_files=None, record_failur
         ans["界面要求"] = "在真实交付入口重新打开并操作读回，填写交付重开。脚本或模拟环境结果不算界面实测。"
     if n == 8 and ans["有效阶段"] == 7:
         v.validate(f)
-        ans["启动"] = v.delivery(f)[0] or v.read(f, v.card(5))["入口文件"]
+        ans["启动"] = v.release_entry(f)
     if n == 8 and ans["有效阶段"] < 7:
         ans["操作"] = "核查汇总后用 next 重新生成"
     if n == 8 and not v.complete(ans):
@@ -1653,7 +1664,7 @@ def main(*, read_custody=None, read_release=None):
             s.require(a.url, "缺链接")
             state = intake.locate(a.url, p.name)
             s.require(state["状态"].startswith("未命中"), "请核对目标 " + str(state))
-            start(p, a.url, a.request)
+            start(p, a.url, a.request, layout=True)
         if resume:
             out, ok = handoff_snapshot(p, a.expect_handoff)
             s.require(resume_project(a.name, published_read=release_read) == p, "定位已变，请重新核对本单")
