@@ -1,0 +1,238 @@
+{
+  "schema_version": 1,
+  "project": "Tally",
+  "feature_index": {
+    "path": "01 产品需求/功能清单.json",
+    "sha256": "e3405072e1c833c2d274ff08b9c713eaf86bafd3f7052cc9d4e0d04f5658345a"
+  },
+  "features": {
+    "F001": {
+      "decision": "project_only",
+      "reason": "`renderBuildView`：标题和正文绑定到本方 form 与工作区保存。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "b21e15d2c08f1cdb653abe7375eca17380f2558607894cc0d2d0446b43c280de"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F001-本方.json",
+        "sha256": "eb2fa3a9951007ef9939ba057180bfe6537960311f652c6b6f0e14e3a4bc8384"
+      }
+    },
+    "F002": {
+      "decision": "project_only",
+      "reason": "`renderSlashMenu`：斜杠筛选绑定本方块目录、光标和插入位置。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "b21e15d2c08f1cdb653abe7375eca17380f2558607894cc0d2d0446b43c280de"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F002-本方.json",
+        "sha256": "768270514db5e70e418eaa3d2bd8999ce3864c4f7ade2425f2f8df16516fbaac"
+      }
+    },
+    "F003": {
+      "decision": "project_only",
+      "reason": "`deleteBlock`：删除、复制和重排共用块顺序及本方撤销栈。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "b21e15d2c08f1cdb653abe7375eca17380f2558607894cc0d2d0446b43c280de"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F003-本方.json",
+        "sha256": "4710b498d29cf872f495b1ead31db622fa8c4d7f03fea3243890c773bf50f9a2"
+      }
+    },
+    "F004": {
+      "decision": "project_only",
+      "reason": "`doUndo`：恢复本方工作区快照；不提取为任意编辑器撤销。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "b21e15d2c08f1cdb653abe7375eca17380f2558607894cc0d2d0446b43c280de"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F004-本方.json",
+        "sha256": "cb9a2c0df20fc6cefb2645345165c7442ca96b15fbc41f64228d164e5de51994"
+      }
+    },
+    "F005": {
+      "decision": "project_only",
+      "reason": "`splitPages`：依赖 page_break 和 thank_you 块约定及 Runner 导航。",
+      "source": {
+        "path": "04 程序源码/engine.js",
+        "sha256": "91506be5a2b14f8e317abe3b664b74b66af62bf450b81e3f70ada3b287ce88f7"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F005-本方.json",
+        "sha256": "ec030c8f2ed9c8eef085133b588ade77a508f6c0da257e0fced60e89323a35a5"
+      }
+    },
+    "F006": {
+      "decision": "project_only",
+      "reason": "`evaluateFormState`：可见、跳页、必填覆盖和计算依赖本方表单 schema。",
+      "source": {
+        "path": "04 程序源码/engine.js",
+        "sha256": "91506be5a2b14f8e317abe3b664b74b66af62bf450b81e3f70ada3b287ce88f7"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F006-本方.json",
+        "sha256": "cd28389031fd36cd2ba9dfec82dab777cd5b19e18a34538babb4c0d86e9da481"
+      }
+    },
+    "F007": {
+      "decision": "project_only",
+      "reason": "`initEvents`：快捷键操作本方活动块、路由和规则编辑状态。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "b21e15d2c08f1cdb653abe7375eca17380f2558607894cc0d2d0446b43c280de"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F007-本方.json",
+        "sha256": "3fddd3c1bb2c92a741d1f1ccc7770b5f7a09537818614a06b59e52b3093447a5"
+      }
+    },
+    "F008": {
+      "decision": "project_only",
+      "reason": "`renderRunner`：URL 参数进入本方 hidden 映射与实际答卷路径。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "b21e15d2c08f1cdb653abe7375eca17380f2558607894cc0d2d0446b43c280de"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F008-本方.json",
+        "sha256": "420214ce745d840446bda86289ca97ba702238c55e11ddba5d9d2d58c88f9537"
+      }
+    },
+    "F009": {
+      "decision": "project_only",
+      "reason": "`interpolateText`：引用语法和查表顺序取决于本方字段及计算值。",
+      "source": {
+        "path": "04 程序源码/engine.js",
+        "sha256": "91506be5a2b14f8e317abe3b664b74b66af62bf450b81e3f70ada3b287ce88f7"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F009-本方.json",
+        "sha256": "a6f6bd0bf6f15d50bf39cefa5107c612708f0b7e68cff8165ff2c44423bcd064"
+      }
+    },
+    "F010": {
+      "decision": "candidate",
+      "reason": "`evalSafeMath`：可独立调用且无额外依赖；缺变量与异常会折为零，未闭合括号需先定义契约和新增验证。",
+      "source": {
+        "path": "04 程序源码/engine.js",
+        "sha256": "91506be5a2b14f8e317abe3b664b74b66af62bf450b81e3f70ada3b287ce88f7"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F010-本方.json",
+        "sha256": "31c00c007136a527d06ce22f186f5f3621329892310cefe491a7ca18de7fea26"
+      }
+    },
+    "F011": {
+      "decision": "project_only",
+      "reason": "`renderRunner`：浏览器文件事件、大小限制与本方答卷元数据绑定。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "b21e15d2c08f1cdb653abe7375eca17380f2558607894cc0d2d0446b43c280de"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F011-本方.json",
+        "sha256": "a6aaffd0b8f32249ceff7ef4a726542f44135d739e63ce1a3db034b30c94397f"
+      }
+    },
+    "F012": {
+      "decision": "project_only",
+      "reason": "`applyTheme`：主题键映射到本方 CSS 变量和编辑器视图。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "b21e15d2c08f1cdb653abe7375eca17380f2558607894cc0d2d0446b43c280de"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F012-本方.json",
+        "sha256": "0d1d58e259c51f3160b38f9c424150fa2317c653981abfffaf6cf6e6eb43005c"
+      }
+    },
+    "F013": {
+      "decision": "project_only",
+      "reason": "`renderRunner`：试填与正式提交共用 Runner，预览模式不使用正式写入路径。",
+      "source": {
+        "path": "04 程序源码/app.js",
+        "sha256": "b21e15d2c08f1cdb653abe7375eca17380f2558607894cc0d2d0446b43c280de"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F013-本方.json",
+        "sha256": "1c15f07a96f1549ffa1dc878c3f798c703460027983d9f7fd535259f57e118c2"
+      }
+    },
+    "F014": {
+      "decision": "project_only",
+      "reason": "`publishFormSnapshot`：内容校验和复制围绕本方表单版本对象。",
+      "source": {
+        "path": "04 程序源码/engine.js",
+        "sha256": "91506be5a2b14f8e317abe3b664b74b66af62bf450b81e3f70ada3b287ce88f7"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F014-本方.json",
+        "sha256": "37efb6b06133f86642a1334cd76b2efe233a6c8b4795fb117a2b1c2e75018ac5"
+      }
+    },
+    "F015": {
+      "decision": "project_only",
+      "reason": "`generateEmbedCode`：三种嵌入代码使用 Tally 路由和尺寸选项，本方独立运行方式需保留。",
+      "source": {
+        "path": "04 程序源码/engine.js",
+        "sha256": "91506be5a2b14f8e317abe3b664b74b66af62bf450b81e3f70ada3b287ce88f7"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F015-本方.json",
+        "sha256": "aab7bfdd3441a669eb0a70bcf629bc4e9cfebb68e1ad6a6b668dc7d261cd4f13"
+      }
+    },
+    "F016": {
+      "decision": "project_only",
+      "reason": "`validateVisibleBlocks`：可见块、必填覆盖和字段约束与本方答卷结构耦合。",
+      "source": {
+        "path": "04 程序源码/engine.js",
+        "sha256": "91506be5a2b14f8e317abe3b664b74b66af62bf450b81e3f70ada3b287ce88f7"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F016-本方.json",
+        "sha256": "a1cfa1036f90ad828403a1b2b82232f384a12034672711f13303ba65d8bad150"
+      }
+    },
+    "F017": {
+      "decision": "project_only",
+      "reason": "`serializeCSV`：CSV 转义只是基础能力；字段投影、隐藏值、计算值和附件格式属于本方答卷。",
+      "source": {
+        "path": "04 程序源码/engine.js",
+        "sha256": "91506be5a2b14f8e317abe3b664b74b66af62bf450b81e3f70ada3b287ce88f7"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F017-本方.json",
+        "sha256": "3ba5fdf44180390551a30209123c0f1cbb9fb49be43b48ae3837c57b890e404c"
+      }
+    },
+    "F018": {
+      "decision": "project_only",
+      "reason": "`checkAccessGate`：截止、容量和本方设置规则留在现有入口。",
+      "source": {
+        "path": "04 程序源码/engine.js",
+        "sha256": "91506be5a2b14f8e317abe3b664b74b66af62bf450b81e3f70ada3b287ce88f7"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F018-本方.json",
+        "sha256": "a7939d81082c07b366f85011f254517647d3b59b32b4131c363751e868540460"
+      }
+    },
+    "F019": {
+      "decision": "project_only",
+      "reason": "`checkDuplicateSubmission`：重复判断依赖本方字段配置与历史答卷规范化。",
+      "source": {
+        "path": "04 程序源码/engine.js",
+        "sha256": "91506be5a2b14f8e317abe3b664b74b66af62bf450b81e3f70ada3b287ce88f7"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F019-本方.json",
+        "sha256": "47b0ad1e3859cde3d5df9b9e6017ffcc5acbefc6991bc69e91c79c594cedcb74"
+      }
+    }
+  }
+}

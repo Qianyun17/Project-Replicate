@@ -75,7 +75,10 @@ def stopped(root, directory, name):
     if holds is not None and stage.paused(name, stage.paused_projects(holds)):
         return True
     note = optional_bytes(directory, intake.NOTE)
-    local = {intake.NOTE: note.decode('utf8')} if note is not None else {}
+    local = {}
+    if note is not None:
+        # A reference to the board's filename is not an instruction to pause.
+        local[intake.NOTE] = note.decode('utf8').replace('`' + stage.BOARD_HOLDS + '`', '[工作台暂停清单]')
     if scoped_path(directory, stage.HOLD).exists():
         local[stage.HOLD] = ''
     return stage.held(local) or bool(intake.withdrawal(local))
@@ -160,7 +163,7 @@ def public_reference(reference):
 
 def reviewed_decision(directory, decision, catalog, public):
     state = decision['decision']
-    if state not in ('project_only', 'candidate', 'recorded_adoption'):
+    if state not in ('project_only', 'candidate', 'recorded_adoption', 'unverified'):
         raise ValueError('未知复用判断')
     reason = stage.filled(decision['reason'], '复用判断理由')
     if public:
