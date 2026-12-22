@@ -23,6 +23,7 @@ import stage as s
 import verified as v
 import audit
 import intake
+import model_route
 import continuity
 import reuse
 from intake import SHIPPED, unchanged_example, resume_project
@@ -48,6 +49,7 @@ def installation():
         ROOT / "00 工作台/系统配置/start.py",
         ROOT / "00 工作台/系统配置/selftest.py",
         ROOT / "AGENTS.md",
+        ROOT / ".codex/config.toml",
         ROOT / ".github/copilot-instructions.md",
         ROOT / ".vscode/tasks.json",
         *ROOT.glob("01 */*.md"),
@@ -1006,6 +1008,9 @@ def action_report(p, files, out, custody):
             report["失败登记核对"] = check = view
             check["登记办理"] = "主控先核同单历史和实际差异，退出查询后按标记和现场摘要调用 issue_actions.record，回查原号及修订。"
     stage = report["有效阶段"] + 1
+    if stage in (2, 3, 4, 5, 6):
+        report["执行分派"] = model_route.hint(
+            preflight.command_prefix() + '-B -X utf8 "00 工作台/系统配置/rae.py" ')
     if stage in v.SCRIPTS and "上次检查" in report:
         rows = [item for item in check.get("记录", []) if item["阶段"] == stage]
         if rows and rows[-1]["轮次"] == len(display_runs(files, stage) or []):
@@ -1478,8 +1483,11 @@ def main(*, read_custody=None, read_release=None):
     if read_custody is not None or read_release is not None:
         s.require(Path.cwd() == ROOT, "受托查询的工作区不符")
     os.chdir(ROOT)
-    parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["doctor", "locate", "resume", "design", "update-check", "setup", "begin", "status", "next", "run"])
+    parser = argparse.ArgumentParser(epilog=(
+        "route 类型 (" + "|".join(model_route.TASKS) + ") 难度 (" +
+        "|".join(model_route.LEVELS) + ") --controller-model 实际模型 --controller-effort 实际档位 --dispatch-state 实际状态。"
+        "标准输入读 JSON（models 为本轮原生清单，usage 为 get_usage_limits 原生数据）。"))
+    parser.add_argument("action", choices=["dispatch", "route", "doctor", "locate", "resume", "design", "update-check", "setup", "begin", "status", "next", "run"])
     parser.add_argument("name", nargs="?")
     parser.add_argument("url", nargs="?")
     parser.add_argument("--client", choices=["grok"])
@@ -1494,6 +1502,10 @@ def main(*, read_custody=None, read_release=None):
     parser.add_argument("--feature", help="有效4时单独预检已实现的命令行功能，整批仍须 run")
     parser.add_argument("--fix", default="")
     parser.add_argument("--expect-handoff", help="仅 resume 可用，核对原生交接中的本单现场摘要")
+    parser.add_argument("--controller-effort", help="仅 route 使用。主控实测推理档位")
+    parser.add_argument("--controller-model", help="仅 route 使用。主控实际原生模型标识")
+    parser.add_argument("--dispatch-state", choices=(*model_route.READY, *model_route.REPORTS),
+                        help="仅 route 使用。主控核原件后的派工状态")
     a = parser.parse_args()
     import published
     release_read = published.pin(read_release)
@@ -1509,8 +1521,37 @@ def main(*, read_custody=None, read_release=None):
     s.require(a.action == "doctor" or not a.need, "仅 doctor 支持 --need")
     if read_custody is not None:
         s.require(a.action == "status" and a.grok_events is None, "受托入口仅允许本安装只读查询")
+    if a.action == "dispatch":
+        import readonly_host
+        s.require(a.dispatch_state == "ready" and not any((a.name, a.url, a.controller_model,
+                  a.controller_effort, a.fix, a.request, a.client)), "只读派发须明确 ready 并从标准输入读本单")
+        release()
+        raw = sys.stdin.read(65537)
+        s.require(len(raw) <= 65536, "委托过长")
+        report = readonly_host.dispatch(ROOT, json.loads(raw, object_pairs_hook=project.unique))
+        print(dump(report).decode())
+        if report["status"] != "returned":
+            sys.exit(2)
+        return
+    s.require(a.action == "route" or (a.controller_model is None and a.controller_effort is None and a.dispatch_state is None),
+              "仅 route 使用执行分派参数")
+    if a.action == "route":
+        s.require(not (a.fix or a.request or a.client), "route 只接受任务类型、难度和分派参数")
+        s.require(a.name in model_route.TASKS and a.url in model_route.LEVELS,
+                  "route 类型 (" + "|".join(model_route.TASKS) + ") 难度 (" +
+                  "|".join(model_route.LEVELS) + ") --controller-model 实际模型 --controller-effort 实际档位 --dispatch-state 实际状态；"
+                  "从标准输入读本轮模型清单及额度 JSON")
+        report = model_route.plan(a.name, a.url, a.controller_model,
+                                  a.dispatch_state or "unknown", lambda: sys.stdin.read(65536), a.controller_effort)
+        print(dump(report).decode())
+        if "原生参数" not in report:
+            sys.exit(2)
+        return
     if a.action == "doctor":
         report = preflight.inspect(ROOT, a.name or "build", a.need)
+        if report["任务"] == "build":
+            report["执行分派"] = model_route.hint(
+                preflight.command_prefix() + '-B -X utf8 "00 工作台/系统配置/rae.py" ')
         print(dump(report).decode())
         if report["需用户补齐"]:
             sys.exit(2)
