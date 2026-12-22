@@ -1,0 +1,352 @@
+"""Select one task-appropriate operation and retain its evidence for review."""
+from dataclasses import dataclass
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+
+from .selection import select
+from .supervision import _export_tool, check_receipt
+
+LIMIT = 12 * 1024 * 1024
+RESTRICTED = {18, 26}
+EXPORTS = {62: "pillow", 65: "pymupdf", 66: "openpyxl", 67: "python-pptx"}
+ACTIONS = {"compare", "node_syntax", "web_download", "host"}
+RULES = Path(__file__).with_name("contracts.json")
+
+
+class Denied(ValueError):
+    """The current scope cannot authorize this operation."""
+
+
+class MissingDependency(ValueError):
+    """A selected operation has no usable dependency in this environment."""
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def encode(value):
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False).encode("utf-8")
+
+
+def safe(path):
+    if any(part.is_symlink() for part in (path, *path.parents)):
+        raise Denied("symlink")
+
+
+def _identity(info):
+    return (info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+
+def _open_scoped(root, name, flags):
+    if os.open not in os.supports_dir_fd or not hasattr(os, "O_NOFOLLOW"):
+        return os.open(root / name, flags)
+    parts = name.split("/")
+    dir_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    directory = os.open(root, dir_flags)
+    try:
+        for part in parts[:-1]:
+            child = os.open(part, dir_flags, dir_fd=directory)
+            os.close(directory)
+            directory = child
+        return os.open(parts[-1], flags, dir_fd=directory)
+    finally:
+        os.close(directory)
+
+
+def read_file(root, name, limit=LIMIT, *, empty=False):
+    """Read a bounded regular file from the current, already scoped root."""
+    if (type(name) is not str or not name or "\\" in name or ":" in name
+            or any(part in ("", ".", "..") for part in name.split("/"))):
+        raise Denied("relative_path_required")
+    path = root / name
+    safe(path)
+    if not path.resolve().is_relative_to(root.resolve()):
+        raise Denied("outside_scope")
+    before = path.stat()
+    if not stat.S_ISREG(before.st_mode) or not (0 if empty else 1) <= before.st_size <= limit:
+        raise Denied("file_type_or_size")
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    if hasattr(os, "O_BINARY"):
+        flags |= os.O_BINARY
+    with os.fdopen(_open_scoped(root, name, flags), "rb") as handle:
+        actual = os.fstat(handle.fileno())
+        if not stat.S_ISREG(actual.st_mode) or actual.st_nlink != 1 or _identity(actual) != _identity(before):
+            raise Denied("changing_input")
+        data = handle.read(limit + 1)
+        if _identity(os.fstat(handle.fileno())) != _identity(before):
+            raise Denied("changing_input")
+    safe(path)
+    if len(data) != before.st_size or _identity(path.stat()) != _identity(before):
+        raise Denied("changing_input")
+    return data
+
+
+def inventory():
+    cards = json.loads(RULES.read_bytes())
+    result = {}
+    local = {34: "node_syntax", 53: "web_download", **dict.fromkeys(EXPORTS, "compare")}
+    for number, card in cards.items():
+        key = int(number)
+        if key in RESTRICTED:
+            capability = "restricted"
+        elif key in EXPORTS:
+            capability = "compare"
+        elif card.get("mode") == "native":
+            capability = "native_receipt"
+        else:
+            capability = "host_required"
+        result[key] = dict(name=card["name"], capability=capability, local_action=local.get(key))
+    return result
+
+
+@dataclass(frozen=True)
+class Scope:
+    root: Path
+    binding: str
+    evidence: Path
+    allowed: frozenset
+
+
+@dataclass(frozen=True)
+class HostOperation:
+    """Callbacks owned by the trusted caller, with a dependency and result check."""
+    check: object
+    invoke: object
+    verify: object
+
+
+def plan(scope, request):
+    if (type(request) is not dict
+            or set(request) - {"phase", "feature", "question", "action", "inputs", "args", "previous"}
+            or request.get("phase") not in ("research", "development", "acceptance")
+            or type(request.get("feature")) is not str
+            or not re.fullmatch(r"F[0-9]{3,}|入口盘点", request["feature"])
+            or type(request.get("question")) is not str
+            or not 0 < len(request["question"]) <= 4000
+            or type(request.get("action")) is not str or request["action"] not in ACTIONS
+            or type(request.get("inputs")) is not list
+            or len(request["inputs"]) > 16
+            or type(request.get("args", {})) is not dict):
+        raise Denied("invalid_task")
+    action = request["action"]
+    args = request.get("args", {})
+    if action != "web_download" and args:
+        raise Denied("unsupported_arguments")
+    if action == "web_download" and (
+        set(args) != {"field", "button", "value"}
+        or any(type(value) is not str or not 0 < len(value) <= 200 for value in args.values())
+    ):
+        raise Denied("invalid_browser_arguments")
+    previous = request.get("previous")
+    if previous is not None and (type(previous) is not str or not re.fullmatch("[a-f0-9]{64}", previous)):
+        raise Denied("invalid_previous_attempt")
+
+    names = []
+    for item in request["inputs"]:
+        if (type(item) is not dict or set(item) != {"path", "sha256"}
+                or type(item["path"]) is not str or item["path"] not in scope.allowed
+                or type(item["sha256"]) is not str or not re.fullmatch("[a-f0-9]{64}", item["sha256"])):
+            raise Denied("input_not_authorized")
+        names.append(item["path"])
+    if len(set(names)) != len(names):
+        raise Denied("duplicate_inputs")
+
+    catalog = inventory()
+    candidates = {row["id"]: row["reason"] for row in select(request["question"], names=names)}
+    if action == "compare" and len(names) == 2:
+        suffix = Path(names[0]).suffix.lower()
+        if suffix == Path(names[1]).suffix.lower():
+            try:
+                candidates = {_export_tool(suffix): "同格式导出及实际对照需求"}
+            except KeyError:
+                candidates = {}
+        else:
+            candidates = {}
+    elif action == "node_syntax":
+        candidates = ({34: "本方 JavaScript 语法诊断"} if len(names) == 1
+                      and Path(names[0]).suffix.lower() in (".mjs", ".cjs") else {})
+    elif action == "web_download":
+        candidates = ({53: "本方受控 HTML 的点击、下载及重开"} if len(names) == 1
+                      and Path(names[0]).suffix.lower() == ".html" else {})
+    elif action != "host":
+        candidates = {}
+
+    if request["phase"] == "research" and action == "node_syntax":
+        candidates = {}
+    for row_id, row in catalog.items():
+        row["applicable"] = row_id in candidates
+        if row_id in candidates:
+            row["reason"] = candidates[row_id]
+    pin = sha(encode([scope.binding, request, list(candidates)]))
+    return dict(status="planned" if candidates else "no_match", attempted=False, plan=pin,
+                candidates=list(candidates), inventory=catalog)
+
+
+def report_file(scope, pin):
+    return scope.evidence / pin / "result.json"
+
+
+def _predecessor(scope, previous, attempt):
+    """Fallbacks use a completed, reviewed attempt; pending effects require re-read."""
+    try:
+        row = json.loads(read_file(scope.evidence, f"{previous}/result.json"))
+    except (OSError, ValueError) as exc:
+        raise Denied("previous_attempt_unavailable") from exc
+    if (previous != row.get("plan") or row.get("binding") != scope.binding
+            or (row.get("tool") == attempt["tool"] and row.get("attempted") is not False)
+            or any(row.get(key) != attempt[key] for key in ("phase", "feature", "question"))
+            or row.get("status") not in ("failed", "missing_dependency", "host_required", "invalid_result")):
+        raise Denied("previous_attempt_not_eligible")
+
+
+def run(scope, request, *, expected, authorize, current, adapters=None, node=None, chrome=None):
+    """Run once. Explicit caller authorization precedes dependency or input access."""
+    try:
+        proposal = plan(scope, request)
+    except Denied as exc:
+        return dict(status="denied", attempted=False, reason=str(exc))
+    pin = proposal["plan"]
+    report = dict(plan=pin, binding=scope.binding, phase=request["phase"], question=sha(request["question"].encode("utf-8")),
+                  feature=request["feature"], attempted=False, adoption_verified=False,
+                  next="controller_review")
+
+    def result(status, **fields):
+        return dict(report, status=status, **fields)
+
+    if expected != pin:
+        return result("stale_input")
+    if not proposal["candidates"]:
+        return result("no_match")
+    hosts = adapters or {}
+    action = request["action"]
+    candidates = proposal["candidates"]
+    if action == "host":
+        available = [key for key in candidates if key in hosts]
+        if len(available) > 1:
+            return result("ambiguous", candidates=available)
+        tool = (available or candidates)[0]
+    else:
+        tool = candidates[0]
+    report["tool"] = tool
+    pins = tuple(item["sha256"] for item in request["inputs"])
+    report["inputs"] = list(pins)
+
+    def authorized_now():
+        return current() == scope.binding and authorize(scope.binding, action, tool, pins) is True
+
+    try:
+        if current() != scope.binding:
+            return result("stale_input")
+        if authorize(scope.binding, action, tool, pins) is not True:
+            return result("denied")
+        if request.get("previous"):
+            _predecessor(scope, request["previous"], report)
+        blobs = [read_file(scope.root, item["path"]) for item in request["inputs"]]
+        if tuple(map(sha, blobs)) != pins:
+            return result("stale_input")
+        safe(scope.evidence)
+        scope.evidence.mkdir(mode=0o700, parents=True, exist_ok=True)
+        run_dir = scope.evidence / pin
+        run_dir.mkdir(mode=0o700)
+    except FileExistsError:
+        return result("existing_attempt", next_step="check_original_result")
+    except Denied as exc:
+        return result("denied", reason=str(exc))
+    except (OSError, ValueError):
+        return result("stale_input")
+    if request.get("previous"):
+        report["previous"] = request["previous"]
+
+    try:
+        from . import local_tools
+
+        if not authorized_now():
+            final = result("stale_input")
+        elif action == "compare":
+            final = local_tools.compare_exports(tool, request, blobs, report, result)
+        elif action == "node_syntax":
+            final = local_tools.check_node(node, request, blobs[0], run_dir, report, result,
+                                           scope=scope.root, authorized_now=authorized_now)
+        elif action == "web_download" and 53 not in hosts:
+            final = local_tools.browser_download(chrome, request["args"], blobs[0], run_dir, report,
+                                                 result, scope=scope.root, authorized_now=authorized_now)
+        elif tool in hosts:
+            operation = hosts[tool]
+            version = operation.check()
+            if type(version) is not str or not version or len(version) > 240:
+                raise MissingDependency("host_dependency")
+            report["dependency"] = version
+            if not authorized_now():
+                final = result("stale_input")
+            else:
+                report["attempted"] = True
+                raw = operation.invoke(request, tuple(blobs), run_dir)
+                if type(raw) is not bytes or not 0 < len(raw) <= 512000:
+                    final = result("invalid_result")
+                else:
+                    artifact = run_dir / "host-receipt.bin"
+                    with artifact.open("xb") as out:
+                        out.write(raw)
+                    report["artifacts"] = {artifact.name: sha(raw)}
+                    detail = check_receipt(tool, raw) if inventory()[tool]["capability"] == "native_receipt" else None
+                    origin = operation.verify(request, pins, raw, run_dir)
+                    final = result("verified_result", detail=detail, observed=origin) if (
+                        type(origin) is dict and origin and len(encode(origin)) <= 512000
+                    ) else result("receipt_unverified", detail=detail)
+        else:
+            final = result("host_required")
+        if (current() != scope.binding
+                or tuple(sha(read_file(scope.root, item["path"])) for item in request["inputs"]) != pins):
+            final = result("stale_input", next_step="check_original_result")
+    except Denied as exc:
+        final = result("denied", reason=str(exc))
+    except (MissingDependency, ImportError) as exc:
+        final = result("missing_dependency", reason=str(exc) if isinstance(exc, MissingDependency) else exc.name)
+    except (TimeoutError, subprocess.TimeoutExpired):
+        final = result("outcome_unknown" if report["attempted"] else "missing_dependency",
+                       next_step="check_original_result")
+    except Exception as exc:
+        status = ("outcome_unknown" if action in ("host", "web_download") and report["attempted"]
+                  else "failed")
+        final = result(status, error=type(exc).__name__)
+    with report_file(scope, pin).open("xb") as out:
+        out.write(encode(final) + b"\n")
+    return final
+
+
+def verify_use(scope, pin, downstream, pointer, *, authorize):
+    """Check a concrete JSON field and evidence digests, for native independent review."""
+    if (type(pin) is not str or not re.fullmatch("[a-f0-9]{64}", pin)
+            or downstream not in scope.allowed or not pointer
+            or authorize(scope.binding, "verify_use", None, (pin,)) is not True):
+        raise Denied("use_not_authorized")
+    try:
+        raw = read_file(scope.evidence, f"{pin}/result.json")
+        row = json.loads(raw)
+        field = json.loads(read_file(scope.root, downstream))
+        for key in pointer:
+            field = field[key]
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
+        return dict(status="use_unverified", adoption_verified=False)
+    reference = "tool-flow:" + sha(raw)
+    if (row["binding"] != scope.binding or row["plan"] != pin or not row["attempted"]
+            or row["status"] not in ("verified_result", "verified_difference")
+            or type(field) is not str or reference not in field.split()):
+        return dict(status="use_unverified", adoption_verified=False)
+    try:
+        for name, expected in row.get("artifacts", {}).items():
+            actual = read_file(scope.evidence, f"{pin}/{name}", 48 * 1024 * 1024, empty=True)
+            if sha(actual) != expected:
+                return dict(status="use_unverified", adoption_verified=False)
+    except (OSError, ValueError):
+        return dict(status="use_unverified", adoption_verified=False)
+    if authorize(scope.binding, "verify_use", None, (pin,)) is not True:
+        return dict(status="use_unverified", adoption_verified=False)
+    return dict(status="reference_verified", downstream=downstream, pointer=pointer,
+                reference=reference, adoption_verified=False, next="independent_behavior_review")

@@ -42,6 +42,8 @@ Codex 开始、续作或派工先按根 AGENTS.md「Codex 中控与派发」核�
 
 ## 技能与工具
 
+从实际选型需求、实现诊断或验收产物生成结构化工具任务，按《全流程执行》的工具段调用 tool_flow.py plan 和 run。按现有阶段许可执行。把实际诊断与退修、复测或同条件差异关联到相应功能字段，主控核原件后再采用。受限或效果未知时保留缺口，由主控裁决已授权的替代路线。
+
 按实际环境选择。每个复刻任务先用 rae-app-teardown 完整核查，补足缺口，新增付费判断用 rae-business-analysis，只有另找候选才用 rae-project-discovery。重大设计用 architect，编码用 lean-code，TypeScript 用 typescript-best-practices。具体回归问题用 tdd。已有浏览器或 Playwright 做交互检查，Craft Anything 可辅助观察和比较。需要时再用前端生成器、PocketBase、FFmpeg 或对应文件工具。缺少某技能时直接按同一验收条件使用现有工具，注明覆盖范围。不得自动转用付费服务。
 
 
