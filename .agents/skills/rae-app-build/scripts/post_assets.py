@@ -160,7 +160,7 @@ def public_reference(reference):
 
 def reviewed_decision(directory, decision, catalog, public):
     state = decision['decision']
-    if state not in ('project_only', 'candidate', 'recorded_adoption'):
+    if state not in ('project_only', 'candidate', 'recorded_adoption', 'unverified'):
         raise ValueError('未知复用判断')
     reason = stage.filled(decision['reason'], '复用判断理由')
     if public:

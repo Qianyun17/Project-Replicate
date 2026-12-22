@@ -8,6 +8,16 @@ python3 -B .agents/skills/rae-app-build/scripts/post_assets.py . "项目名" --p
 
 新克隆可直接从 `04 复刻项目总站/<项目名>/01 产品需求/功能清单.json` 生成逐项索引。旧项目没有 JSON 清单时，使用根目录《原版与复刻版功能对比表》的正式 F 编号及其表格状态。功能清单损坏时保留待核。第二卡和功能清单的模板字段只作为声明。暂停或停撤提示显示 `held`，按原任务核对。
 
+## 已收录的公开版本
+
+本批对应 `Qianyun17/Project-Replicate@e7888006`。共 176 项正式功能及 114 项另列内容。各项判断记录源码、公开依据和理由，已有项目的开发、验收与对照状态沿用原文件。
+
+| 项目 | 正式逐项索引 | 另列内容 | 留待核实的候选 |
+| --- | --- | --- | --- |
+| Laper | [114 项](Laper.json) | [85 项草案和 20 项技能](Laper-草案与技能.md) | FDX 检查跨应用交接与独立许可；S16 的文本摘要核心另登记为 M004 |
+| OpenRefine | [43 项](OpenRefine.json) | 公开对照报告保留原口径 | CSV 表头合并需明确空表、重名列、分隔符和来源列契约 |
+| Tally | [19 项](Tally.json) | [补件助手独立 9 项](Tally-AI补件助手.md) | 算术解析按新样例确认未闭合括号和尾随输入仍返回数值，错误契约待核 |
+
 ## 查回和保存复核依据
 
 - 读回输出的 `feature_index`，按同一项目、同一版清单逐项核源码、用法、许可和样例。为每个功能保留有依据的取舍。没有依据的功能保留 `unverified`，可在后续核对后追加。
@@ -37,7 +47,7 @@ python3 -B .agents/skills/rae-app-build/scripts/post_assets.py . "项目名" --p
 }
 ```
 
-`decision` 也可填 `project_only` 或 `recorded_adoption`。填 `recorded_adoption` 要另写 `asset`（目录编号）、`version`（固定版本）及 `use`（`copy` 或 `reference`）。复制件核字节一致。引用方式须从项目入口的调用源码及样例证据人工确认；脚本核文件及目录版本。采用记录只表示已有一份依据仍可查回的复核记录。模块验证、实际项目采用和项目业务验收分别查验。
+`decision` 也可填 `project_only`、`unverified` 或 `recorded_adoption`。显式 `unverified` 记录已定位的源码、依据和待核理由。填 `recorded_adoption` 要另写 `asset`（目录编号）、`version`（固定版本）及 `use`（`copy` 或 `reference`）。复制件核字节一致。引用方式须从项目入口的调用源码及样例证据人工确认；脚本核文件及目录版本。采用记录只表示已有一份依据仍可查回的复核记录。模块验证、实际项目采用和项目业务验收分别查验。
 
 ## 复核候选与正式登记
 

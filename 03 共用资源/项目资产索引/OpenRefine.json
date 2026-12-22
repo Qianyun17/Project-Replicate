@@ -1,0 +1,526 @@
+{
+  "schema_version": 1,
+  "project": "OpenRefine",
+  "feature_index": {
+    "path": "01 产品需求/功能清单.json",
+    "sha256": "ae7b14a0f6ca52dfdab2b58a06af885162202a14275f74329ddf2114285e1962"
+  },
+  "features": {
+    "F001": {
+      "decision": "unverified",
+      "reason": "`install`：写安装标记，无法据此确认上游安装器能力。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F001-本方.json",
+        "sha256": "548ec5e7bbde558968513b389b3e809545eebc4575b7411eff52904837307205"
+      }
+    },
+    "F002": {
+      "decision": "project_only",
+      "reason": "`start_ui`：启动的是本方服务；入库会带入本方 API 与功能卡。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F002-本方.json",
+        "sha256": "bb25d5b9a8c1fd8cdb5a972206fcbf3ae75a0b1ee0c68ebe49b13a1da6008b30"
+      }
+    },
+    "F003": {
+      "decision": "unverified",
+      "reason": "`open_in_browser`：本地服务流程无法单独证明可在不同浏览器重复得到原版行为。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F003-本方.json",
+        "sha256": "6fc4caa7f24f9d3ff5fb1be318d6d856b2cdbd2e5d3efa72740fd67f91122cef"
+      }
+    },
+    "F004": {
+      "decision": "project_only",
+      "reason": "`shutdown`：停止本方实例，项目保存与 Workspace 目录约定耦合。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F004-本方.json",
+        "sha256": "88bb7802d1ccce4d925d7ca1ce5ea7bb63b823f09e59ebe8e5e5e699ee4254cf"
+      }
+    },
+    "F005": {
+      "decision": "unverified",
+      "reason": "`create_from_file`：入口接收 CSV 文本；Excel/JSON 与原版导入向导待核。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F005-本方.json",
+        "sha256": "549c6f7f2344a42efd19d20b5154f32898b0d55d12e6bf776e4470a9ce3685cc"
+      }
+    },
+    "F006": {
+      "decision": "unverified",
+      "reason": "`create_from_url`：参数已是 CSV 文本；没有在该入口下载表格 URL。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F006-本方.json",
+        "sha256": "ccda94ad01b6d34404b7ffcc7bf463da2ca33cc785244358e85fa5a5b7871e6d"
+      }
+    },
+    "F007": {
+      "decision": "project_only",
+      "reason": "`create_from_clipboard`：接收已取得文本并转换制表符；剪贴板入口与解析契约分开。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F007-本方.json",
+        "sha256": "9a5c1d02e1708d0d287522709e93c26babbaf48ee3e1b00c1f1672fe4e265615"
+      }
+    },
+    "F008": {
+      "decision": "project_only",
+      "reason": "`create_from_sql`：连接 SQLite 合成数据并转换为本方项目行；通用连接器和权限控制另核。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F008-本方.json",
+        "sha256": "4d532448c5bcf7703b96aed07aa2e2092af5b5753e6e5560329ee226714e093d"
+      }
+    },
+    "F009": {
+      "decision": "unverified",
+      "reason": "`create_from_sheet`：接收粘贴文本；没有 Google Drive/Sheets 选择和 OAuth。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F009-本方.json",
+        "sha256": "e96a75d5662959354df9fbf59534a6b2a12df9375439f11f068fbb9bd8b4c552"
+      }
+    },
+    "F010": {
+      "decision": "candidate",
+      "reason": "`create_from_many`：基于 csv.reader 按表头补列并加来源列；合并策略可单独核，分隔、空表与重名列需追加用例。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F010-本方.json",
+        "sha256": "4ee71b67462e197cad227bd42aed96f15a487ba4278cc0ffd42c4334d2b867b1"
+      }
+    },
+    "F011": {
+      "decision": "unverified",
+      "reason": "`create_from_workbook`：从预拆分的表名与文本映射读取，实际工作簿解析尚待核。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F011-本方.json",
+        "sha256": "14bc6a404403f965abfc44d5d32c615892f47d4dcef0adac1aaa0073749009b2"
+      }
+    },
+    "F012": {
+      "decision": "project_only",
+      "reason": "`import_archive`：读取本方归档的 project.json 并恢复本方历史；受本方数据结构约束。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F012-本方.json",
+        "sha256": "2337841c736979c5d41a94227c22e15f53b714e8fc4c3964c143fe3246ef5f1b"
+      }
+    },
+    "F013": {
+      "decision": "project_only",
+      "reason": "`open_project`：读取本机工作区项目 JSON；界面重开另核。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F013-本方.json",
+        "sha256": "0414fce48740a89b36b18dc2ed687bf558172a836abd8779f92c1433ba6c7787"
+      }
+    },
+    "F014": {
+      "decision": "project_only",
+      "reason": "`edit_meta`：写本方 meta 字段；字段范围由本方项目结构限定。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F014-本方.json",
+        "sha256": "bb8f5b2d8fe52f8dca70fdf73221042716fb2ba46235bbb01f202446d2385bfd"
+      }
+    },
+    "F015": {
+      "decision": "project_only",
+      "reason": "`rename_project`：更名与项目磁盘路径及工作区状态耦合。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F015-本方.json",
+        "sha256": "e558167f797c1bab01bb9fcad6f7ef786ccac905d7ea58f2319a8e45f6affc74"
+      }
+    },
+    "F016": {
+      "decision": "project_only",
+      "reason": "`delete_project`：删除本方项目文件，语义受工作区与历史约定约束。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F016-本方.json",
+        "sha256": "86126310f1cd2bd9000aa5e5cc58c567497a929f07f6cb9a56e35d5014a28e95"
+      }
+    },
+    "F017": {
+      "decision": "project_only",
+      "reason": "`text_facet`：按本方列索引统计和筛行；原版分面交互另核。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F017-本方.json",
+        "sha256": "1e3f3979f65920d99f5664c401fa2766b34d4f1213f710b8f2df91f4b45c876a"
+      }
+    },
+    "F018": {
+      "decision": "project_only",
+      "reason": "`facet_bulk_edit`：替换旧值并保留历史；依赖 Workspace 保存。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F018-本方.json",
+        "sha256": "d5f115f390fae0765af58eef650692a726b390c9c4a921dbffbf53a4bd6dde42"
+      }
+    },
+    "F019": {
+      "decision": "project_only",
+      "reason": "`numeric_facet`：把本方行值解析为数字后按区间筛选；分桶和界面约定待核。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F019-本方.json",
+        "sha256": "7ce82222e4634c0b2dc4e2344a536048713faad475b86ea7cb6d47278d4002a8"
+      }
+    },
+    "F020": {
+      "decision": "unverified",
+      "reason": "`timeline_facet`：字符串前缀筛行；时间轴及真实日期解析未由此证实。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F020-本方.json",
+        "sha256": "83669ffd74d7c83b87fbc05021ca017ecd47e2d9b7e0f595f72ac46afbbc3e37"
+      }
+    },
+    "F021": {
+      "decision": "project_only",
+      "reason": "`custom_facet`：按本方空值或长度规则筛行，模式和持久化受本方项目约束。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F021-本方.json",
+        "sha256": "1cafbf9894c3b2a81fb9a638afe997ae4ba7b40178ecb0f714dc7a285d23b448"
+      }
+    },
+    "F022": {
+      "decision": "unverified",
+      "reason": "`permalink`：保存本方分面映射；没有从该方法生成可重开的 URL。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F022-本方.json",
+        "sha256": "e049ca6675e1c7eedcfd4e187516daf38cd1a618ac22ece4bec987e2bf188b8d"
+      }
+    },
+    "F023": {
+      "decision": "unverified",
+      "reason": "`cluster_edit`：按预给映射和字符规整改值；通用候选发现、算法选择与人工合并未证。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F023-本方.json",
+        "sha256": "4ab9e90673a76912247dbd1a1cea5c50d167dd93465f408c4d038ac1fd26081b"
+      }
+    },
+    "F024": {
+      "decision": "unverified",
+      "reason": "`cluster_from_facet`：转给按映射改值的方法；分面打开聚类窗口的用户入口未证。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F024-本方.json",
+        "sha256": "c43ac1ef3627d1483d2026600ac4745cec84418594933141af0325d702dde552"
+      }
+    },
+    "F025": {
+      "decision": "unverified",
+      "reason": "`transform`：硬编码 trim 和 uppercase 两种表达式，通用预览和表达式语言待核。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F025-本方.json",
+        "sha256": "b6cede673ccd2116e94372f478246850daa091503a503c80192411a0f1cab6cf"
+      }
+    },
+    "F026": {
+      "decision": "project_only",
+      "reason": "`common_transform`：转调本方 trim，余下快速变换需逐项看原约定。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F026-本方.json",
+        "sha256": "61faa664a5408f5b06a2412a3bc9218c99f07e448123be6a68e470fec8d888f0"
+      }
+    },
+    "F027": {
+      "decision": "project_only",
+      "reason": "`edit_cell`：写指定行列并推动本方历史；网格交互另核。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F027-本方.json",
+        "sha256": "7bdfcca9d615049fe889f2c73303bbf863dcc19ac553d74b814399bca32e1038"
+      }
+    },
+    "F028": {
+      "decision": "project_only",
+      "reason": "`reorder_rows`：由已给行序调整项目数据；排序界面不在此方法。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F028-本方.json",
+        "sha256": "e9b1ba5dd1e341922d8d9276d7edb487d9be0f884ae04b20a9daf6ddb54909fb"
+      }
+    },
+    "F029": {
+      "decision": "project_only",
+      "reason": "`split_column`：依分隔符重写本方列名和行；列结构及冲突策略受 Workspace 约束。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F029-本方.json",
+        "sha256": "6241d0588fd4c1a41d6c7c08a014c5838cda692351998c703bccf29cf4c000a6"
+      }
+    },
+    "F030": {
+      "decision": "project_only",
+      "reason": "`join_columns`：组合指定单元格写目标列；依赖本方列索引和历史。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F030-本方.json",
+        "sha256": "fe72a2a536a8edae1225ece64f9c05bb56bb1d5d9a61f112360cd86cdfb81fac"
+      }
+    },
+    "F031": {
+      "decision": "unverified",
+      "reason": "`add_column`：已见有限表达式分支；原版新增列的表达式范围与预览待核。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F031-本方.json",
+        "sha256": "384e518a693a3cec9925d3e3bc4cb7e4325eac5968b9fa632cb11089c1f3b98d"
+      }
+    },
+    "F032": {
+      "decision": "unverified",
+      "reason": "`add_column_by_urls`：调用传入 fetcher；实际网络适配和节流未由项目方法证实。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F032-本方.json",
+        "sha256": "890a11162ed59941671970a6a6b3d0d8a79d4d432559906f0c84558a31d8abea"
+      }
+    },
+    "F033": {
+      "decision": "project_only",
+      "reason": "`rename_or_remove_column`：分派改名、删除和移动并改写项目数据；复用需重定义列和历史契约。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F033-本方.json",
+        "sha256": "222c6a33fb8bdac9d3f1462dcf43c862cda65c9483fdf87beff3ae3e208e3db6"
+      }
+    },
+    "F034": {
+      "decision": "unverified",
+      "reason": "`collapse_column`：保存内存折叠标记；未证对应网格视图。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F034-本方.json",
+        "sha256": "590d58f7a9a7739c6c4b2459fb73ee3aee8211023e46dd5963b36deeb5ab23cb"
+      }
+    },
+    "F035": {
+      "decision": "unverified",
+      "reason": "`reconcile`：写入本地 candidate 标签；没有在该方法请求外部对齐服务。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F035-本方.json",
+        "sha256": "363b39981e8065b05b2d9648e4526e1fda88f5d45f31bd6982de92949b6d9dfd"
+      }
+    },
+    "F036": {
+      "decision": "unverified",
+      "reason": "`export_format`：实际写本方项目 JSON；其他数据导出格式逐一待核。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F036-本方.json",
+        "sha256": "e41a28b656bb3395ef4444c55aeb859443c4753ef9c5299e1aa9f343ef15482c"
+      }
+    },
+    "F037": {
+      "decision": "project_only",
+      "reason": "`export_custom`：用 Python csv.writer 导出列投影；标准库可直接用，本方投影语义留本项目。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F037-本方.json",
+        "sha256": "d2bf4ec94d8c6d8fe2fccb4e3a64d1eeb06764141bf7214ac2485c824800754a"
+      }
+    },
+    "F038": {
+      "decision": "project_only",
+      "reason": "`export_sql`：拼接项目列名和文本值生成文本；数据库方言及字段类型约定待核。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F038-本方.json",
+        "sha256": "b26d79d5dfda278da3c465c3c6dc341409d311d79c7f5c11146feb0f148dca2c"
+      }
+    },
+    "F039": {
+      "decision": "project_only",
+      "reason": "`export_template`：按本方列名做有限占位替换，未证通用模板需要。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F039-本方.json",
+        "sha256": "b2654584f11b373fefeb4c3072a0dd0738efe5be73a30ee619e8f4a9d435d49d"
+      }
+    },
+    "F040": {
+      "decision": "project_only",
+      "reason": "`export_archive`：用 tarfile 打包本方项目 JSON 与历史，对应本方归档协议。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F040-本方.json",
+        "sha256": "265d4f5c82ec3893e5c5f2900bebf02598de2052d8eb61bfbe7c09c08b176e84"
+      }
+    },
+    "F041": {
+      "decision": "unverified",
+      "reason": "`export_operations`：只输出历史步数摘要；缺可查的逐条操作及重放证据。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F041-本方.json",
+        "sha256": "f39bc085be63f4aa6ebd8e4b38839f4ef1d61f1770e21f6c543b9f0a6d280e8a"
+      }
+    },
+    "F042": {
+      "decision": "unverified",
+      "reason": "`undo_to`：按快照恢复后截断内存历史；恢复后向前重做仍需核对。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F042-本方.json",
+        "sha256": "6604ef541077242cb469550085c651930e68464d92e42f63cfd89e25fb56a3a9"
+      }
+    },
+    "F043": {
+      "decision": "unverified",
+      "reason": "`wikidata_export`：导出首行样例至 JSON；没有在该方法正式上传或生成已核的 Wikidata 编辑。",
+      "source": {
+        "path": "04 程序源码/app.py",
+        "sha256": "00ad3ce01346f0756cd37f491eda1ea0643de9a87a416311388a4ed325053564"
+      },
+      "evidence": {
+        "path": "05 测试与验收/F043-本方.json",
+        "sha256": "da11fa8d8e10386b9f79713cd0d98e35859a8de4270f4c028dd7a66122fa6010"
+      }
+    }
+  }
+}
