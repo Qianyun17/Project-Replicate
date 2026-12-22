@@ -94,6 +94,45 @@ class Upload(unittest.TestCase):
         self.prepare()
         self.assertIn('疑似凭据',self.check(False).decode())
 
+    def test_new_local_home_paths_warn_and_legacy_retained(self):
+        legacy = self.root + 'old-receipt.json'
+        old_bytes = json.dumps({'proof': '/Users/fixture/private-tool'})
+        self.write(legacy, old_bytes)
+        self.begin()
+        self.prepare()
+        self.assertNotIn('疑似本机用户目录路径', self.check().decode())
+        self.assertEqual((self.work / legacy).read_text(), old_bytes)
+
+        self.base = self.git_run('git', 'rev-parse', 'HEAD').decode().strip()
+        (self.work / (self.root + '本次上传.md')).unlink()
+        new_file = self.root + 'new-receipt.json'
+        self.write(new_file, json.dumps({'proof': r'C:\Users\fixture\tool'}))
+        self.commit()
+        (self.work / new_file).unlink()
+        self.write(self.root + '本次补充.txt', 'new reviewed material')
+        self.prepare()
+        message = self.check().decode()
+        self.assertIn('疑似本机用户目录路径', message)
+        self.assertNotIn('fixture', message)
+        self.assertEqual((self.work / legacy).read_text(), old_bytes)
+
+    def test_upload_notes_warn_about_home_paths_without_blocking(self):
+        self.begin()
+        self.git_run('git', 'add', '-A')
+        command = [sys.executable, '-B', '-X', 'utf8', str(S / 'upload.py'), 'Demo']
+        for value in ('file:///home/fixture/output', '用 /Users/fixture/tool 复测'):
+            with self.subTest(value=value):
+                result = subprocess.run(command, cwd=self.work, env=self.env, capture_output=True,
+                                        input=json.dumps({'实际验收结果': value}).encode())
+                self.assertEqual(result.returncode, 0, result.stderr.decode())
+                self.assertIn('疑似本机用户目录路径', result.stderr.decode())
+                self.assertNotIn('fixture', result.stderr.decode())
+                (self.work / (self.root + '本次上传.md')).unlink()
+        data = json.dumps({'实际验收结果': '示例 https://example.invalid/home/guide 和相对路径 ./output'})
+        result = subprocess.run(command, cwd=self.work, env=self.env, capture_output=True, input=data.encode())
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        self.assertNotIn('疑似本机用户目录路径', result.stderr.decode())
+
     def test_missing_note_keeps_formal_check(self):
         self.begin()
         self.commit()
