@@ -14,6 +14,7 @@ sys.path.insert(0, str(SCRIPTS))
 spec = importlib.util.spec_from_file_location("delivery", SCRIPTS / "delivery.py")
 delivery = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(delivery)
+import preflight
 
 
 class LauncherTest(unittest.TestCase):
@@ -46,8 +47,9 @@ class LauncherTest(unittest.TestCase):
 
     @unittest.skipUnless(os.name == "nt", "原生 Windows cmd 在当前系统不可用")
     def test_windows_cmd_native_args_stdin_streams_and_restart(self):
-        if not shutil.which("cmd") or not shutil.which("py"):
-            self.skipTest("原生 cmd 或 py 启动器不可用")
+        self.assertIsNotNone(shutil.which("cmd"), "原生 Windows cmd 不可用")
+        self.assertIsNotNone(preflight.windows_launcher_python(),
+                             "PATH 无可用的 Windows Python 3.11+ 启动命令，请核实 py -3 或 python")
         entry = "04 程序源码/tool.py"
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

@@ -19,10 +19,12 @@ ROOT = Path(__file__).resolve().parents[2]
 S = ROOT / ".agents/skills/rae-app-build/scripts"
 sys.path.insert(0, str(S))
 import project
+import project_layout
 import stage as s
 import verified as v
 import audit
 import intake
+import model_route
 import continuity
 import reuse
 from intake import SHIPPED, unchanged_example, resume_project
@@ -48,6 +50,7 @@ def installation():
         ROOT / "00 工作台/系统配置/start.py",
         ROOT / "00 工作台/系统配置/selftest.py",
         ROOT / "AGENTS.md",
+        ROOT / ".codex/config.toml",
         ROOT / ".github/copilot-instructions.md",
         ROOT / ".vscode/tasks.json",
         *ROOT.glob("01 */*.md"),
@@ -336,8 +339,24 @@ def optional_skip(test, reason):
         return os.name != "nt" and reason == "原生 Windows cmd 在当前系统不可用"
     if test.startswith("test_launch14.LauncherTest.test_python_cli_args"):
         return os.name == "nt" and reason == "POSIX sh 启动器仅在 POSIX 实跑"
+    if test in (
+        "test_post_assets.PostAssets.test_link_to_other_project_does_not_supply_source",
+        "test_tool_flow.ToolFlow.test_rejects_scope_and_does_not_read_symlink_or_invoke_unauthorized_host",
+    ):
+        return os.name == "nt" and reason == "Windows symlink creation denied (winerror 1314)"
     return (reason == "native symlinks unavailable" or reason.startswith("本机不允许创建测试符号链接:")
             or reason == "本机 Git 将符号链接存为普通文件，无法验证链接对象拒绝")
+
+
+def run_setup_tests():
+    import unittest
+    from unittest.mock import patch
+
+    # The launching interpreter's -X flags do not reach the suite's Python subprocesses.
+    with patch.dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8"):
+        suite = unittest.defaultTestLoader.discover("03 共用资源/通用模块/体系自检")
+        with contextlib.redirect_stdout(sys.stderr):
+            return unittest.TextTestRunner(stream=sys.stderr).run(suite)
 
 
 def run_setup(client, generation):
@@ -381,11 +400,7 @@ def run_setup(client, generation):
                 in out.decode().replace("\r\n", "\n"),
                 "技能不完整 " + name,
             )
-    import unittest
-
-    suite = unittest.defaultTestLoader.discover("03 共用资源/通用模块/体系自检")
-    with contextlib.redirect_stdout(sys.stderr):
-        result = unittest.TextTestRunner(stream=sys.stderr).run(suite)
+    result = run_setup_tests()
     browser = os.environ.get("RAE_BROWSER", "")
     failed = [test.id() for test, _ in result.errors + result.failures]
     skipped = [test.id() for test, _ in result.skipped]
@@ -401,7 +416,7 @@ def run_setup(client, generation):
     return data
 
 
-def start(p, url, request):
+def start(p, url, request, *, layout=False):
     project.check_new_name(p.name)
     u = urlsplit(url)
     if u.hostname in ("github.com", "www.github.com"):
@@ -446,8 +461,14 @@ def start(p, url, request):
             raise ValueError("已有项目，请核对 " + other.name)
     p.mkdir()
     write(p / v.TARGET, target)
-    for name in (s.CODE, "05 测试与验收", "02 技术设计", "01 产品需求"):
-        (p / name).mkdir(exist_ok=True)
+    if layout:
+        readme = "# " + p.name + "\n" + "".join(
+            "\n## " + heading + "\n\n待填写\n" for heading in s.DOCS["README.md"]
+        )
+        project_layout.prepare(p, (), initial_readme=readme, initial=True)
+    else:
+        for name in (s.CODE, "05 测试与验收", "02 技术设计", "01 产品需求"):
+            (p / name).mkdir(exist_ok=True)
 
 
 def full_run_env(skip=None):
@@ -856,6 +877,10 @@ def prepare(p, f, records):
         import comparison
         if comparison.NAME not in f and v.card(2) in f:
             project.write(p / comparison.NAME, comparison.template(v.read(f, v.card(2))['功能']))
+        if (v.new_layout(f) and (p / comparison.NAME).is_file() and "README.md" in f
+                and comparison.LINK not in f["README.md"]):
+            (p / "README.md").write_bytes(s.raw(f["README.md"]) + b"\n\n"
+                                          + comparison.LINK.encode() + b"\n")
         for name in v.DOCS:
             if name not in f:
                 fields = s.FIELDS if name == s.REPORT else s.DOCS[name]
@@ -1006,6 +1031,17 @@ def action_report(p, files, out, custody):
             report["失败登记核对"] = check = view
             check["登记办理"] = "主控先核同单历史和实际差异，退出查询后按标记和现场摘要调用 issue_actions.record，回查原号及修订。"
     stage = report["有效阶段"] + 1
+    tool_phase = {1: "research", 2: "research", 3: "research",
+                  5: "development", 6: "acceptance", 7: "acceptance"}.get(stage)
+    if tool_phase and custody is None:
+        report["工具计划"] = {
+            "阶段": tool_phase,
+            "脚本": ".agents/skills/rae-app-teardown/scripts/tool_flow.py",
+            "入口": "仅在当前功能有待判明事实时，按《全流程执行》提交计划。核同版原件后才采用结果或退修。",
+        }
+    if stage in (2, 3, 4, 5, 6):
+        report["执行分派"] = model_route.hint(
+            preflight.command_prefix() + '-B -X utf8 "00 工作台/系统配置/rae.py" ')
     if stage in v.SCRIPTS and "上次检查" in report:
         rows = [item for item in check.get("记录", []) if item["阶段"] == stage]
         if rows and rows[-1]["轮次"] == len(display_runs(files, stage) or []):
@@ -1153,7 +1189,7 @@ def advance(p, action, fix="", *, custody=None, status_files=None, record_failur
             "逐个功能在两端使用同一正常样本，覆盖所有优先级。仅在原版支持时验证导出、撤销和对象隔离。按全流程执行页留存双端操作记录。新样本还要逐项从本方真实界面操作并填写新样本实操，模拟页面不计。按第2卡正常预期的口径记录操作前、操作后、重开结果。不能操作留空，严禁代填实测。继续其他独立验证。"
         )
     if n == 7:
-        ans["交付检查"] = ("有07成品时，第7卡交付入口填项目相对路径，使用说明独立一行写 交付入口 加空格和同一路径。"
+        ans["交付检查"] = ("采用新布局时在第7卡选择源码或成品。有07成品时，第7卡交付入口填项目相对路径，使用说明独立一行写 交付入口 加空格和同一路径。"
                            "先独立审阅 smoke.py，仅在临时目录运行该入口，禁止引用原工作区。两次重开和撤除对照另核。")
     if n == 7 and v.kind(f) == "命令行":
         ans["交付检查"] += ("随附即跑示例按 README 和 06 各自位置逐条核对。用 guide_examples.compare 对照已审命令、目录、"
@@ -1162,7 +1198,7 @@ def advance(p, action, fix="", *, custody=None, status_files=None, record_failur
         ans["界面要求"] = "在真实交付入口重新打开并操作读回，填写交付重开。脚本或模拟环境结果不算界面实测。"
     if n == 8 and ans["有效阶段"] == 7:
         v.validate(f)
-        ans["启动"] = v.delivery(f)[0] or v.read(f, v.card(5))["入口文件"]
+        ans["启动"] = v.release_entry(f)
     if n == 8 and ans["有效阶段"] < 7:
         ans["操作"] = "核查汇总后用 next 重新生成"
     if n == 8 and not v.complete(ans):
@@ -1478,8 +1514,11 @@ def main(*, read_custody=None, read_release=None):
     if read_custody is not None or read_release is not None:
         s.require(Path.cwd() == ROOT, "受托查询的工作区不符")
     os.chdir(ROOT)
-    parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["doctor", "locate", "resume", "design", "update-check", "setup", "begin", "status", "next", "run"])
+    parser = argparse.ArgumentParser(epilog=(
+        "route 类型 (" + "|".join(model_route.TASKS) + ") 难度 (" +
+        "|".join(model_route.LEVELS) + ") --controller-model 实际模型 --controller-effort 实际档位 --dispatch-state 实际状态。"
+        "标准输入读 JSON（models 为本轮原生清单，usage 为 get_usage_limits 原生数据）。"))
+    parser.add_argument("action", choices=["dispatch", "route", "doctor", "locate", "resume", "design", "update-check", "setup", "begin", "status", "next", "run"])
     parser.add_argument("name", nargs="?")
     parser.add_argument("url", nargs="?")
     parser.add_argument("--client", choices=["grok"])
@@ -1494,6 +1533,10 @@ def main(*, read_custody=None, read_release=None):
     parser.add_argument("--feature", help="有效4时单独预检已实现的命令行功能，整批仍须 run")
     parser.add_argument("--fix", default="")
     parser.add_argument("--expect-handoff", help="仅 resume 可用，核对原生交接中的本单现场摘要")
+    parser.add_argument("--controller-effort", help="仅 route 使用。主控实测推理档位")
+    parser.add_argument("--controller-model", help="仅 route 使用。主控实际原生模型标识")
+    parser.add_argument("--dispatch-state", choices=(*model_route.READY, *model_route.REPORTS),
+                        help="仅 route 使用。主控核原件后的派工状态")
     a = parser.parse_args()
     import published
     release_read = published.pin(read_release)
@@ -1509,8 +1552,37 @@ def main(*, read_custody=None, read_release=None):
     s.require(a.action == "doctor" or not a.need, "仅 doctor 支持 --need")
     if read_custody is not None:
         s.require(a.action == "status" and a.grok_events is None, "受托入口仅允许本安装只读查询")
+    if a.action == "dispatch":
+        import readonly_host
+        s.require(a.dispatch_state == "ready" and not any((a.name, a.url, a.controller_model,
+                  a.controller_effort, a.fix, a.request, a.client)), "只读派发须明确 ready 并从标准输入读本单")
+        release()
+        raw = sys.stdin.read(65537)
+        s.require(len(raw) <= 65536, "委托过长")
+        report = readonly_host.dispatch(ROOT, json.loads(raw, object_pairs_hook=project.unique))
+        print(dump(report).decode())
+        if report["status"] != "returned":
+            sys.exit(2)
+        return
+    s.require(a.action == "route" or (a.controller_model is None and a.controller_effort is None and a.dispatch_state is None),
+              "仅 route 使用执行分派参数")
+    if a.action == "route":
+        s.require(not (a.fix or a.request or a.client), "route 只接受任务类型、难度和分派参数")
+        s.require(a.name in model_route.TASKS and a.url in model_route.LEVELS,
+                  "route 类型 (" + "|".join(model_route.TASKS) + ") 难度 (" +
+                  "|".join(model_route.LEVELS) + ") --controller-model 实际模型 --controller-effort 实际档位 --dispatch-state 实际状态；"
+                  "从标准输入读本轮模型清单及额度 JSON")
+        report = model_route.plan(a.name, a.url, a.controller_model,
+                                  a.dispatch_state or "unknown", lambda: sys.stdin.read(65536), a.controller_effort)
+        print(dump(report).decode())
+        if "原生参数" not in report:
+            sys.exit(2)
+        return
     if a.action == "doctor":
         report = preflight.inspect(ROOT, a.name or "build", a.need)
+        if report["任务"] == "build":
+            report["执行分派"] = model_route.hint(
+                preflight.command_prefix() + '-B -X utf8 "00 工作台/系统配置/rae.py" ')
         print(dump(report).decode())
         if report["需用户补齐"]:
             sys.exit(2)
@@ -1604,7 +1676,7 @@ def main(*, read_custody=None, read_release=None):
             s.require(a.url, "缺链接")
             state = intake.locate(a.url, p.name)
             s.require(state["状态"].startswith("未命中"), "请核对目标 " + str(state))
-            start(p, a.url, a.request)
+            start(p, a.url, a.request, layout=True)
         if resume:
             out, ok = handoff_snapshot(p, a.expect_handoff)
             s.require(resume_project(a.name, published_read=release_read) == p, "定位已变，请重新核对本单")

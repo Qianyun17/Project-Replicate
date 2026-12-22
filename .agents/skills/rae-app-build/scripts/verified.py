@@ -1,5 +1,6 @@
 """Deterministic evidence checks. No subprocesses, network, filesystem or model calls."""
 
+import project_layout
 import json
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -441,6 +442,8 @@ def template(n, files):
                     a["新样本"][k]["触发"] = item["样本"]["正常"]["触发"]
     if n == 7:
         a.update(交付入口="", 重开预期="", 重开依据="", 依据等级="待核")
+        if new_layout(files):
+            a.update(交付布局=1, 交付模式="", 案例文件=[])
         if kind(files) in VISUAL:
             a["交付重开"] = dict(工具="", 入口文件="", 操作="", 实得="", 读回依据="")
     return a
@@ -699,6 +702,8 @@ def contract(files, n):
 
 
 def interface_entry(files, n):
+    if n == 7 and new_layout(files, read(files, card(7))):
+        return release_entry(files)
     if n < 5 or kind(files) != "网页":
         return None
     item = read(files, card(5))
@@ -870,12 +875,72 @@ def environment(files, n):
     return {field: receipt[field] for field in fields}
 
 
-PACKAGE = "07 成品与交付/"
+PACKAGE = project_layout.RELEASE
+ARTIFACT = PACKAGE + "成品/"
+CASES_FOLDER = PACKAGE + "案例/"
+
+
+def new_layout(files, seven=None):
+    return (project_layout.LAYOUT_MARK in files.get(project_layout.OVERVIEW, "")
+            or seven is not None and ("交付布局" in seven or "交付模式" in seven))
+
+
+def classified_delivery(files, seven, manual):
+    mode = seven.get("交付模式")
+    s.require(type(seven.get("交付布局")) is int and seven["交付布局"] == 1
+              and mode in ("源码", "成品"), "第7卡须明确交付布局和源码或成品模式")
+    seen = {name: body for name, body in files.items()
+            if (project_layout.path_key(name).startswith(project_layout.path_key(PACKAGE))
+                or project_layout.path_key(name) == project_layout.path_key(PACKAGE.rstrip("/")))}
+    project_layout.portable_paths([*seen, *(name for name in (VERSION, project_layout.OVERVIEW)
+                                           if name not in seen)])
+    cases = seven.get("案例文件", [])
+    s.require(isinstance(cases, list) and all(
+        isinstance(path, str) and path.startswith(CASES_FOLDER) and path in seen for path in cases
+    ) and len(set(cases)) == len(cases), "第7卡案例文件须逐项指向已确认的案例原件")
+    notes = seven.get("交付说明文件", [])
+    s.require(isinstance(notes, list) and all(
+        isinstance(path, str) and project_layout.delivery_note_path(path)
+        and isinstance(seen.get(path), str) and project_layout.readable_note(seen[path]) for path in notes
+    ) and len(set(notes)) == len(notes), "交付说明文件须指向实际可读的07说明")
+    entry = seven.get("交付入口", "")
+    dependencies = seven.get("交付依赖", [])
+    s.require(isinstance(dependencies, list) and all(isinstance(path, str) for path in dependencies),
+              "交付依赖须为明确的文件路径")
+    s.require(entry not in cases and not set(cases).intersection(dependencies), "案例与启动入口或运行依赖冲突")
+    documents = {VERSION, project_layout.OVERVIEW, *notes}
+    s.require(entry not in documents and not documents.intersection(dependencies), "交付说明与启动入口或运行依赖冲突")
+    payload = {}
+    for path, body in seen.items():
+        if path in documents or path in cases:
+            continue
+        s.require(path.startswith(ARTIFACT), "07 交付文件未归类：" + path)
+        payload[path] = body
+    dependency_root = payload if mode == "成品" else {
+        path for path in files if path.startswith(s.CODE)
+    }
+    s.require(all(path in dependency_root for path in dependencies), "交付依赖缺失或超出实际运行载荷")
+    lines = [line.strip() for line in manual.splitlines() if line.lstrip().startswith("交付入口 ")]
+    if mode == "源码":
+        s.require(entry == "" and not payload and not any(PACKAGE in line for line in lines),
+                  "源码模式与 07 成品或入口说明冲突")
+        source = read(files, card(5))["入口文件"]
+        s.require(isinstance(source, str) and source.startswith(s.CODE) and source in files,
+                  "源码模式缺少第5卡真实入口")
+        project_layout.portable_paths([source])
+        s.require(not lines or lines == ["交付入口 " + source], "源码入口与使用说明冲突")
+        return "", {}
+    s.require(isinstance(entry, str) and entry in payload, "成品模式须指定实际 07 成品入口")
+    s.require(lines == ["交付入口 " + entry], "成品入口与使用说明冲突")
+    return entry, payload
 
 
 def delivery(files):
-    entry = read(files, card(7)).get("交付入口", "")
+    seven = read(files, card(7))
+    entry = seven.get("交付入口", "")
     manual = files[MANUAL]
+    if new_layout(files, seven):
+        return classified_delivery(files, seven, manual)
     payload = {}
     seen = {}
     for path, body in files.items():
@@ -891,13 +956,19 @@ def delivery(files):
             key = unicodedata.normalize("NFC", sub).casefold()
             value = (sub, idx == len(parts)-1)
             s.require(seen.setdefault(key, value) == value and key != VERSION.casefold(), "交付路径冲突")
-        payload[path] = body
+        if entry != "" or path != project_layout.OVERVIEW or not project_layout.generated_overview(body):
+            payload[path] = body
     if not payload and entry == "" and PACKAGE[:-1] not in manual:
         return "", {}
     s.require(isinstance(entry, str) and entry in payload, "第7卡须指定现有07交付入口")
     lines = [line for line in manual.splitlines() if line.startswith("交付入口 ")]
     s.require(lines == ["交付入口 " + entry], "使用说明须独立一行写 交付入口 加空格和同一路径")
     return entry, payload
+
+
+def release_entry(files):
+    entry, _ = delivery(files)
+    return entry or read(files, card(5))["入口文件"]
 
 
 def material(files, n, prior, *, _legacy=False):
@@ -931,6 +1002,9 @@ def material(files, n, prior, *, _legacy=False):
             if not _legacy:
                 entry, payload = delivery(files)
                 pins["交付绑定1"] = [entry or "04", {k: sha(s.raw(v)) for k,v in payload.items()}]
+                if new_layout(files, a):
+                    pins["交付材料"] = {path: sha(s.raw(files[path])) for path in files
+                                      if path.startswith(PACKAGE) and path not in payload and path != VERSION}
     return s.digest([6, n, prior, pins])
 
 
@@ -1084,7 +1158,10 @@ def evidence(files, n):
             trace = seven["交付重开"]
             strings(trace, ["工具", "操作", "读回依据"])
             five = read(files, card(5))
-            entry = five["页面文件"] if kind(files) == "网页" and "页面文件" in five else five["入口文件"]
+            if new_layout(files, seven):
+                entry = release_entry(files)
+            else:
+                entry = five["页面文件"] if kind(files) == "网页" and "页面文件" in five else five["入口文件"]
             s.require(trace["入口文件"] == entry
                       and trace["实得"] == seven["重开预期"], "交付入口重开未核实")
         except (ValueError, TypeError, KeyError):

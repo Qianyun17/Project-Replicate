@@ -1,6 +1,7 @@
 """Targeted checks with synthetic project trees and no product execution."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -159,8 +160,10 @@ class PostAssets(unittest.TestCase):
         link = self.directory / 'escape.txt'
         try:
             link.symlink_to(self.root / outside['path'])
-        except (OSError, NotImplementedError):
-            self.skipTest('当前运行环境不能创建符号链接')
+        except OSError as error:
+            if os.name == 'nt' and getattr(error, 'winerror', None) == 1314:
+                self.skipTest('Windows symlink creation denied (winerror 1314)')
+            raise
         self.review['features']['F001']['source'] = {**outside, 'path': 'escape.txt'}
         write(self.root, self.review_path, self.review)
         self.assertEqual(self.inspect()['features']['F001']['decision'], 'unverified')

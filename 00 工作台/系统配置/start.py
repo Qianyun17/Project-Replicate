@@ -135,13 +135,14 @@ def main():
                 stage.safe(events)
                 data['指标'] = report(read(p/DATA),json.loads(events.read_text(encoding='utf8')) if events.exists() else [])
             if args.run:
-                stage.require(len(stage.progress(stage.snapshot(p)))==7, '仅可启动已交付版本')
+                stage.require(len(stage.progress(files)) == 7, '仅可启动已交付版本')
                 import verified
-                entry=stage.CODE+'app.py'
+                entry = stage.CODE + 'app.py'
                 if verified.is_current(files):
-                    entry=verified.read(files,verified.card(5))['入口文件']
-                    stage.require(entry.endswith('.py'),'请按 06 部署与运行/使用说明.md 使用对应运行环境')
-                subprocess.run([sys.executable,'-B',p/entry],check=True)
+                    entry = verified.release_entry(files)
+                    stage.require(entry.endswith('.py'), '请按 06 部署与运行/使用说明.md 使用对应运行环境')
+                stage.require(stage.snapshot(p) == files, '启动前项目内容发生变化，请重新核对')
+                subprocess.run([sys.executable, '-B', p / entry], check=True)
                 return
     print(json.dumps(data,ensure_ascii=False,indent=2))
 

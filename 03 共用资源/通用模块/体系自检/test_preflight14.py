@@ -17,6 +17,31 @@ class Preflight(unittest.TestCase):
         self.assertNotIn(str(root), json.dumps(r, ensure_ascii=False))
         self.assertIn("Git可启动", r["按需"])
 
+    def test_windows_launcher_uses_available_python_311(self):
+        found = {"cmd": "cmd.exe", "py": "py.exe", "python": "python.exe"}
+        probe = "import sys; sys.exit(sys.version_info < (3, 11))"
+        with patch.object(preflight.platform, "system", return_value="Windows"), \
+             patch.object(preflight.shutil, "which", side_effect=found.get), \
+             patch.object(preflight.subprocess, "run") as run:
+            def simulated_exit(argv, **options):
+                return preflight.subprocess.CompletedProcess(argv, int(argv[0] == "py.exe"))
+
+            run.side_effect = simulated_exit
+            report = preflight.inspect(Path.cwd(), "teardown", ["windows-launcher"])
+            self.assertFalse(report["需用户补齐"])
+            self.assertEqual([call.args[0] for call in run.call_args_list], [
+                ["py.exe", "-3", "-ISB", "-c", probe],
+                ["python.exe", "-ISB", "-c", probe],
+            ])
+            run.reset_mock()
+            found.pop("py")
+            report = preflight.inspect(Path.cwd(), "teardown", ["windows-launcher"])
+            self.assertFalse(report["需用户补齐"])
+            self.assertEqual([call.args[0][0] for call in run.call_args_list], ["python.exe"])
+            found.pop("python")
+            report = preflight.inspect(Path.cwd(), "teardown", ["windows-launcher"])
+            self.assertIn("Windows cmd 与 Python 3.11+ 启动能力", report["需用户补齐"])
+
     def test_readonly_and_dependencies_missing(self):
         with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[3]) as name:
             with patch.object(preflight.tempfile, "NamedTemporaryFile", side_effect=AssertionError), \

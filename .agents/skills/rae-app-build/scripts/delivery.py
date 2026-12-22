@@ -28,7 +28,7 @@ def check_name(name):
             for part in parts),'不安全或不兼容的包路径 '+name)
 
 
-def launchers(kind,entry):
+def launchers(kind,entry,*,legacy_windows_python=False):
     require(kind in TYPES and entry.endswith(TYPES[kind]) and entry.startswith(CODE),'启动类型或入口错误')
     check_name(entry)
     py = 'python3' if kind=='python' else 'node'
@@ -37,9 +37,19 @@ def launchers(kind,entry):
         py,win='open','start ""'
     arguments = '' if kind == 'html' else ' "$@"'
     win_arguments = '' if kind == 'html' else ' %*'
+    target = '"' + entry.replace('/', '\\') + '"'
+    if kind == 'python' and not legacy_windows_python:
+        probe = '-ISB -c "import sys; sys.exit(sys.version_info < (3, 11))" >nul 2>&1'
+        lines = ['@echo off', 'setlocal DisableDelayedExpansion', 'chcp 65001 >nul || exit /b 1',
+                 'cd /d "%~dp0" || exit /b 1', f'py -3 {probe}', 'if errorlevel 1 goto try_python',
+                 f'py -3 -X utf8 {target} %*', 'exit /b %errorlevel%', ':try_python',
+                 f'python {probe}', 'if errorlevel 1 (echo Python 3.11+ is required. 1>&2 & exit /b 1)',
+                 f'python -X utf8 {target} %*', 'exit /b %errorlevel%']
+    else:
+        lines = ['@echo off', 'chcp 65001 >nul', 'cd /d "%~dp0"',
+                 f'{win} {target}{win_arguments}', 'exit /b %errorlevel%']
     return {'启动.command': f'#!/bin/sh\ncd "$(dirname "$0")" || exit 1\n{py} "{entry}"{arguments}\n'.encode(),
-            'Start.cmd': ('@echo off\r\nchcp 65001 >nul\r\ncd /d "%~dp0"\r\n'+win+' "'+
-                          entry.replace('/','\\')+'"'+win_arguments+'\r\nexit /b %errorlevel%\r\n').encode()}
+            'Start.cmd': ('\r\n'.join(lines) + '\r\n').encode()}
 
 
 PREVIEW = '本机技术预览，按清单中的源码入口核对。原项目说明中的交付入口可能不在包内。须另验实际输出与重开。'
@@ -146,8 +156,11 @@ def install(path,expected,write=False,*,local_python=False):
         data={n:z.read(n) for n in meta['文件']}
         require({k:sha256(v).hexdigest() for k,v in data.items()}==meta['文件'],'内容不符')
         require(meta['入口'] in data,'入口缺失')
-        for k,v in launchers(meta['类型'],meta['入口']).items():
-            require(data.get(k)==v,'启动器被替换')
+        launch = launchers(meta['类型'], meta['入口'])
+        if meta['类型'] == 'python' and data.get('Start.cmd') != launch['Start.cmd']:
+            launch = launchers(meta['类型'], meta['入口'], legacy_windows_python=True)
+        for name, expected_launcher in launch.items():
+            require(data.get(name) == expected_launcher, '启动器被替换')
     require(not paused(meta['项目'],paused_projects(Path(BOARD_HOLDS).read_bytes())),'项目暂停')
     local=folder(meta['项目'])
     for existing in Path(BASE).glob('P*'):

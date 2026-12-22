@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import stat
 from project import BASE, DATA, DOCS, folder, parse, safe, unique
 
 STATE = '00 项目管理/阶段.json'
@@ -249,7 +250,10 @@ def snapshot(p,ref=None):
     files={}
     safe(p)
     for f in p.rglob('*'):
-        require(not f.is_symlink(), "不跟随项目内符号链接")
+        info = f.lstat()
+        require(not stat.S_ISLNK(info.st_mode)
+                and not getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT,
+                "不跟随项目内符号链接或重定向路径")
         require(f.is_dir() or f.is_file(), "项目含非普通文件")
         if f.is_file() and f.name!='.DS_Store' and '__pycache__' not in f.parts:
             safe(f)
