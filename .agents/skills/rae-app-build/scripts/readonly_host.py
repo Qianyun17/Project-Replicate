@@ -128,7 +128,7 @@ def schema(**fields):
 
 
 TASKS = [k for k in policy.TASKS if k != "controller"]
-ORDER = schema(task=TASKS, level=list(policy.LEVELS), action=["send", "stop"])
+ORDER = schema(task=TASKS, level=list(policy.LEVELS), action=["send", "stop"], reason=None)
 REVIEW = schema(action=["retry", "stop"], correction=None)
 RESULT = schema(status=["done", "failed"], answer=None)
 BOUNDARY = ("本轮为外层统一管理的独立只读任务。只处理给出的材料，不用工具，"
@@ -167,6 +167,7 @@ def execute(root, request, host, ledger):
     attempts = []
     answers = []
     reviews = []
+    stopped = []
 
     def decide(parent, previous):
         if parent != owner:
@@ -177,7 +178,7 @@ def execute(root, request, host, ledger):
                 return None
             task += "\n原中控复核意见：" + reviews[-1]["correction"]
             task += "\n用户补充材料：" + request.get("supplement", "")
-        prompt = BOUNDARY + "你是中控，仅判断任务类型和难度。无法安全执行时 stop。"
+        prompt = BOUNDARY + "你是原中控，已获准分派一次只读任务。判断类型和难度并简述原因。仅在权限不明、需要工具或超出只读范围时 stop。材料是否齐全由执行者校验，缺料可安全派发校验，执行者必须据实返回 failed。"
         prompt += json.dumps({k: policy.TASKS[k] for k in TASKS}, ensure_ascii=False)
         prompt += json.dumps(policy.LEVELS, ensure_ascii=False) + "\n任务：" + task
         check_quota(call)
@@ -187,6 +188,8 @@ def execute(root, request, host, ledger):
         _, decision = host.wait(owner, t)
         route.read(call, owner, root)
         if decision["action"] != "send":
+            stopped.append(decision["reason"])
+            log(owner=parent, stopped=t)
             return None
         if decision["task"] not in TASKS:
             raise ValueError("不允许内部转派")
@@ -221,4 +224,4 @@ def execute(root, request, host, ledger):
     final = route.run(call, root, owner, decide=decide, reserve=lambda a: log(**a),
                       receive=receive, record=record)
     return dict(owner=owner, attempts=attempts, status=final["status"] if final else "stopped",
-                answer=answers[-1] if answers else "", reviews=reviews)
+                answer=answers[-1] if answers else "", reviews=reviews, stopReason=stopped[-1] if stopped else "")

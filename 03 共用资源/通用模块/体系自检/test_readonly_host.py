@@ -66,6 +66,13 @@ class HostTest(TestCase):
         self.assertEqual(api.turns[-1]["threadId"], "0")
         self.assertEqual(api.turns[-1]["outputSchema"], host.REVIEW)
 
+    def test_permission_stop_is_explained_without_dispatch(self):
+        api = Native()
+        api.wait = lambda *_: ({}, dict(action="stop", reason="权限不足"))
+        out = host.execute(ROOT, dict(task="needs external operation"), api, StringIO())
+        self.assertEqual((out["status"], out["stopReason"]), ("stopped", "权限不足"))
+        self.assertEqual(out["attempts"], [])
+
     def test_no_duplicate_or_cross_directory_submission(self):
         with TemporaryDirectory() as temp, mock.patch.object(host, "connect") as connect:
             root = Path(temp).resolve()
