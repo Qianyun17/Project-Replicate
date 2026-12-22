@@ -4,6 +4,7 @@
 
 [Notion 逆向程序](https://app.notion.com/p/42569e23df9f80c8bde1f996e92d9660) 是正式来源。以下为一次性方法快照，按原页保留跨阶段内容。历史 Skills 页描述三项研究技能。本仓库另有第四项开发技能，以 [.agents/skills](../.agents/skills/) 中的文件运行。历史本机测试和安装记录不能证明当前设备可用。具体项目经验仅保留 [Notion 链接](https://app.notion.com/p/43469e23df9f815bb4dbd82dc913c48c)。
 
+- [项目功能资产索引](项目资产索引/README.md)
 - [AI辅助复刻](Notion/AI辅助复刻.md)
 - [Skills索引](Notion/Skills索引.md)
 - [中控与任务分配](Notion/中控与任务分配.md)
