@@ -109,8 +109,7 @@ def record(root, name, mark, expected, *, title, detail, issue=None, revision=No
 
 
 def _paths(root, rae):
-    for path in (root / '.local', root / '.local/issue-workflow', root / '05 问题与改进',
-                 root / '05 问题与改进/.local'):
+    for path in (root / '.local', root / issues.LOCAL_FOLDER, root / issues.LOCAL_INDEX):
         project.safe(path)
         stage.require(path.resolve() == path, '本机记录路径重定向')
     project.safe(rae.INSTALL)
@@ -194,10 +193,10 @@ def after_run(root, name, n, runs, record):
             row = _append(root, db, name, folder, files, item, title, detail, issue, revision)
             action = '续记' if issue else '登记'
     key = row['id']
-    index = root / '05 问题与改进/.local/issue-index.json'
+    index = root / issues.LOCAL_INDEX
     project.safe(index)
     entries = json.loads(index.read_bytes(), object_pairs_hook=project.unique)['projects'][name]
     entry, = [e for e in entries if e['id'] == key]
     stage.require(_history(root, name, key)[-1] == row and entry['revision'] == row['revision']
-                  and entry['state'] == row['state'], '原账或05索引变化，先查历史')
-    return f"本机05已核{action} {key} 修订{row['revision']}，状态{row['state']}；不代替复验。"
+                  and entry['state'] == row['state'], '原账或本机索引变化，先查历史')
+    return f"本机问题账已核{action} {key} 修订{row['revision']}，状态{row['state']}；不代替复验。"

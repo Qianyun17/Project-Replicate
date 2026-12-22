@@ -67,7 +67,7 @@ class DeliveryScopeTest(unittest.TestCase):
 
     def test_local_merge_and_branch_cleanup(self):
         self.write("04 复刻项目总站/Example/app.py", "print(1)\n")
-        self.write("05 问题与改进/复刻问题/Example/README.md", "open\n")
+        self.write("04 复刻项目总站/Example/问题与修复/README.md", "open\n")
         self.commit()
         result = scope.inspect(self.work, "Example")
         self.assertEqual(len(result["changed"]), 2)
@@ -77,13 +77,26 @@ class DeliveryScopeTest(unittest.TestCase):
         self.assertIn(b"Example/app.py", self.git_run("git", "ls-tree", "-r", "--name-only", "HEAD"))
         self.assertNotIn(b"delivery", self.git_run("git", "branch", "--list", "delivery"))
 
+    def test_legacy_05_history_must_stay_outside_new_delivery(self):
+        legacy = "05 问题与改进/复刻问题/Example.md"
+        self.write(legacy, "legacy product issue")
+        self.commit()
+        base = self.git_run("git", "rev-parse", "HEAD").decode().strip()
+        self.write("04 复刻项目总站/Example/app.py", "print(1)\n")
+        self.commit()
+        scope.inspect(self.work, "Example", base=base)
+        (self.work / legacy).unlink()
+        self.commit()
+        with self.assertRaisesRegex(ValueError, "交付范围外"):
+            scope.inspect(self.work, "Example", base=base)
+
     def test_index_matches_all_committed_public_revisions(self):
         module = importlib.util.spec_from_file_location("local_issues", SOURCE.parents[4] / "00 工作台/系统配置/issue_workflow.py")
         issues = importlib.util.module_from_spec(module)
         module.loader.exec_module(issues)
         self.write("04 复刻项目总站/Example/app.py", "print(1)\n")
         self.write(".git/info/exclude", ".local/\n")
-        row = issues.record(self.work, "Example", "private", "not published", [])
+        row = issues.record(self.work, "Example", "private", "not published", [], "复刻问题")
         info = issues.share(self.work, row["id"], "复刻问题", "public", "Example")
         snapshot = self.work / info["path"]
         index = snapshot.parent.parent / "index.json"
@@ -145,7 +158,7 @@ class DeliveryScopeTest(unittest.TestCase):
 
 
     def published_base(self):
-        directory = "05 问题与改进/复刻问题/Example/"
+        directory = "04 复刻项目总站/Example/问题与修复/"
         key = "I-0123456789ab"
         self.write(directory.replace("Example/", "Example2/") + key + "/1.md", "other")
         self.write(directory + key + "/1.md", "first")
@@ -207,7 +220,7 @@ class DeliveryScopeTest(unittest.TestCase):
         import json
         import sys
         key = "I-0123456789ab"
-        directory = "05 问题与改进/复刻问题/Example/"
+        directory = "04 复刻项目总站/Example/问题与修复/"
         self.write("04 复刻项目总站/Example/test", "ok")
         self.commit()
 
@@ -291,7 +304,7 @@ class DeliveryScopeTest(unittest.TestCase):
         for name, reason in [
             ("04 复刻项目总站/Example/00 项目管理/本机独验/run.json", "私件"),
             ("04 复刻项目总站/Other/app.py", "范围外"),
-            ("05 问题与改进/复刻问题/Example/draft.txt", "非规范"),
+            ("04 复刻项目总站/Example/问题与修复/draft.txt", "非规范"),
         ]:
             with self.subTest(name=name):
                 base = self.git_run("git", "rev-parse", "HEAD").decode().strip()

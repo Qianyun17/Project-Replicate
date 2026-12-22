@@ -98,7 +98,7 @@ class IssueWorkflowTests(unittest.TestCase):
         self.assertEqual(target.read_text(), 'keep')
 
     def test_share_omits_private_notes_and_keeps_snapshots(self):
-        row = w.record(self.root, 'PRIVATE PROJECT', 'PRIVATE TITLE', 'SECRET NOTE', ['proof.txt'])
+        row = w.record(self.root, 'PRIVATE PROJECT', 'PRIVATE TITLE', 'SECRET NOTE', ['proof.txt'], '体系问题')
         result = w.share(self.root, row['id'], '体系问题', 'Public summary')
         body = (self.root / result['path']).read_text()
         self.assertNotIn('PRIVATE', body)
@@ -114,11 +114,11 @@ class IssueWorkflowTests(unittest.TestCase):
         self.assertNotEqual(second['path'], result['path'])
 
     def test_replica_summary_uses_explicit_public_project(self):
-        row = w.record(self.root, 'PRIVATE PROJECT', 'PRIVATE TITLE', 'SECRET NOTE', ['proof.txt'])
+        row = w.record(self.root, 'PRIVATE PROJECT', 'PRIVATE TITLE', 'SECRET NOTE', ['proof.txt'], '复刻问题')
         with self.assertRaises(ValueError):
             w.share(self.root, row['id'], '复刻问题', 'Public summary')
         result = w.share(self.root, row['id'], '复刻问题', 'Public summary', '公开项目 A')
-        self.assertEqual(result['path'], '05 问题与改进/复刻问题/公开项目 A/' + row['id'] + '/1.md')
+        self.assertEqual(result['path'], '04 复刻项目总站/公开项目 A/问题与修复/' + row['id'] + '/1.md')
         original = (self.root / result['path']).read_bytes()
         self.assertNotIn(b'PRIVATE', original)
         self.assertNotIn(b'SECRET', original)
@@ -128,11 +128,11 @@ class IssueWorkflowTests(unittest.TestCase):
         self.assertEqual((self.root / result['path']).read_bytes(), original)
 
     def test_replica_project_path_cannot_escape_or_redirect(self):
-        row = self.add()
+        row = w.record(self.root, 'Private', 'Title', 'Detail', [], '复刻问题')
         for name in ('../outside', 'a/b', 'a\\b', '.', '..', ' leading', 'trailing ', 'line\nbreak'):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 w.share(self.root, row['id'], '复刻问题', 'Public', name)
-        category = self.root / '05 问题与改进/复刻问题'
+        category = self.root / '04 复刻项目总站'
         category.mkdir(parents=True)
         try:
             (category / 'linked').symlink_to(self.root, target_is_directory=True)
@@ -146,7 +146,7 @@ class IssueWorkflowTests(unittest.TestCase):
         import json
         from unittest.mock import patch
         key = self.add()['id']
-        index = self.root / '05 问题与改进/.local/issue-index.json'
+        index = self.root / '.local/issue-workflow/issue-index.json'
         def stored():
             with w.read_db(self.root) as db:
                 return db.execute('SELECT data FROM events ORDER BY seq').fetchall(), index.read_bytes()

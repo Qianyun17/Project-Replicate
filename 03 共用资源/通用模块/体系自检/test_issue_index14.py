@@ -15,10 +15,10 @@ class IssueIndexTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / 'proof').write_text('secret proof')
-            a = w.record(root, 'private A', 'secret title', 'secret detail', ['proof'])
-            b = w.record(root, 'private B', 'other', 'private', [])
+            a = w.record(root, 'private A', 'secret title', 'secret detail', ['proof'], '复刻问题')
+            b = w.record(root, 'private B', 'other', 'private', [], '复刻问题')
             w.transition(root, a['id'], 1, 'fixed', 'secret fix', ['proof'])
-            index = root / '05 问题与改进/.local/issue-index.json'
+            index = root / '.local/issue-workflow/issue-index.json'
             raw = index.read_text(encoding="utf8")
             self.assertIn('private A', raw)
             self.assertIn('"fixed"', raw)
@@ -30,13 +30,13 @@ class IssueIndexTests(unittest.TestCase):
             w.share(root, b['id'], '复刻问题', 'Public second', 'Published')
             published = w.public_list(root, 'Published')
             self.assertEqual(len(published['issues']), 2)
-            self.assertNotIn('private A', (root / '05 问题与改进/复刻问题/Published/index.json').read_text(encoding="utf8"))
+            self.assertNotIn('private A', (root / '04 复刻项目总站/Published/问题与修复/index.json').read_text(encoding="utf8"))
             w.transition(root, a['id'], 2, 'verified', 'secret verification', ['proof'])
             self.assertEqual(next(x for x in w.public_list(root, 'Published')['issues'] if x['id'] == a['id'])['revision'], 2)
             w.share(root, a['id'], '复刻问题', 'Public verified', 'Published')
             self.assertEqual(next(x for x in w.public_list(root, 'Published')['issues'] if x['id'] == a['id'])['revision'], 3)
-            self.assertIn('revision 1', (root / '05 问题与改进/复刻问题/Published' / a['id'] / '3.md').read_text(encoding="utf8"))
-            (root / '05 问题与改进/复刻问题/Published' / a['id'] / '3.md').write_text('tampered')
+            self.assertIn('revision 1', (root / '04 复刻项目总站/Published/问题与修复' / a['id'] / '3.md').read_text(encoding="utf8"))
+            (root / '04 复刻项目总站/Published/问题与修复' / a['id'] / '3.md').write_text('tampered')
             with self.assertRaises(ValueError):
                 w.public_list(root, 'Published')
 
@@ -44,12 +44,15 @@ class IssueIndexTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             row = w.record(root, 'A', 'title', 'detail', [], '体系问题', True)
-            index = root / '05 问题与改进/.local/issue-index.json'
+            index = root / '.local/issue-workflow/issue-index.json'
             index.unlink()
             self.assertTrue(w.local_index(root)['projects']['A'][0]['candidate_confirmation'])
             self.assertEqual(w.local_index(root)['projects']['A'][0]['category'], '体系问题')
+            with self.assertRaisesRegex(ValueError, '类别'):
+                w.share(root, row['id'], '复刻问题', 'public', 'P')
+            row = w.record(root, 'A', 'product', 'detail', [], '复刻问题')
             w.share(root, row['id'], '复刻问题', 'public', 'P')
-            (root / '05 问题与改进/复刻问题/P/index.json').unlink()
+            (root / '04 复刻项目总站/P/问题与修复/index.json').unlink()
             self.assertEqual(w.public_list(root, 'P')['state'], 'unknown_missing_index')
 
     def test_concurrent_add_keeps_every_index_entry(self):
@@ -57,7 +60,7 @@ class IssueIndexTests(unittest.TestCase):
             root = Path(tmp)
             with ThreadPoolExecutor(max_workers=6) as pool:
                 rows = list(pool.map(lambda _: w.record(root, 'A', 'title', 'detail', []), range(12)))
-            index = json.loads((root / '05 问题与改进/.local/issue-index.json').read_text(encoding="utf8"))
+            index = json.loads((root / '.local/issue-workflow/issue-index.json').read_text(encoding="utf8"))
             self.assertEqual({r['id'] for r in rows}, {r['id'] for r in index['projects']['A']})
 
     def test_read_only_missing_db_and_first_registration_order(self):
@@ -80,9 +83,9 @@ class IssueIndexTests(unittest.TestCase):
     def test_public_index_wrong_issue_path_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            row = w.record(root, 'A', 't', 'd', [])
+            row = w.record(root, 'A', 't', 'd', [], '复刻问题')
             w.share(root, row['id'], '复刻问题', 'public', 'P')
-            path = root / '05 问题与改进/复刻问题/P/index.json'
+            path = root / '04 复刻项目总站/P/问题与修复/index.json'
             data = json.loads(path.read_text(encoding="utf8"))
             data['issues'][0]['id'] = 'I-000000000000'
             path.write_text(json.dumps(data))
@@ -95,9 +98,9 @@ class IssueIndexTests(unittest.TestCase):
             for name in ('../bad', 'a/b', 'a\\b', '.'):
                 with self.assertRaises(ValueError):
                     w.public_list(root, name)
-            (root / '05 问题与改进').mkdir()
+            (root / '.local/issue-workflow').mkdir(parents=True)
             try:
-                (root / '05 问题与改进/.local').symlink_to(root)
+                (root / '.local/issue-workflow/issue-index.json').symlink_to(root)
             except OSError:
                 self.skipTest('native symlinks unavailable')
             with self.assertRaises(ValueError):

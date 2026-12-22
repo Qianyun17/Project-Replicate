@@ -61,7 +61,7 @@ class IssueActions(unittest.TestCase):
         self.assertEqual([r['标记命中'] for r in self.rows()], [[row['id']]] * 2)
         for r in result['历史']:
             self.assertEqual(issues.evidence(self.root, r['evidence']), r['evidence'])
-        self.assertTrue((self.root / '05 问题与改进/.local/issue-index.json').is_file())
+        self.assertTrue((self.root / '.local/issue-workflow/issue-index.json').is_file())
 
     def test_old_path_and_closed(self):
         key = issues.record(self.root, 'Units', '旧', '旧记录', [self.path])['id']
