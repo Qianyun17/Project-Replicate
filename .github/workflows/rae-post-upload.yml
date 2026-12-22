@@ -2,11 +2,15 @@ name: RAE post-upload readback
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   readback:
-    if: ${{ !github.event.created && !github.event.deleted }}
+    if: >-
+      ${{ github.ref == 'refs/heads/main' &&
+          ((github.event_name == 'push' && !github.event.created && !github.event.deleted) ||
+           (github.event_name == 'workflow_dispatch' && github.repository == 'Qianyun17/Project-Replicate')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -20,7 +24,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git init -q
-          git fetch --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$BEFORE_SHA" "$AFTER_SHA"
+          case "$GITHUB_EVENT_NAME" in
+            push)
+              revisions=("$BEFORE_SHA" "$AFTER_SHA")
+              arguments=("${revisions[@]}")
+              ;;
+            workflow_dispatch)
+              revisions=("$AFTER_SHA")
+              arguments=(--published-projects "$AFTER_SHA")
+              ;;
+            *) exit 1 ;;
+          esac
+          git init -q --template=
+          git fetch --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "${revisions[@]}"
           git -c core.hooksPath=/dev/null -c advice.detachedHead=false checkout --no-recurse-submodules --detach "$AFTER_SHA"
-          python3 -E -s -B -X utf8 .agents/skills/rae-app-build/scripts/post_upload.py "$BEFORE_SHA" "$AFTER_SHA"
+          python3 -E -s -B -X utf8 .agents/skills/rae-app-build/scripts/post_upload.py "${arguments[@]}"
