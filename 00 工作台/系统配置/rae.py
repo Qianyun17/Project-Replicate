@@ -1045,6 +1045,8 @@ def action_report(p, files, out, custody):
     if stage in (2, 3, 4, 5, 6):
         report["执行分派"] = model_route.hint(
             preflight.command_prefix() + '-B -X utf8 "00 工作台/系统配置/rae.py" ')
+    if stage in (5, 6) and custody is None:
+        report["开发派发"] = "需普通开发或退修时，按本项目和当前阶段由受信宿主调用 dispatch-write；工具计划按事实另选。"
     if stage in v.SCRIPTS and "上次检查" in report:
         rows = [item for item in check.get("记录", []) if item["阶段"] == stage]
         if rows and rows[-1]["轮次"] == len(display_runs(files, stage) or []):
@@ -1602,7 +1604,8 @@ def download_observation(p, plan, receipt, feature):
     report = json.loads(run.stdout, object_pairs_hook=project.unique)
     s.require(report.get("status") == "observation_ready" and report.get("tool") == 53
               and report.get("plan") == plan and report.get("receipt_sha256") == receipt
-              and report.get("phase") == "acceptance" and report.get("feature") == feature,
+              and report.get("phase") == "acceptance" and report.get("feature") == feature
+              and report.get("stage_pin") == s.digest(files),
               "工具真实观察或其适用功能待核")
     values = report["values"]
     downloaded = values["download"]
@@ -1612,20 +1615,21 @@ def download_observation(p, plan, receipt, feature):
     s.require(len(raw) == downloaded["bytes"] and hashlib.sha256(raw).hexdigest() == downloaded["sha256"],
               "下载文本和工具原件的大小或摘要不符")
     return files, {
-        "功能": feature, "计划": plan, "原回执": receipt, "输入摘要": s.digest(sample["输入"]),
+        "功能": feature, "计划": plan, "原回执": receipt, "工具阶段": report["stage_pin"],
+        "输入摘要": s.digest(sample["输入"]),
         "下载摘要": downloaded["sha256"], "实得": actual, "预期": expected, "符合预期": actual == expected,
     }
 
 
-def main(argv=None, *, read_custody=None, read_release=None, read_intake=None):
-    if read_custody is not None or read_release is not None or read_intake is not None:
+def main(argv=None, *, read_custody=None, read_release=None, read_intake=None, read_development=None):
+    if any(x is not None for x in (read_custody, read_release, read_intake, read_development)):
         s.require(Path.cwd() == ROOT, "受托查询的工作区不符")
     os.chdir(ROOT)
     parser = argparse.ArgumentParser(epilog=(
         "route 类型 (" + "|".join(model_route.TASKS) + ") 难度 (" +
         "|".join(model_route.LEVELS) + ") --controller-model 实际模型 --controller-effort 实际档位 --dispatch-state 实际状态。"
         "标准输入读 JSON（models 为本轮原生清单，usage 为 get_usage_limits 原生数据）。"))
-    parser.add_argument("action", choices=["dispatch", "route", "doctor", "locate", "resume", "design", "update-check", "setup", "begin", "status", "next", "run"])
+    parser.add_argument("action", choices=["dispatch", "dispatch-write", "route", "doctor", "locate", "resume", "design", "update-check", "setup", "begin", "status", "next", "run"])
     parser.add_argument("name", nargs="?")
     parser.add_argument("url", nargs="?")
     parser.add_argument("--client", choices=["grok"])
@@ -1647,6 +1651,18 @@ def main(argv=None, *, read_custody=None, read_release=None, read_intake=None):
     parser.add_argument("--dispatch-state", choices=(*model_route.READY, *model_route.REPORTS),
                         help="仅 route 使用。主控核原件后的派工状态")
     a = parser.parse_args(argv)
+    if a.action == "dispatch-write" or read_development is not None:
+        s.require(a.action == "dispatch-write" and a.name and callable(read_development) and not any((
+            read_custody, read_release, read_intake, a.url, a.client, a.need, a.grok_events, a.feature, a.fix,
+            a.expect_handoff, a.controller_model, a.controller_effort, a.dispatch_state, a.download_observation,
+        )), "开发派发须由受信宿主提供本单原生委托与独立写根")
+        import development_order
+
+        result = development_order.run(sys.modules[__name__], a.name, a.request, trusted_read=read_development)
+        print(dump(result).decode())
+        if result["status"] != "returned":
+            sys.exit(2)
+        return
     if read_intake is not None:
         s.require(a.action == "begin" and a.name and not any((
             read_custody, read_release, a.client, a.need, a.grok_events, a.feature, a.fix,

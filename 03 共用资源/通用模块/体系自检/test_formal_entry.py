@@ -15,6 +15,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "00 工作台/系统配置"))
 import rae
+import development_order
 
 
 class FormalEntry(unittest.TestCase):
@@ -84,7 +85,7 @@ class FormalEntry(unittest.TestCase):
         for actual, match in (("A\n", True), ("A\nA\n", False), ("", False)):
             raw = actual.encode("utf-8")
             reply = dict(status="observation_ready", tool=53, plan="a" * 64, receipt_sha256="b" * 64,
-                         phase="acceptance", feature="F001", values=dict(
+                         phase="acceptance", feature="F001", stage_pin=rae.s.digest(rae.s.snapshot(self.project)), values=dict(
                              filled="A\nA", download=dict(text=actual, bytes=len(raw),
                                                           sha256=hashlib.sha256(raw).hexdigest())))
             call.return_value = subprocess.CompletedProcess([], 0, stdout=rae.dump(reply))
@@ -96,3 +97,48 @@ class FormalEntry(unittest.TestCase):
         call.return_value = subprocess.CompletedProcess([], 0, stdout=rae.dump(reply))
         with self.assertRaisesRegex(ValueError, "输入不同"):
             rae.download_observation(self.project, "a" * 64, "b" * 64, "F001")
+
+    def test_development_reserves_one_order_outside_worker_workspace(self):
+        self.begin(self.grant)
+        area = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        worker = area / "worker"
+        custody = area / "custody"
+        worker.mkdir()
+        custody.mkdir()
+        self.enterContext(patch.object(rae.v, "judge", return_value=([{}] * 4, "")))
+        terminal = {"turn": {"status": "completed"}}
+        host = type("Host", (), {"call": None, "wait": lambda *args: (terminal, {"status": "done"})})()
+        connection = self.enterContext(patch.object(development_order, "connect",
+                                                     return_value=contextlib.nullcontext(host)))
+        self.enterContext(patch.object(development_order.native_route, "start", return_value="controller"))
+
+        def native_run(call, cwd, owner, *, mode, authorize, decide, reserve, receive, record):
+            assignment = dict(cwd=str(cwd), owner=owner, child="executor", turn="child-turn",
+                              promptSha256="a" * 64, status="returned")
+            self.assertEqual(mode, "workspace-write")
+            self.assertTrue(authorize(assignment))
+            self.assertTrue(reserve(assignment))
+            self.assertTrue((custody / "fixture-order.pending").is_file())
+            self.assertEqual(list(worker.iterdir()), [])
+            (worker / "index.html").write_text("<p>fixture</p>", encoding="utf-8")
+            event, accepted = receive(assignment)
+            self.assertTrue(accepted)
+            self.assertTrue(record(owner, assignment, event))
+            return assignment
+
+        self.enterContext(patch.object(development_order.native_route, "run", side_effect=native_run))
+
+        def grant(c):
+            return dict(context=c, owner="main", turn="parent-turn", order="fixture-order",
+                        workspace=str(worker), custody=str(custody), artifacts=["index.html"],
+                        level="simple", expires=int(time.time()) + 60, sole_writer=True,
+                        withdrawn=False, in_flight=False)
+
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            rae.main(["dispatch-write", "Fixture", "--request", "fixture"], read_development=grant)
+        result = json.loads(output.getvalue())
+        self.assertEqual(list(result["artifacts"]), ["index.html"])
+        self.assertTrue((custody / "fixture-order.jsonl").is_file())
+        with self.assertRaises(FileExistsError):
+            rae.main(["dispatch-write", "Fixture", "--request", "fixture"], read_development=grant)
+        connection.assert_called_once()
