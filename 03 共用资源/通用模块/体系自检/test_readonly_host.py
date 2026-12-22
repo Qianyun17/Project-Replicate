@@ -109,3 +109,84 @@ class HostTest(TestCase):
         self.assertEqual(api.wait("a", "b")[1]["answer"], "ok")
         with self.assertRaises(ValueError):
             api.wait("a", "c")
+
+
+class TerminalTest(TestCase):
+    """Drive the real event parser, collect and review with a scripted native transport."""
+
+    def run_order(self, status, *, result=None, error=None, thread="1", turn="2",
+                  review="retry", disconnect=False):
+        api = Native()
+        self.api, self.ledger = api, StringIO()
+        wire = host.Session.__new__(host.Session)
+        wire.events, wire.queue = deque(), Queue()
+        if result is not None:
+            wire.events.append(dict(method="item/completed", params=dict(threadId=thread, turnId=turn,
+                item=dict(type="agentMessage", text=json.dumps(result)))))
+        if not disconnect:
+            wire.events.append(dict(method="turn/completed", params=dict(threadId=thread,
+                turn=dict(id=turn, status=status, error=error))))
+        wire.queue.put(None)
+        usual = api.wait
+
+        def wait(actor, current):
+            if actor == "1":
+                return wire.wait(actor, current)
+            if api.turns[-1].get("outputSchema") == host.REVIEW:
+                return {}, dict(action=review, correction="recheck")
+            return usual(actor, current)
+
+        api.wait = wait
+        return host.execute(ROOT, dict(task="input", supplement="supplement-value"), api, self.ledger)
+
+    def test_native_failed_reaches_original_owner_before_retry(self):
+        out = self.run_order("failed", error=dict(message="private-error", codexErrorInfo="serverOverloaded"),
+                             result=dict(status="done", answer="partial"))
+        self.assertEqual([a["status"] for a in out["attempts"]], ["failed", "returned"])
+        self.assertEqual([t["threadId"] for t in self.api.turns], ["0", "1", "0", "0", "2"])
+        review = self.api.turns[2]
+        self.assertEqual(review["outputSchema"], host.REVIEW)
+        self.assertIn("serverOverloaded", review["input"][0]["text"])
+        self.assertNotIn("partial", review["input"][0]["text"])
+        self.assertNotIn("private-error", str(self.api.turns) + self.ledger.getvalue())
+        self.assertIn('"failedTurn": "2"', self.ledger.getvalue())
+
+    def test_no_message_native_failure_and_stop(self):
+        out = self.run_order("failed", review="stop")
+        self.assertEqual(out["status"], "failed")
+        self.assertEqual(len(self.api.turns), 3)
+        self.assertEqual(self.api.turns[-1]["threadId"], "0")
+
+    def test_structured_failure_still_reviewed(self):
+        out = self.run_order("completed", result=dict(status="failed", answer="missing"))
+        self.assertEqual([a["status"] for a in out["attempts"]], ["failed", "returned"])
+        self.assertIn("missing", self.api.turns[2]["input"][0]["text"])
+
+    def test_unconfirmed_never_reaches_review_or_retry(self):
+        for state, options in [("failed", dict(thread="other")), ("failed", dict(turn="wrong")),
+                               ("interrupted", {}), ("completed", {}), ("failed", dict(disconnect=True))]:
+            with self.subTest(state=state, options=options), self.assertRaises(ValueError):
+                self.run_order(state, **options)
+            self.assertEqual(len(self.api.turns), 2)
+            self.assertNotIn('"failedTurn"', self.ledger.getvalue())
+
+    def test_denial_returns_to_owner_but_cannot_be_replayed(self):
+        out = self.run_order("failed", error=dict(message="denied", codexErrorInfo="inferenceHookDenied"))
+        self.assertEqual(out["status"], "failed")
+        self.assertEqual([t["threadId"] for t in self.api.turns], ["0", "1", "0"])
+        self.assertEqual(out["reviews"][0]["action"], "retry")
+        self.assertIn("不允许重发", out["stopReason"])
+        self.assertIn('"retryAllowed": false', self.ledger.getvalue())
+
+    def test_failed_owner_cannot_dispatch(self):
+        api = Native()
+        api.wait = lambda *_: (dict(turn=dict(status="failed")), None)
+        with self.assertRaisesRegex(ValueError, "原中控回合失败"):
+            host.execute(ROOT, dict(task="input"), api, StringIO())
+        self.assertEqual(len(api.turns), 1)
+
+    def test_unrecognized_error_is_redacted_and_stops(self):
+        out = self.run_order("failed", error=dict(codexErrorInfo="privateData"))
+        self.assertEqual(out["attempts"][0]["nativeFailure"], "unknown")
+        self.assertNotIn("privateData", str(self.api.turns) + self.ledger.getvalue())
+        self.assertEqual(len(self.api.turns), 3)
