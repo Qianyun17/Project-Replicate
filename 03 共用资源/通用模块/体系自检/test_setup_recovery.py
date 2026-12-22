@@ -1,7 +1,12 @@
+import io
 import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import rae
@@ -50,6 +55,35 @@ class SetupRecovery(unittest.TestCase):
             self.assertEqual(failed["上次浏览器记录"], old)
             history, = (receipt.parent / "rae-history").glob("*.json")
             self.assertEqual(json.loads(history.read_bytes()), failed)
+
+
+class SetupSelftests(unittest.TestCase):
+    def test_child_python_inherits_utf8_only_during_installation_tests(self):
+        def child():
+            output = subprocess.check_output(
+                [sys.executable, "-B", "-c", "import sys; print(sys.flags.utf8_mode); print(chr(0x2011))"]
+            )
+            self.assertEqual(output.decode("utf-8").splitlines(), ["1", "‑"])
+
+        suite = unittest.TestSuite([unittest.FunctionTestCase(child)])
+        with (patch.dict(os.environ, PYTHONUTF8="0", PYTHONIOENCODING="ascii"),
+              patch.object(sys, "stderr", io.StringIO()),
+              patch.object(unittest.defaultTestLoader, "discover", return_value=suite)):
+            result = rae.run_setup_tests()
+            self.assertTrue(result.wasSuccessful(), sys.stderr.getvalue())
+            self.assertEqual(os.environ["PYTHONUTF8"], "0")
+            self.assertEqual(os.environ["PYTHONIOENCODING"], "ascii")
+
+    def test_expected_symlink_skips_do_not_skip_native_windows_launcher(self):
+        asset = "test_post_assets.PostAssets.test_link_to_other_project_does_not_supply_source"
+        tool = "test_tool_flow.ToolFlow.test_rejects_scope_and_does_not_read_symlink_or_invoke_unauthorized_host"
+        launcher = "test_launch14.LauncherTest.test_windows_cmd_native_args_stdin_streams_and_restart"
+        with patch.object(rae, "os", SimpleNamespace(name="nt")):
+            self.assertTrue(rae.optional_skip(asset, "当前运行环境不能创建符号链接"))
+            self.assertTrue(rae.optional_skip(tool, "symlink creation unavailable"))
+            self.assertFalse(rae.optional_skip(asset, "symlink creation unavailable"))
+            self.assertFalse(rae.optional_skip(launcher, "symlink creation unavailable"))
+            self.assertFalse(rae.optional_skip(launcher, "原生 Windows cmd 在当前系统不可用"))
 
 
 class InstallationGeneration(unittest.TestCase):
