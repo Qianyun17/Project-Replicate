@@ -59,7 +59,7 @@ def inspect_published(before, after):
             snapshot = f"blob/{after}/{directory}"
             report["notion"] = {
                 "status": "待核",
-                "action": "主控按《正式交付》核对授权，更新原项目页和汇总并逐页读回",
+                "action": "主控按《正式交付》核对授权和发布代码，只在「已复刻项目」下维护独立成品子页，禁止改写原拆解页。读回子页和父级导航",
                 "project": f"tree/main/{directory}",
                 "acceptance": f"{snapshot}/{quote(upload.NOTE)}",
                 "comparison": f"{snapshot}/{quote(comparison.NAME)}" if comparison.NAME in tree else None,
