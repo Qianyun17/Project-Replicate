@@ -10,12 +10,12 @@
     "接口": "原版清单 → spec → 功能清单与方案骨架",
     "许可": "本仓库自有实现，仅按授权使用",
     "依赖": "当前仓库流程使用 Python 3.11+ 与仓库脚本",
-    "复验": "python3 -B -m unittest discover -s tests -p test_workflow.py",
+    "复验": "python3 -B \"00 工作台/系统配置/selftest.py\" -p test_workflow.py",
     "升级回退": "按提交版本恢复对应资源、测试及索引，再跑复验命令",
     "源码": "03 共用资源/项目模板/复刻规格.json",
-    "测试": "tests/test_workflow.py",
+    "测试": "03 共用资源/通用模块/体系自检/test_workflow.py",
     "源码摘要": "a10b668950d976129ce8c58cc82124b1fc23f19813e3fd5fe2a0d47d7e264285",
-    "测试摘要": "a4ea84b5d76b690ba5dfb9c362dd8bab34cbeb6508f6fb2a4689320c70ee6c2d"
+    "测试摘要": "2acbad799771952a9013fd981a017094e7bcc431553589fbf7f7e901d4e56313"
   },
   "M001": {
     "名称": "功能依赖复测",
@@ -28,12 +28,12 @@
     "接口": "changes(old, rows) → 变化及受影响编号",
     "许可": "本仓库自有实现，仅按授权使用",
     "依赖": "当前仓库流程使用 Python 3.11+ 与仓库脚本",
-    "复验": "python3 -B -m unittest discover -s tests -p test_audit.py",
+    "复验": "python3 -B \"00 工作台/系统配置/selftest.py\" -p test_audit.py",
     "升级回退": "按提交版本恢复对应资源、测试及索引，再跑复验命令",
     "源码": ".agents/skills/rae-app-build/scripts/audit.py",
-    "测试": "tests/test_audit.py",
+    "测试": "03 共用资源/通用模块/体系自检/test_audit.py",
     "源码摘要": "772140a0ad0125eb7cfb5995cc113c5301fce69b5ec90af3d733bba0583e877e",
-    "测试摘要": "ecb673afb0d33df8dab666aac16dafcd00ac3a6672c4739d2cfa8b583f1de166"
+    "测试摘要": "3d84d93fad0c4cb75d897f5fa17a1c54be087f43ffca367d6e1398f1255ac7e2"
   },
   "M002": {
     "名称": "按键数量账",

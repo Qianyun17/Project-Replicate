@@ -27,5 +27,5 @@ if ! python=$(find_python); then
     exit 1
   fi
 fi
-if [ "$#" -eq 0 ]; then exec "$python" -B rae.py setup; fi
-exec "$python" -B start.py "$@"
+if [ "$#" -eq 0 ]; then exec "$python" -B "00 工作台/系统配置/rae.py" setup; fi
+exec "$python" -B "00 工作台/系统配置/start.py" "$@"

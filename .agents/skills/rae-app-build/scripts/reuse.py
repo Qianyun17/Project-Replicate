@@ -15,7 +15,7 @@ ACTIONS = (
     '核实际配置、调用位置和版本，按功能核原版对照与依赖变化。',
     '独审核实物调用、反例与重开，核受影响项，模块自检不能替代业务验证。',
     '第七卡复盘分列声明、改选与实用，附调用证据、例外、人工增量及实效。',
-    '只读核第七卡复盘与流程复盘。重复差异查重，附证用 issue_workflow.py add/update --candidate-confirmation 提候选，待本人确认，不自动升级。',
+    '只读核第七卡复盘与流程复盘。重复差异查重，附证用 "00 工作台/系统配置/issue_workflow.py" add/update --candidate-confirmation 提候选，待本人确认，不自动升级。',
 )
 ERRORS = (OSError, ValueError, TypeError, KeyError, AttributeError, IndexError, RecursionError)
 

@@ -181,7 +181,7 @@ def inspect(repo, project, head="HEAD", base="refs/remotes/origin/main", *, expe
         if index is None:
             raise ValueError("提交缺少公开问题索引")
         # Load the checker beside this tool, never code from the inspected repo.
-        source = Path(__file__).resolve().parents[4] / "issue_workflow.py"
+        source = Path(__file__).resolve().parents[4] / "00 工作台/系统配置/issue_workflow.py"
         spec = importlib.util.spec_from_file_location("local_issues", source)
         issues = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(issues)
