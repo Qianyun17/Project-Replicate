@@ -154,11 +154,15 @@ def main():
                         and action in ("compare", "node_syntax", "web_download", "host")
                         and tool not in flow.RESTRICTED and current() == binding)
 
+        def authorize_loopback(binding, pin, url):
+            return binding == scope.binding and pin == args.expect_plan and url == args.loopback_url
+
         for entry in (args.node, args.chrome):
             if entry and Path(entry[0]).resolve().is_relative_to(ROOT):
                 raise flow.Denied("repository_runtime")
         report = flow.run(scope, request, expected=args.expect_plan, current=current,
-                          authorize=authorize, node=args.node, chrome=args.chrome, loopback_url=args.loopback_url)
+                          authorize=authorize, node=args.node, chrome=args.chrome,
+                          loopback_url=args.loopback_url, authorize_loopback=authorize_loopback)
         if report["attempted"] and "receipt_sha256" in report:
             report["reference"] = "tool-flow:" + report["receipt_sha256"]
         return emit(report)

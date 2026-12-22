@@ -257,6 +257,11 @@ class ToolFlow(unittest.TestCase):
         self.assertEqual(replaced["status"], "stale_input")
         self.assertFalse(replaced["attempted"])
         self.authorize.assert_not_called()
+        unapproved = flow.run(scope, task, expected=plan["plan"], authorize=self.authorize,
+                              current=lambda: scope.binding, loopback_url=url)
+        self.assertEqual((unapproved["status"], unapproved["reason"], unapproved["attempted"]),
+                         ("denied", "loopback_authorization_required", False))
+        self.authorize.assert_not_called()
         for target in ("http://example.com:5012/index.html", "http://127.0.0.1/index.html",
                        "http://127.0.0.1:5012/index.html?key=1", "http://127.0.0.1:99999/",
                        "http://127.0.0.1:5012@example.com/index.html"):

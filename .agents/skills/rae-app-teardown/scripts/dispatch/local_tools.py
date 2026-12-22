@@ -92,12 +92,12 @@ def check_node(entry, request, blob, run_dir, report, result, *, scope, authoriz
 
 
 def browser_download(entry, args, blob, run_dir, report, result, *, scope, authorized_now,
-                     legacy=True, loopback_url=None):
+                     legacy=True, loopback_url=None, authorize_loopback=None):
     if entry is None:
         return result("host_required", reason="no_approved_local_browser")
     chrome = executable(entry, scope)
     report["dependency"] = dict(name="playwright", version=dependency("playwright"))
-    from playwright.sync_api import TimeoutError as BrowserTimeout, sync_playwright
+    from playwright.sync_api import Error as BrowserError, TimeoutError as BrowserTimeout, sync_playwright
 
     page_url = loopback_url or "http://127.0.0.1/approved-local-sample"
     content_policy = ("default-src 'none'; script-src 'unsafe-inline'; "
@@ -113,13 +113,28 @@ def browser_download(entry, args, blob, run_dir, report, result, *, scope, autho
             context = browser.new_context(offline=loopback_url is None, accept_downloads=True,
                                           service_workers="block")
 
+            loopback_denial = None
+
             def route(request):
+                nonlocal loopback_denial
                 navigation = request.request
                 if (navigation.url != page_url or navigation.resource_type != "document"
                         or navigation.method != "GET"):
                     request.abort()
                     return
                 if loopback_url:
+                    try:
+                        approved = authorize_loopback(navigation.url) is True
+                    except (Denied, PermissionError):
+                        approved = False
+                    except Exception:
+                        loopback_denial = "loopback_authorization_unverified"
+                        approved = False
+                    if not approved:
+                        loopback_denial = loopback_denial or "loopback_not_authorized"
+                        request.abort()
+                        return
+                    report["attempted"] = True
                     response = request.fetch(max_redirects=0, max_retries=0, timeout=4000)
                     try:
                         headers = response.headers
@@ -140,6 +155,14 @@ def browser_download(entry, args, blob, run_dir, report, result, *, scope, autho
                     request.fulfill(body=blob, content_type="text/html; charset=utf-8",
                                     headers={"Content-Security-Policy": content_policy})
 
+            def open_document(view):
+                try:
+                    view.goto(page_url)
+                except BrowserError:
+                    if loopback_denial:
+                        raise Denied(loopback_denial) from None
+                    raise
+
             context.route("**/*", route)
             context.set_default_timeout(6000)
             context.tracing.start(screenshots=True, snapshots=True, sources=False)
@@ -147,9 +170,10 @@ def browser_download(entry, args, blob, run_dir, report, result, *, scope, autho
             try:
                 if not authorized_now():
                     return result("stale_input")
-                report["attempted"] = True
+                if loopback_url is None:
+                    report["attempted"] = True
                 page = context.new_page()
-                page.goto(page_url)
+                open_document(page)
                 def output_text(view):
                     return view.get_by_label(args["output"], exact=True).evaluate(
                         "(element) => typeof element.value === 'string' ? element.value : element.textContent"
@@ -177,7 +201,7 @@ def browser_download(entry, args, blob, run_dir, report, result, *, scope, autho
                 downloaded = read_file(run_dir, saved.name, 512000, empty=not legacy)
                 page.close()
                 reopened = context.new_page()
-                reopened.goto(page_url)
+                open_document(reopened)
                 reloaded = reopened.get_by_label(args["field"], exact=True).input_value()
                 if "output" in args:
                     display["output_reloaded"] = output_text(reopened)

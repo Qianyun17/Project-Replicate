@@ -323,8 +323,8 @@ def _predecessor(scope, previous, attempt, review_replacement):
 
 
 def run(scope, request, *, expected, authorize, current, adapters=None, node=None, chrome=None,
-        review_replacement=None, loopback_url=None):
-    """Run once. Explicit caller authorization precedes dependency or input access."""
+        review_replacement=None, loopback_url=None, authorize_loopback=None):
+    """Run once. Real HTTP requires authorize_loopback(binding, plan, url) before each GET."""
     try:
         proposal = plan(scope, request, loopback_url=loopback_url)
     except Denied as exc:
@@ -342,6 +342,8 @@ def run(scope, request, *, expected, authorize, current, adapters=None, node=Non
     if proposal["status"] != "planned":
         fields = {"missing": proposal["missing"]} if "missing" in proposal else {}
         return result(proposal["status"], **fields)
+    if loopback_url is not None and not callable(authorize_loopback):
+        return result("denied", reason="loopback_authorization_required")
     hosts = adapters or {}
     action = proposal["action"]
     candidates = proposal["candidates"]
@@ -364,6 +366,10 @@ def run(scope, request, *, expected, authorize, current, adapters=None, node=Non
     def authorized_now():
         return (current() == scope.binding and authorize(scope.binding, action, tool, pins) is True
                 and previous_current())
+
+    def loopback_authorized_now(url):
+        return (url == loopback_url and authorized_now()
+                and authorize_loopback(scope.binding, pin, url) is True)
 
     try:
         if current() != scope.binding:
@@ -400,7 +406,8 @@ def run(scope, request, *, expected, authorize, current, adapters=None, node=Non
             final = local_tools.browser_download(chrome, request["args"], blobs[0], run_dir, report,
                                                  result, scope=scope.root, authorized_now=authorized_now,
                                                  legacy=loopback_url is None and "action" in request
-                                                 and len(request["args"]) == 3, loopback_url=loopback_url)
+                                                 and len(request["args"]) == 3, loopback_url=loopback_url,
+                                                 authorize_loopback=loopback_authorized_now)
         elif tool in hosts:
             operation = hosts[tool]
             version = operation.check()
